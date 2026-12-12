@@ -29,6 +29,5 @@ api_release_version = "1.0.0"
 api_release_sha256 = ""
 github_login_client_id = "Iv23li2n9TNymMftUELs"
 bot_app_id = "6187302"
-# Fill this after installing the bot on leansphincs/sphincs.review.
-bot_installation_id = ""
+bot_installation_id = "192181274"
 vpc_origin_service_sg_id = ""

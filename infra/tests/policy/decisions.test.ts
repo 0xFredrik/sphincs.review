@@ -233,6 +233,9 @@ describe("DNS: nothing at the apex or www unless launch (ADR 5003)", () => {
     const bot = variableDefault("envs/prod/variables.tf", "bot_app_id");
     expect(bot).toBe('"6187302"');
     expect(l).toContain(`bot_app_id = ${bot}`);
+    const installation = variableDefault("envs/prod/variables.tf", "bot_installation_id");
+    expect(installation).toBe('"192181274"');
+    expect(l).toContain(`bot_installation_id = ${installation}`);
     for (const name of ["enable_runner_fleet", "enable_orchestrator", "enable_auto_reviewer"]) {
       expect(l).toContain(`${name} = false`);
     }

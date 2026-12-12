@@ -222,8 +222,9 @@ variable "bot_app_id" {
 }
 
 variable "bot_installation_id" {
-  type    = string
-  default = ""
+  description = "Installation of sphincs-review-bot on the leansphincs organization."
+  type        = string
+  default     = "192181274"
 }
 
 variable "orchestrator_app_id" {

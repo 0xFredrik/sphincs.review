@@ -39,7 +39,7 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
 
    Copy bootstrap/backend_override.tf.example to bootstrap/backend_override.tf under infra, substitute the actual state bucket and migrate bootstrap state with `tofu -chdir=infra/bootstrap init -migrate-state -lockfile=readonly`.
 3. Review [the App templates](../.github/apps/README.md). Register the login, bot and orchestrator Apps. Keep the webhook inactive. Configure login callback URLs, device flow and installation scope. The optional GitHub module assumes team and queue support. Leave enable_github, enable_runner_fleet, enable_orchestrator and enable_auto_reviewer false on first boot.
-4. Build [the API host release and Lambda packages](host/README.md). Copy the launch example once. Confirm the login client ID, fill the AWS account, monitored email, bot App and installation IDs, release version and SHA-256. Keep launch true in this file. The first full apply changes production DNS.
+4. Build [the API host release and Lambda packages](host/README.md). Copy the launch example once. Confirm the login client ID and bot App and installation IDs. Fill the AWS account, monitored email, release version and SHA-256. Keep launch true in this file. The first full apply changes production DNS.
 
    ```sh
    bun run package -- --version 1.0.0 --download-litestream

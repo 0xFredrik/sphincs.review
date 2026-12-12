@@ -28,7 +28,7 @@ The registered [sphincs-review-bot](https://github.com/organizations/leansphincs
 
 1. Generate a bot private key in GitHub and secure the downloaded PEM outside the checkout for [KMS import](../../infra/docs/runbooks/key-rotation.md).
 2. Select **Install App → leansphincs → Only select repositories** and choose only `sphincs.review`. Keep the webhook inactive.
-3. Use `gh api /orgs/leansphincs/installations --jq '.installations[] | select(.app_id == 6187302) | .id'` to find the value for `bot_installation_id` in production.tfvars.
+3. The current [organization installation](https://github.com/organizations/leansphincs/settings/installations/192181274) has ID `192181274`. If you reinstall, check `gh api /orgs/leansphincs/installations --jq '.installations[] | select(.app_id == 6187302) | .id'` and update `bot_installation_id` before applying.
 4. Once the webhook endpoint and secret are configured, subscribe to the events in [the bot manifest](sphincs-review-bot.json) and verify delivery.
 
 | Placeholder | Value |
