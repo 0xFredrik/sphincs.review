@@ -83,3 +83,14 @@ output "api_env" {
   description = "Rendered /etc/sphincs/api.env (non-secret)."
   value       = local.api_env
 }
+
+output "certificate_dns_records" {
+  description = "ACM validation records available immediately after requesting the certificate."
+  value = {
+    for record in aws_acm_certificate.edge.domain_validation_options : record.domain_name => {
+      name   = record.resource_record_name
+      type   = record.resource_record_type
+      target = record.resource_record_value
+    }
+  }
+}

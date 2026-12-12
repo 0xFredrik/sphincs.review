@@ -841,6 +841,14 @@ resource "aws_budgets_budget" "hard_ceiling" {
   limit_amount = tostring(var.budget_hard_ceiling_usd)
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
+
+  dynamic "cost_filter" {
+    for_each = var.shared_account ? [1] : []
+    content {
+      name   = "TagKeyValue"
+      values = ["user:project$sphincs-review"]
+    }
+  }
 }
 
 resource "aws_budgets_budget_action" "deny_dispatcher" {

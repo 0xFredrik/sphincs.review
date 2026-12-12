@@ -37,7 +37,7 @@ locals {
 }
 
 resource "aws_route53_record" "alias" {
-  for_each        = local.alias_records
+  for_each        = var.zone_id == null ? {} : local.alias_records
   zone_id         = var.zone_id
   name            = each.value.name
   type            = each.value.type
@@ -51,7 +51,7 @@ resource "aws_route53_record" "alias" {
 
 # www stays a CNAME (the type it has today) so launch is a clean UPSERT; CloudFront redirects www -> apex.
 resource "aws_route53_record" "www" {
-  count           = var.launch ? 1 : 0
+  count           = var.zone_id != null && var.launch ? 1 : 0
   zone_id         = var.zone_id
   name            = local.www
   type            = "CNAME"
@@ -61,7 +61,7 @@ resource "aws_route53_record" "www" {
 }
 
 resource "aws_route53_record" "caa" {
-  for_each = toset(local.caa_names)
+  for_each = var.zone_id == null ? toset([]) : toset(local.caa_names)
   zone_id  = var.zone_id
   name     = each.value
   type     = "CAA"
@@ -79,7 +79,7 @@ resource "aws_route53_record" "caa" {
 # and DMARC passes on the aligned Easy DKIM signature (d=sphincs.review).
 # No allow_overwrite: an existing _dmarc record makes the apply fail instead of being replaced silently.
 resource "aws_route53_record" "dmarc" {
-  count   = var.launch ? 1 : 0
+  count   = var.zone_id != null && var.launch ? 1 : 0
   zone_id = var.zone_id
   name    = "_dmarc.${var.apex_domain}"
   type    = "TXT"

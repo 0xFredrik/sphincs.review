@@ -133,7 +133,7 @@ variable "platform_repo" {
 # ---- edge ----
 
 variable "zone_id" {
-  description = "Existing Route 53 hosted zone (data source in the root) used for ACM DNS validation."
+  description = "Route 53 hosted zone ID. A null value leaves DNS records with the external provider."
   type        = string
 }
 

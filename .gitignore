@@ -15,5 +15,6 @@ coverage/
 *.pem
 *.key
 /tmp/
+/.sphincs-local/
 .DS_Store
 .claude/

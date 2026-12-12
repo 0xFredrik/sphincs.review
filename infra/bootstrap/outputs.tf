@@ -7,17 +7,17 @@ output "state_kms_key_arn" {
 }
 
 output "trail_bucket" {
-  value = aws_s3_bucket.trail.bucket
+  value = one(aws_s3_bucket.trail[*].bucket)
 }
 
 output "admin_box_phase1_policy_arn" {
-  value = aws_iam_policy.admin_box_phase1.arn
+  value = one(aws_iam_policy.admin_box_phase1[*].arn)
 }
 
 output "guardduty_detector_id" {
-  value = aws_guardduty_detector.this.id
+  value = one(aws_guardduty_detector.this[*].id)
 }
 
 output "access_analyzer_arn" {
-  value = aws_accessanalyzer_analyzer.account.arn
+  value = one(aws_accessanalyzer_analyzer.account[*].arn)
 }

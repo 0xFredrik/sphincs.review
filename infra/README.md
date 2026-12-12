@@ -23,10 +23,13 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
 
 ## Prepare production
 
-1. Set up an isolated account in us-east-1, MFA access, an existing public Route 53 zone for sphincs.review and monitored alert addresses. Back up DNS records. Review [DNS changes and rollback](docs/runbooks/cutover.md) before the first full apply. The mail stack is optional and assumes an existing SES setup.
-2. Run the following from the repository root. Replace the account, email, billing parameters, package pins and App identifiers with your own values. Inspect every plan. Account bootstrap changes security defaults and creates resources with retention policies.
+1. Use us-east-1, MFA access, access to the authoritative DNS for sphincs.review and monitored alert addresses. Back up DNS records. Review [DNS changes and rollback](docs/runbooks/cutover.md) before the first full apply. The mail stack is optional and assumes an existing SES setup.
+2. For a **shared account**, follow [shared bootstrap](bootstrap/README.md#shared-account) instead of the commands below. Shared mode omits the account-wide controls in the table. Use the same `shared_account` value in both roots. Keep private variable files in the ignored `.sphincs-local/` directory and pass their absolute paths with `-var-file`.
+
+   For a **dedicated account** only, run the following from the repository root. Inspect every plan. This changes security defaults and creates resources with retention policies.
 
    ```sh
+   export TF_VAR_shared_account=false
    export AWS_DEFAULT_REGION=us-east-1
    export TF_VAR_alert_email="replace-with-a-monitored-address"
    export TF_VAR_account_id="$(aws sts get-caller-identity --query Account --output text)"
@@ -39,14 +42,18 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
 
    Copy bootstrap/backend_override.tf.example to bootstrap/backend_override.tf under infra, substitute the actual state bucket and migrate bootstrap state with `tofu -chdir=infra/bootstrap init -migrate-state -lockfile=readonly`.
 3. Review [the App registrations](../.github/apps/README.md). Keep the bot webhook inactive. Confirm the login callback URL, device flow and installation scope. The optional GitHub module assumes team and queue support. Leave enable_github, enable_runner_fleet, enable_orchestrator and enable_auto_reviewer false on first boot.
-4. Build [the API host release and Lambda packages](host/README.md). Copy the launch example once. Confirm the login client ID and both automation Apps' registration and installation IDs. Fill the AWS account, monitored email, release version and SHA-256. Keep launch true in this file. The first full apply changes production DNS.
+4. Build [the API host release and Lambda packages](host/README.md). Use your existing production variables if prepared. Otherwise copy the example and set shared_account to match bootstrap. Confirm the login client ID and both automation Apps' registration and installation IDs. Fill the AWS account, monitored email, release version and SHA-256. Keep launch true in this file. With external DNS, follow [certificate validation and DNS cutover](docs/runbooks/cutover.md#external-dns) before and after the full apply. Route 53 management changes DNS during the full apply.
 
    ```sh
    bun run package -- --version 1.0.0 --download-litestream
-   cp infra/envs/prod/launch.tfvars.example infra/envs/prod/production.tfvars
+   mkdir -p -m 700 .sphincs-local
+   export PROD_VARS="$PWD/.sphincs-local/production.tfvars"
+   test -f "$PROD_VARS" || cp infra/envs/prod/launch.tfvars.example "$PROD_VARS"
    # Edit production.tfvars before planning
-   tofu -chdir=infra/envs/prod init -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
-   tofu -chdir=infra/envs/prod plan -var-file=production.tfvars \
+   export STATE_KMS_KEY="$(tofu -chdir=infra/bootstrap output -raw state_kms_key_arn)"
+   tofu -chdir=infra/envs/prod init -lockfile=readonly -backend-config="bucket=$STATE_BUCKET" -backend-config="kms_key_id=$STATE_KMS_KEY"
+   # For Cloudflare DNS, request and validate the certificate before the full deployment.
+   tofu -chdir=infra/envs/prod plan -var-file="$PROD_VARS" \
      -target=module.web_host.aws_s3_bucket.artifacts \
      -target=module.web_host.aws_secretsmanager_secret.host \
      -target=module.github_app_broker.aws_secretsmanager_secret.internal_hmac \
@@ -65,7 +72,7 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
    tofu -chdir=infra/envs/prod apply bucket.plan
    aws s3 cp dist/api-host/api-host-1.0.0.tar.gz "s3://sphincs-review-artifacts-$TF_VAR_account_id/releases/api-host/1.0.0.tar.gz"
    # Fill and verify the five containers before continuing.
-   tofu -chdir=infra/envs/prod plan -var-file=production.tfvars -out=prod.plan
+   tofu -chdir=infra/envs/prod plan -var-file="$PROD_VARS" -out=prod.plan
    # Inspect apex, www, artifacts, certificate validation, CAA and DMARC before applying.
    tofu -chdir=infra/envs/prod apply prod.plan
    ```

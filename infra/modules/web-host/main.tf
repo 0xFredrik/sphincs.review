@@ -279,7 +279,7 @@ resource "aws_acm_certificate" "edge" {
 }
 
 resource "aws_route53_record" "acm_validation" {
-  for_each = {
+  for_each = var.zone_id == null ? {} : {
     for o in aws_acm_certificate.edge.domain_validation_options : o.domain_name => {
       name   = o.resource_record_name
       type   = o.resource_record_type
@@ -296,7 +296,7 @@ resource "aws_route53_record" "acm_validation" {
 
 resource "aws_acm_certificate_validation" "edge" {
   certificate_arn         = aws_acm_certificate.edge.arn
-  validation_record_fqdns = [for r in aws_route53_record.acm_validation : r.fqdn]
+  validation_record_fqdns = var.zone_id == null ? null : [for r in aws_route53_record.acm_validation : r.fqdn]
 }
 
 # ---------------------------------------------------------------- CloudFront

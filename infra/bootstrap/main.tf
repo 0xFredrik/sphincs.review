@@ -6,11 +6,13 @@
 # Owner decision (session 2): GuardDuty and IAM Access Analyzer are phase-0 controls, so they live here.
 
 resource "aws_guardduty_detector" "this" {
+  count                        = var.shared_account ? 0 : 1
   enable                       = true
   finding_publishing_frequency = "FIFTEEN_MINUTES"
 }
 
 resource "aws_accessanalyzer_analyzer" "account" {
+  count         = var.shared_account ? 0 : 1
   analyzer_name = "sphincs-review-account"
   type          = "ACCOUNT"
 }
@@ -18,15 +20,18 @@ resource "aws_accessanalyzer_analyzer" "account" {
 # ---------------------------------------------------------------- account-wide defaults (03 §3.3)
 
 resource "aws_ebs_encryption_by_default" "this" {
+  count   = var.shared_account ? 0 : 1
   enabled = true
 }
 
 resource "aws_ec2_instance_metadata_defaults" "this" {
+  count                       = var.shared_account ? 0 : 1
   http_tokens                 = "required"
   http_put_response_hop_limit = 1
 }
 
 resource "aws_s3_account_public_access_block" "this" {
+  count                   = var.shared_account ? 0 : 1
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -91,12 +96,14 @@ resource "aws_s3_bucket_policy" "state" {
 # ---------------------------------------------------------------- CloudTrail + compliance-mode Object Lock bucket
 
 resource "aws_s3_bucket" "trail" {
+  count               = var.shared_account ? 0 : 1
   bucket              = local.trail_bucket_name
   object_lock_enabled = true
 }
 
 resource "aws_s3_bucket_versioning" "trail" {
-  bucket = aws_s3_bucket.trail.id
+  count  = var.shared_account ? 0 : 1
+  bucket = aws_s3_bucket.trail[count.index].id
   versioning_configuration {
     status = "Enabled"
   }
@@ -104,7 +111,8 @@ resource "aws_s3_bucket_versioning" "trail" {
 
 # COMPLIANCE, not GOVERNANCE: the admin role holds s3:BypassGovernanceRetention (03 §1.1, §2.3 G).
 resource "aws_s3_bucket_object_lock_configuration" "trail" {
-  bucket = aws_s3_bucket.trail.id
+  count  = var.shared_account ? 0 : 1
+  bucket = aws_s3_bucket.trail[count.index].id
   rule {
     default_retention {
       mode = "COMPLIANCE"
@@ -114,7 +122,8 @@ resource "aws_s3_bucket_object_lock_configuration" "trail" {
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "trail" {
-  bucket = aws_s3_bucket.trail.id
+  count  = var.shared_account ? 0 : 1
+  bucket = aws_s3_bucket.trail[count.index].id
   rule {
     apply_server_side_encryption_by_default {
       sse_algorithm = "AES256"
@@ -123,7 +132,8 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "trail" {
 }
 
 resource "aws_s3_bucket_public_access_block" "trail" {
-  bucket                  = aws_s3_bucket.trail.id
+  count                   = var.shared_account ? 0 : 1
+  bucket                  = aws_s3_bucket.trail[count.index].id
   block_public_acls       = true
   block_public_policy     = true
   ignore_public_acls      = true
@@ -138,7 +148,8 @@ locals {
 }
 
 resource "aws_s3_bucket_policy" "trail" {
-  bucket = aws_s3_bucket.trail.id
+  count  = var.shared_account ? 0 : 1
+  bucket = aws_s3_bucket.trail[count.index].id
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -147,7 +158,7 @@ resource "aws_s3_bucket_policy" "trail" {
         Effect    = "Allow"
         Principal = { Service = "cloudtrail.amazonaws.com" }
         Action    = "s3:GetBucketAcl"
-        Resource  = aws_s3_bucket.trail.arn
+        Resource  = aws_s3_bucket.trail[count.index].arn
         Condition = { StringEquals = { "aws:SourceArn" = local.trail_arn } }
       },
       {
@@ -155,7 +166,7 @@ resource "aws_s3_bucket_policy" "trail" {
         Effect    = "Allow"
         Principal = { Service = "cloudtrail.amazonaws.com" }
         Action    = "s3:PutObject"
-        Resource  = "${aws_s3_bucket.trail.arn}/AWSLogs/${var.account_id}/*"
+        Resource  = "${aws_s3_bucket.trail[count.index].arn}/AWSLogs/${var.account_id}/*"
         Condition = { StringEquals = { "s3:x-amz-acl" = "bucket-owner-full-control", "aws:SourceArn" = local.trail_arn } }
       }
     ]
@@ -163,8 +174,9 @@ resource "aws_s3_bucket_policy" "trail" {
 }
 
 resource "aws_cloudtrail" "management" {
+  count                         = var.shared_account ? 0 : 1
   name                          = local.trail_name
-  s3_bucket_name                = aws_s3_bucket.trail.id
+  s3_bucket_name                = aws_s3_bucket.trail[count.index].id
   is_multi_region_trail         = true
   include_global_service_events = true
   enable_log_file_validation    = true
@@ -183,6 +195,14 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
+  dynamic "cost_filter" {
+    for_each = var.shared_account ? [1] : []
+    content {
+      name   = "TagKeyValue"
+      values = ["user:project$sphincs-review"]
+    }
+  }
+
   dynamic "notification" {
     for_each = var.budget_alert_thresholds_usd
     content {
@@ -200,6 +220,7 @@ resource "aws_budgets_budget" "monthly" {
 # owner action done in an MFA-backed Identity Center session (Q-I14).
 
 resource "aws_iam_policy" "admin_box_phase1" {
+  count       = var.shared_account ? 0 : 1
   name        = "sphincs-review-ec2-phase1"
   description = "Strictly read-only admin-box role (no EIP, DNS or IAM mutation)"
   policy = jsonencode({

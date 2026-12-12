@@ -1,3 +1,9 @@
+variable "shared_account" {
+  description = "Use project-scoped resources and leave account-wide controls to the account owner. Choose once before the first apply."
+  type        = bool
+  nullable    = false
+}
+
 variable "account_id" {
   description = "AWS account ID for this deployment."
   type        = string

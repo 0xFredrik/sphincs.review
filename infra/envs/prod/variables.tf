@@ -1,3 +1,9 @@
+variable "shared_account" {
+  description = "Use project-scoped resources and leave account-wide controls to the account owner. Choose once before the first apply."
+  type        = bool
+  nullable    = false
+}
+
 # No secret values here. Secrets are empty containers filled out of band from the admin box.
 
 variable "account_id" {
@@ -48,8 +54,14 @@ variable "github_owner" {
 
 # ---------------------------------------------------------------- hostnames (owner decision; ADR 5003)
 
+variable "manage_route53_records" {
+  description = "Use an existing Route 53 zone for DNS records. Set false for external DNS such as Cloudflare."
+  type        = bool
+  default     = true
+}
+
 variable "zone_name" {
-  description = "Existing Route 53 public zone, read with a data source and never managed here."
+  description = "Apex domain. The Route 53 lookup runs only with manage_route53_records enabled."
   type        = string
   default     = "sphincs.review"
 }

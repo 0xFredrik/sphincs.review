@@ -54,7 +54,7 @@ describe("S3 buckets block public access", () => {
     const pabs = resources(code, "aws_s3_bucket_public_access_block");
     for (const b of resources(code, "aws_s3_bucket")) {
       it(`${d}: aws_s3_bucket.${b.name} has a full public access block`, () => {
-        const pab = pabs.find((p) => new RegExp(`aws_s3_bucket\\.${b.name}\\.(id|bucket)\\b`).test(p.body));
+        const pab = pabs.find((p) => new RegExp(`aws_s3_bucket\\.${b.name}(?:\\[count\\.index\\])?\\.(id|bucket)\\b`).test(p.body));
         expect(pab, `no PAB for ${b.name}`).toBeDefined();
         for (const k of ["block_public_acls", "block_public_policy", "ignore_public_acls", "restrict_public_buckets"]) {
           expect(pab?.body).toMatch(new RegExp(`${k}\\s*=\\s*true`));

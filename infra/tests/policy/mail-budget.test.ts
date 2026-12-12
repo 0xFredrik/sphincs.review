@@ -20,6 +20,43 @@ const variableDefault = (path: string, name: string): string | undefined => {
 };
 const all = (type: string) => tf.flatMap((f) => resources(f.code, type).map((b) => ({ ...b, path: f.path })));
 
+describe("shared AWS accounts", () => {
+  it("requires an explicit account choice in both roots and propagates it to monitoring and runners", () => {
+    for (const root of ["bootstrap", "envs/prod"]) {
+      expect(code(root + "/variables.tf")).toMatch(/variable\s+"shared_account"\s*\{[^}]*nullable\s*=\s*false/);
+      expect(code(root + "/variables.tf")).not.toMatch(/variable\s+"shared_account"\s*\{[^}]*default\s*=/);
+      expect(code(root + "/versions.tf")).toMatch(/project\s*=\s*"sphincs-review"/);
+    }
+    expect(code("envs/prod/main.tf").match(/shared_account\s*=\s*var\.shared_account/g)).toHaveLength(2);
+  });
+
+  it("allows only state storage and the monthly budget in shared bootstrap", () => {
+    const declarations = resources(code("bootstrap/main.tf"), "aws_\\w+");
+    expect(declarations.length).toBeGreaterThan(7);
+    for (const r of declarations) {
+      if (r.name === "state" && /^(aws_s3_bucket.*|aws_kms_key)$/.test(r.type)) continue;
+      if (r.name === "monthly" && r.type === "aws_budgets_budget") continue;
+      expect(r.body, r.type).toMatch(/count\s*=\s*var\.shared_account \? 0 : 1/);
+    }
+  });
+
+  it("filters both spend thresholds by project and excludes account-wide alerts", () => {
+    for (const [path, name] of [["bootstrap/main.tf", "monthly"], ["modules/runner-fleet/main.tf", "hard_ceiling"]] as const) {
+      const budget = block(path, "aws_budgets_budget", name);
+      expect(budget).toMatch(/dynamic "cost_filter"\s*\{\s*for_each\s*=\s*var\.shared_account \? \[1\] : \[\]/);
+      expect(budget).toMatch(/name\s*=\s*"TagKeyValue"\s+values\s*=\s*\["user:project\$sphincs-review"\]/);
+    }
+    for (const [type, name] of [
+      ["aws_cloudwatch_event_rule", "sensitive_changes"],
+      ["aws_cloudwatch_event_target", "sensitive_changes"],
+      ["aws_cloudwatch_metric_alarm", "logs_ingested"],
+      ["aws_budgets_budget", "bedrock"],
+    ] as const) {
+      expect(block("modules/observability/main.tf", type, name)).toMatch(/count\s*=\s*var\.shared_account \? 0 : 1/);
+    }
+  });
+});
+
 describe("budgets: alerts, and only CI/runner work may stall (ADR 5080)", () => {
   it("account budget $3,000 with alerts at $500/$1,000/$2,000/$3,000 to ops+alerts@", () => {
     const v = "bootstrap/variables.tf";

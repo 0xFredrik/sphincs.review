@@ -1,6 +1,7 @@
 # Root module: wires the modules (03 §4.2). Applied by hand from the admin box (C4). ADRs 5001-5004.
 
 data "aws_route53_zone" "this" {
+  count        = var.manage_route53_records ? 1 : 0
   name         = var.zone_name
   private_zone = false
 }
@@ -125,7 +126,7 @@ module "web_host" {
   internal_hmac_secret_arn      = module.github_app_broker.internal_hmac_secret_arn
   content_repo                  = var.content_repo
   platform_repo                 = var.platform_repo
-  zone_id                       = data.aws_route53_zone.this.zone_id
+  zone_id                       = one(data.aws_route53_zone.this[*].zone_id)
   site_hostnames                = var.site_hostnames
   site_aliases                  = local.site_aliases
   redirect_hostnames            = local.redirect_hostnames
@@ -177,6 +178,7 @@ module "github_app_broker" {
 module "runner_fleet" {
   count                           = var.enable_runner_fleet ? 1 : 0
   source                          = "../../modules/runner-fleet"
+  shared_account                  = var.shared_account
   mode                            = var.runner_fleet_mode
   test_person_ids                 = var.runner_test_person_ids
   name_prefix                     = var.name_prefix
@@ -239,7 +241,7 @@ module "auto_reviewer" {
 
 module "dns" {
   source                        = "../../modules/dns"
-  zone_id                       = data.aws_route53_zone.this.zone_id
+  zone_id                       = one(data.aws_route53_zone.this[*].zone_id)
   apex_domain                   = local.apex
   launch                        = var.launch
   site_hostnames                = var.site_hostnames
@@ -253,9 +255,10 @@ module "dns" {
 }
 
 module "observability" {
-  source      = "../../modules/observability"
-  name_prefix = var.name_prefix
-  alert_email = var.alert_email
+  source         = "../../modules/observability"
+  shared_account = var.shared_account
+  name_prefix    = var.name_prefix
+  alert_email    = var.alert_email
   lambda_function_names = concat(
     module.github_app_broker.all_function_names,
     [module.web_host.deployer_function_name],

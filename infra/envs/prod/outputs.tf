@@ -126,3 +126,16 @@ output "auto_reviewer_function_name" {
   description = "ADR 0035: AUTO_REVIEW_FUNCTION_NAME for /etc/sphincs/api.env (null when enable_auto_reviewer = false)."
   value       = one(module.auto_reviewer[*].function_name)
 }
+
+output "external_dns_validation" {
+  description = "Publish these DNS-only CNAMEs before the full deployment. Keep them for ACM renewal."
+  value       = var.manage_route53_records ? null : module.web_host.certificate_dns_records
+}
+
+output "external_dns_targets" {
+  description = "Publish these DNS-only CNAMEs after deployment. The apex requires CNAME flattening."
+  value = var.manage_route53_records ? null : merge(
+    { for name in local.site_aliases : name => module.web_host.distribution_domain },
+    { (var.artifacts_hostname) = module.web_host.artifacts_distribution_domain },
+  )
+}

@@ -1,6 +1,8 @@
 # Copy to production.tfvars and fill operator values before planning.
-# The first full apply publishes the API and DNS at the apex.
+# With external DNS, publish the CloudFront records manually after validation.
 # Replace all placeholders. Never apply this file directly.
+shared_account = true
+manage_route53_records = false
 account_id = "123456789012"
 site_hostnames = ["sphincs.review"]
 artifacts_hostname = "artifacts.sphincs.review"

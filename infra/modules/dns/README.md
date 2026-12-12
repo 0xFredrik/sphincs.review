@@ -1,5 +1,9 @@
 # modules/dns
 
+The [external DNS deployment](../../docs/runbooks/cutover.md#external-dns) passes a null zone ID. Only the HTTPS health check is created by this module. The operator publishes DNS records separately.
+
+## Route 53 record management
+
 Records in the **existing** `sphincs.review` hosted zone. The zone is read with a data source in the root and is never managed here (ADR 5003).
 
 - The production example explicitly sets `launch = true` and `site_hostnames = ["sphincs.review"]`. The root refuses the apex when launch is false.

@@ -210,9 +210,21 @@ describe("DNS: nothing at the apex or www unless launch (ADR 5003)", () => {
     for (const f of tf) expect(f.code, f.path).not.toMatch(/resource\s+"aws_route53_zone"/);
     expect(code("envs/prod/main.tf")).toMatch(/data\s+"aws_route53_zone"/);
   });
+  it("keeps external DNS independent of Route 53 while retaining certificate validation and health checks", () => {
+    const root = code("envs/prod/main.tf");
+    expect(root).toMatch(/data "aws_route53_zone" "this" \{\s*count\s*=\s*var\.manage_route53_records \? 1 : 0/);
+    expect(root.match(/one\(data\.aws_route53_zone\.this\[\*\]\.zone_id\)/g)).toHaveLength(2);
+    for (const [file, name] of [[dns, "alias"], [dns, "caa"], ["modules/web-host/main.tf", "acm_validation"]] as const) {
+      expect(block(file, "aws_route53_record", name)).toMatch(/for_each\s*=\s*var\.zone_id == null \? (\{\}|toset\(\[\]\)) :/);
+    }
+    expect(block(dns, "aws_route53_health_check", "https")).not.toContain("zone_id");
+    expect(block("modules/web-host/main.tf", "aws_acm_certificate_validation", "edge")).toMatch(/validation_record_fqdns\s*=\s*var\.zone_id == null \? null :/);
+    expect(code("envs/prod/outputs.tf")).toContain('output "external_dns_validation"');
+    expect(code("envs/prod/outputs.tf")).toContain('output "external_dns_targets"');
+  });
   it("apex alias, www and DMARC exist only with launch", () => {
     expect(code(dns)).toMatch(/var\.launch \? \{ \(var\.apex_domain\) = var\.site_distribution_domain \} : \{\}/);
-    for (const n of ["www", "dmarc"]) expect(block(dns, "aws_route53_record", n)).toMatch(/count\s*=\s*var\.launch \? 1 : 0/);
+    for (const n of ["www", "dmarc"]) expect(block(dns, "aws_route53_record", n)).toMatch(/count\s*=\s*var\.zone_id != null && var\.launch \? 1 : 0/);
     expect(code(dns)).toMatch(/caa_names\s*=\s*concat\([^)]*var\.launch \? \[var\.apex_domain\] : \[\]\)/);
     expect(code(dns)).toMatch(/site_names\s*=\s*\[for h in var\.site_hostnames : h if h != var\.apex_domain && h != local\.www\]/);
   });

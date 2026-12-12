@@ -150,6 +150,7 @@ resource "aws_cloudwatch_metric_alarm" "oldest_vm" {
 # ---------------------------------------------------------------- cost floods without compute (T-30)
 
 resource "aws_cloudwatch_metric_alarm" "logs_ingested" {
+  count               = var.shared_account ? 0 : 1
   alarm_name          = "${var.name_prefix}-logs-ingested-bytes-per-day"
   namespace           = "AWS/Logs"
   metric_name         = "IncomingBytes"
@@ -200,6 +201,7 @@ resource "aws_cloudwatch_metric_alarm" "health" {
 # they run on every API request and emailed ops on each one, which used up the SES sandbox quota (200/day) and so
 # also stopped real alarms. This matches the rule the operator narrowed by hand on 2026-12-10 (README).
 resource "aws_cloudwatch_event_rule" "sensitive_changes" {
+  count       = var.shared_account ? 0 : 1
   name        = "${var.name_prefix}-sensitive-changes"
   description = "IAM, KMS key policy, Route 53, Route 53 Domains, CloudTrail and GuardDuty changes (03 §2.3 G)"
   event_pattern = jsonencode({
@@ -250,14 +252,16 @@ resource "aws_cloudwatch_event_rule" "sensitive_changes" {
 }
 
 resource "aws_cloudwatch_event_target" "sensitive_changes" {
-  rule = aws_cloudwatch_event_rule.sensitive_changes.name
-  arn  = aws_sns_topic.alerts.arn
+  count = var.shared_account ? 0 : 1
+  rule  = aws_cloudwatch_event_rule.sensitive_changes[count.index].name
+  arn   = aws_sns_topic.alerts.arn
 }
 
 # ---------------------------------------------------------------- LLM (Bedrock share) budget
 # Alerts only (ADR 5080): no Budgets action. The orchestrator enforces the same cap in code (ADR 5040).
 
 resource "aws_budgets_budget" "bedrock" {
+  count        = var.shared_account ? 0 : 1
   name         = "${var.name_prefix}-bedrock"
   budget_type  = "COST"
   limit_amount = tostring(var.llm_monthly_cap_usd)

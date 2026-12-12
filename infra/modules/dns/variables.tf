@@ -1,5 +1,5 @@
 variable "zone_id" {
-  description = "Existing public hosted zone for the apex (03 §1.5), read with a data source in the root. Never managed."
+  description = "Route 53 hosted zone ID. A null value leaves DNS records with the external provider."
   type        = string
 }
 
