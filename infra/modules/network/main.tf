@@ -26,20 +26,20 @@ resource "aws_vpc" "main" {
   cidr_block           = var.main_vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
-  tags                 = { Name = var.name_prefix, "shrincs:role" = "network" }
+  tags                 = { Name = var.name_prefix, "sphincs:role" = "network" }
 }
 
 # Lock down the default SG so nothing lands in an open group by accident.
 resource "aws_default_security_group" "main" {
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "${var.name_prefix}-default-unused", "shrincs:role" = "network" }
+  tags   = { Name = "${var.name_prefix}-default-unused", "sphincs:role" = "network" }
 }
 
 # The internet gateway serves the public subnets (egress proxy, bake VM). CloudFront VPC origins also
 # require the VPC to have an internet gateway, even though the API host itself has no public address.
 resource "aws_internet_gateway" "main" {
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "${var.name_prefix}-igw", "shrincs:role" = "network" }
+  tags   = { Name = "${var.name_prefix}-igw", "sphincs:role" = "network" }
 }
 
 resource "aws_subnet" "public" {
@@ -48,7 +48,7 @@ resource "aws_subnet" "public" {
   cidr_block              = var.public_subnet_cidrs[count.index]
   availability_zone       = var.azs[count.index]
   map_public_ip_on_launch = false # public addresses are requested per instance
-  tags                    = { Name = "${var.name_prefix}-public-${count.index}", "shrincs:role" = "public" }
+  tags                    = { Name = "${var.name_prefix}-public-${count.index}", "sphincs:role" = "public" }
 }
 
 # API host: private, no public IP, reached only by CloudFront through a VPC origin.
@@ -57,7 +57,7 @@ resource "aws_subnet" "api" {
   cidr_block              = var.api_subnet_cidr
   availability_zone       = var.api_subnet_az
   map_public_ip_on_launch = false
-  tags                    = { Name = "${var.name_prefix}-api", "shrincs:role" = "web" }
+  tags                    = { Name = "${var.name_prefix}-api", "sphincs:role" = "web" }
 }
 
 resource "aws_subnet" "orchestrator" {
@@ -65,7 +65,7 @@ resource "aws_subnet" "orchestrator" {
   cidr_block              = var.orchestrator_subnet_cidr
   availability_zone       = var.azs[0]
   map_public_ip_on_launch = false
-  tags                    = { Name = "${var.name_prefix}-orchestrator", "shrincs:role" = "orchestrator" }
+  tags                    = { Name = "${var.name_prefix}-orchestrator", "sphincs:role" = "orchestrator" }
 }
 
 resource "aws_subnet" "bake" {
@@ -73,12 +73,12 @@ resource "aws_subnet" "bake" {
   cidr_block              = var.bake_subnet_cidr
   availability_zone       = var.azs[0]
   map_public_ip_on_launch = true # temporary bake VM needs egress (03 §2.3 B image supply chain)
-  tags                    = { Name = "${var.name_prefix}-bake", "shrincs:role" = "bake" }
+  tags                    = { Name = "${var.name_prefix}-bake", "sphincs:role" = "bake" }
 }
 
 resource "aws_route_table" "public" {
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "${var.name_prefix}-public", "shrincs:role" = "public" }
+  tags   = { Name = "${var.name_prefix}-public", "sphincs:role" = "public" }
 }
 
 resource "aws_route" "public_default" {
@@ -101,7 +101,7 @@ resource "aws_route_table_association" "bake" {
 # Private route tables: only `local` plus the gateway-endpoint routes. No 0.0.0.0/0 route exists.
 resource "aws_route_table" "api" {
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "${var.name_prefix}-api", "shrincs:role" = "web" }
+  tags   = { Name = "${var.name_prefix}-api", "sphincs:role" = "web" }
 }
 
 resource "aws_route_table_association" "api" {
@@ -111,7 +111,7 @@ resource "aws_route_table_association" "api" {
 
 resource "aws_route_table" "orchestrator" {
   vpc_id = aws_vpc.main.id
-  tags   = { Name = "${var.name_prefix}-orchestrator", "shrincs:role" = "orchestrator" }
+  tags   = { Name = "${var.name_prefix}-orchestrator", "sphincs:role" = "orchestrator" }
 }
 
 resource "aws_route_table_association" "orchestrator" {
@@ -134,7 +134,7 @@ resource "aws_vpc_endpoint" "main_s3" {
       Resource  = local.main_bucket_arns
     }]
   })
-  tags = { Name = "${var.name_prefix}-s3", "shrincs:role" = "network" }
+  tags = { Name = "${var.name_prefix}-s3", "sphincs:role" = "network" }
 }
 
 resource "aws_vpc_endpoint" "main_dynamodb" {
@@ -152,7 +152,7 @@ resource "aws_vpc_endpoint" "main_dynamodb" {
       Resource  = ["arn:aws:dynamodb:${var.region}:${local.account_id}:table/${var.name_prefix}-*"]
     }]
   })
-  tags = { Name = "${var.name_prefix}-dynamodb", "shrincs:role" = "network" }
+  tags = { Name = "${var.name_prefix}-dynamodb", "sphincs:role" = "network" }
 }
 
 # ---------------------------------------------------------------- runner VPC (no IGW, no NAT, no peering)
@@ -161,12 +161,12 @@ resource "aws_vpc" "runners" {
   cidr_block           = var.runner_vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = false
-  tags                 = { Name = "shrincs-runners", "shrincs:role" = "runner-network" }
+  tags                 = { Name = "sphincs-runners", "sphincs:role" = "runner-network" }
 }
 
 resource "aws_default_security_group" "runners" {
   vpc_id = aws_vpc.runners.id
-  tags   = { Name = "shrincs-runners-default-unused", "shrincs:role" = "runner-network" }
+  tags   = { Name = "sphincs-runners-default-unused", "sphincs:role" = "runner-network" }
 }
 
 resource "aws_subnet" "runner" {
@@ -175,13 +175,13 @@ resource "aws_subnet" "runner" {
   cidr_block              = var.runner_subnet_cidrs[count.index]
   availability_zone       = var.azs[count.index]
   map_public_ip_on_launch = false
-  tags                    = { Name = "shrincs-runners-${count.index}", "shrincs:role" = "job" }
+  tags                    = { Name = "sphincs-runners-${count.index}", "sphincs:role" = "job" }
 }
 
 # Only the implicit `local` route plus the S3 gateway endpoint route. No 0.0.0.0/0 route exists.
 resource "aws_route_table" "runners" {
   vpc_id = aws_vpc.runners.id
-  tags   = { Name = "shrincs-runners", "shrincs:role" = "runner-network" }
+  tags   = { Name = "sphincs-runners", "sphincs:role" = "runner-network" }
 }
 
 resource "aws_route_table_association" "runner" {
@@ -205,7 +205,7 @@ resource "aws_vpc_endpoint" "runner_s3" {
       Resource  = local.runner_bucket_arns
     }]
   })
-  tags = { Name = "shrincs-runners-s3", "shrincs:role" = "runner-network" }
+  tags = { Name = "sphincs-runners-s3", "sphincs:role" = "runner-network" }
 }
 
 # NACLs can't express "S3 only" by prefix list, so the controls are: no route, SG egress to the S3 prefix

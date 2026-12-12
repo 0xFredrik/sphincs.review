@@ -10,6 +10,7 @@ const APPS_DIR = join(ROOT, ".github", "apps");
 
 /** The reviewed pin table. A bump is a CODEOWNERS-reviewed edit here and in the workflow. */
 const PINS: Record<string, { sha: string; version: string }> = {
+  "actions/deploy-pages": { sha: "368f82528645a54fb793d4d04e342629a3f51346", version: "v5.0.1" },
   "actions/checkout": { sha: "3d3c42e5aac5ba805825da76410c181273ba90b1", version: "v7.0.1" },
   "actions/setup-node": { sha: "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce", version: "v7.2.0" },
   "actions/upload-artifact": { sha: "cf430e030ddbb5b0abf93d22962f4752f3646cd9", version: "v7.0.2" },
@@ -21,6 +22,7 @@ const PINS: Record<string, { sha: string; version: string }> = {
 
 /** The only job allowed more than `contents: read`, and exactly what it may hold. */
 const ELEVATED: Record<string, Record<string, string>> = {
+  "site.yml#pages": { pages: "write", "id-token": "write" },
   "site.yml#site-publish": { contents: "write", "id-token": "write", attestations: "write" },
 };
 
@@ -136,10 +138,10 @@ describe("workflow files", () => {
         if (allowed[scope] === "read") expect(level, `${key}: ${scope}`).toBe("read");
       }
     }
-    // id-token: write appears only in the attestation job.
+    // id-token: write appears only in the deployment jobs.
     for (const [f, id, job] of allJobs()) {
       const p = perms(job.permissions) as Record<string, string>;
-      if (p["id-token"] === "write") expect(`${f}#${id}`).toBe("site.yml#site-publish");
+      if (p["id-token"] === "write") expect(["site.yml#site-publish","site.yml#pages"]).toContain(`${f}#${id}`);
     }
   });
 
@@ -179,7 +181,15 @@ describe("workflow files", () => {
     expect(Object.keys(on).sort()).toEqual(["push", "workflow_dispatch"]);
     expect(on.push!.branches).toEqual(["main"]);
     // Manual dispatch can target any branch, so both jobs refuse non-main refs.
-    for (const id of ["build", "site-publish"]) expect(wf.jobs![id]!.if, id).toBe("github.ref == 'refs/heads/main'");
+    expect(wf.jobs!.build!.if).toBe("github.ref == 'refs/heads/main'");
+    for (const [id,target] of [["site-publish","aws"],["pages","pages"]] as const) {
+      expect(wf.jobs![id]!.if).toBe(`github.ref == 'refs/heads/main' && github.repository == '0xFredrik/sphincs.review' && vars.SITE_TARGET == '${target}'`);
+    }
+    const pages = wf.jobs!.pages!;
+    expect(pages.needs).toBe("build");
+    expect(pages.permissions).toEqual({ pages:"write", "id-token":"write" });
+    expect(pages.steps).toHaveLength(1);
+    expect(pages.steps![0]!.uses).toMatch(/^actions\/deploy-pages@/);
     const build = wf.jobs!.build!;
     expect(build.permissions).toEqual({ contents: "read" });
     const pub = wf.jobs!["site-publish"]!;
@@ -244,7 +254,7 @@ const FORBIDDEN = ["administration", "organization_administration", "workflows",
 /**
  * 03 §2.3 D, App 1 table, plus `merge_queues: read`: GitHub rejects a manifest that subscribes to `merge_group`
  * without it ("Default events are not supported by permissions: merge_group"), and the bot needs the event
- * (hygiene posts `shrincs-gate` on `merge_group.checks_requested`; merge-queue re-checks on `destroyed`). ADR 5090.
+ * (hygiene posts `sphincs-gate` on `merge_group.checks_requested`; merge-queue re-checks on `destroyed`). ADR 5090.
  */
 const BOT_PERMISSIONS = { metadata: "read", contents: "write", checks: "write", pull_requests: "write", issues: "write", discussions: "write", actions: "read", members: "read", merge_queues: "read" };
 /** 03 §2.3 D event list, minus installation/installation_repositories, which GitHub delivers to every App with a webhook. */
@@ -283,7 +293,7 @@ const ORCH_PERMISSIONS = { metadata: "read", contents: "write", pull_requests: "
 const noWebhook = (m: Manifest) => m.hook_attributes === undefined || m.hook_attributes.active === false;
 
 describe("GitHub App manifests (03 §2.3 D)", () => {
-  const names = ["shrincs-review-login", "shrincs-review-bot", "shrincs-review-orchestrator"];
+  const names = ["sphincs-review-login", "sphincs-review-bot", "sphincs-review-orchestrator"];
 
   it("exist with the manifest fields and the right names", () => {
     for (const n of names) {
@@ -303,7 +313,7 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
   });
 
   it("App 0 login: no permissions, no events, no webhook, callback /auth/github/callback", () => {
-    const m = manifest("shrincs-review-login");
+    const m = manifest("sphincs-review-login");
     expect(m.default_permissions).toEqual({});
     expect(m.default_events).toEqual([]);
     expect(noWebhook(m)).toBe(true);
@@ -311,7 +321,7 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
   });
 
   it("App 1 bot: exactly the permission table and event list, webhook placeholder, no user authorization", () => {
-    const m = manifest("shrincs-review-bot");
+    const m = manifest("sphincs-review-bot");
     expect(m.default_permissions).toEqual(BOT_PERMISSIONS);
     expect([...m.default_events].sort()).toEqual([...BOT_EVENTS].sort());
     // Shipped inactive with a placeholder: the function URL exists only after the first apply (runbook step 5.4).
@@ -322,13 +332,13 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
 
   it("every default event is covered by a permission the App holds (GitHub rejects the manifest otherwise)", () => {
     for (const n of names) expect(unsupportedEvents(manifest(n)), n).toEqual([]);
-    const bot = manifest("shrincs-review-bot");
+    const bot = manifest("sphincs-review-bot");
     expect(bot.default_events).toContain("merge_group");
     expect(bot.default_permissions.merge_queues).toBe("read");
   });
 
   it("the event check rejects the manifest GitHub rejected (merge_group without merge_queues)", () => {
-    const bot = manifest("shrincs-review-bot");
+    const bot = manifest("sphincs-review-bot");
     const without = Object.fromEntries(Object.entries(bot.default_permissions).filter(([k]) => k !== "merge_queues"));
     expect(unsupportedEvents({ default_permissions: without, default_events: bot.default_events })).toEqual(["merge_group"]);
     expect(unsupportedEvents({ default_permissions: { metadata: "read" }, default_events: ["star"] })).toEqual(["star"]);
@@ -336,12 +346,12 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
   });
 
   it("the README permission table lists merge queues for the bot", () => {
-    const row = readFileSync(join(APPS_DIR, "README.md"), "utf8").split("\n").find((l) => l.startsWith("| `shrincs-review-bot.json`")) ?? "";
+    const row = readFileSync(join(APPS_DIR, "README.md"), "utf8").split("\n").find((l) => l.startsWith("| `sphincs-review-bot.json`")) ?? "";
     expect(row).toMatch(/merge queues R/);
   });
 
   it("App 2 orchestrator: its permission list, no workflows, no webhook, no events", () => {
-    const m = manifest("shrincs-review-orchestrator");
+    const m = manifest("sphincs-review-orchestrator");
     expect(m.default_permissions).toEqual(ORCH_PERMISSIONS);
     expect(m.default_events).toEqual([]);
     expect(noWebhook(m)).toBe(true);
@@ -350,11 +360,11 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
   });
 });
 
-describe("ci.yml: implementer context (session 11 operator step 5)", () => {
+describe("ci.yml: optional live implementer context", () => {
   it("fetches the context index and passes --implementer-context= to validate in both jobs", () => {
     const ci = readFileSync(join(import.meta.dirname, "..", "..", ".github", "workflows", "ci.yml"), "utf8");
-    expect(ci.match(/https:\/\/shrincs\.review\/api\/v1\/implementer\/context-index/g)?.length).toBe(2);
+    expect(ci.match(/https:\/\/sphincs\.review\/api\/v1\/implementer\/context-index/g)?.length).toBe(2);
     expect(ci.match(/IC_ARG=--implementer-context=\$RUNNER_TEMP\/implementer-context\.json/g)?.length).toBe(2);
-    expect(ci.match(/bun run validate \$\{IC_ARG:-\}/g)?.length).toBe(2);
+    expect(ci.match(/bun run validate \$\{IC_ARG:\+"\$IC_ARG"\}/g)?.length).toBe(2);
   });
 });

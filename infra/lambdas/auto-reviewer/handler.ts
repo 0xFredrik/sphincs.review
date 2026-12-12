@@ -5,7 +5,7 @@
 // against the item's remaining budget BEFORE the call; the API already reserved the item against the day and month caps.
 import {
   AUTO_REVIEW_SYSTEM, RETRY_NOTE, buildAutoReviewPrompt, parseAutoReviewOutput, type AutoReviewJob, type CitationExcerpt, type CitationRef,
-} from "@shrincs/checker";
+} from "@sphincs/checker";
 import { actualMicros, rejectedBeforeInference, worstCaseMicros, type ModelProvider, type ModelRequest } from "../orchestrator/providers.ts";
 import type { Price } from "../orchestrator/policy.ts";
 

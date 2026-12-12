@@ -30,10 +30,10 @@ pricing, guarded gateway), `reader.ts`, `planner.ts`, `executor.ts`, `passes.ts`
 | `ORCHESTRATOR_DAILY_ALLOWANCE_USD` | no | `33` | UTC-day allowance (REQ-803). |
 | `ORCHESTRATOR_RUN_CEILING_USD` | no | monthly / 2,300 | Per-run ceiling (01 §17 row 12). Must not exceed the daily allowance. |
 | `ORCHESTRATOR_PRICES` | no | policy | JSON `{"<provider>:<model>": {"input","output","cache_read","cache_write"}}` in USD per million tokens. Overrides the UNVERIFIED policy prices. A model with no price can't be called. |
-| `CONTENT_REPO`, `PLATFORM_REPO` | yes | — | `shrincsnet/shrincs.review` (ADR 0001). |
+| `CONTENT_REPO`, `PLATFORM_REPO` | yes | — | `0xFredrik/sphincs.review` (ADR 0001). |
 | `TASK_API_BASE` | yes | — | HTTPS origin of the Task API (through CloudFront). |
 | `INTERNAL_HMAC_SECRET_ARN` | yes | — | Signs `/internal/orchestrator/credential` and `/internal/events` (`checker/src/internal-hmac.ts`). |
-| `BROKER_FUNCTION_NAME` | yes | — | `broker-orchestrator`, which issues installation tokens for the `shrincs-review-orchestrator` App. |
+| `BROKER_FUNCTION_NAME` | yes | — | `broker-orchestrator`, which issues installation tokens for the `sphincs-review-orchestrator` App. |
 | `AWS_REGION` | yes | — | Set by Lambda. |
 | `HTTPS_PROXY` | no | — | Egress proxy URL (`http://<proxy>:3128`). Every AWS SDK client and every fetch use it (`lib/proxy.ts`). |
 | `NO_PROXY` | no | — | Comma list of hosts reached directly, e.g. `dynamodb.us-east-1.amazonaws.com` behind a gateway endpoint. |
@@ -112,5 +112,5 @@ Where the adapters (`adapters.ts`) get their data:
   with the Bearer token and `Idempotency-Key`.
 - Run report: `POST /internal/events` `{type:"orchestrator.run"}`, delivery `orchestrator-run-<run>`.
 - Graph: the first 30 `graph/concepts/CON-*.md` front-matter summaries, enveloped. Areas come from `graph/spec/SPC-*.md`.
-- PRs: git tree → commit (trailers `Agent: shrincs-review-orchestrator/<model>`, `Task: none`, `Signed-off-by:`; the
+- PRs: git tree → commit (trailers `Agent: sphincs-review-orchestrator/<model>`, `Task: none`, `Signed-off-by:`; the
   bot e-mail is UNVERIFIED) → ref → pull. Discussion labels and question intake are not wired yet: they need GraphQL.

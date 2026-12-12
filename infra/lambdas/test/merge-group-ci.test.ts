@@ -5,15 +5,15 @@ import { verifyMergeGroupCi } from "../hygiene/merge-group-ci.ts";
 import { fakeFetch, jsonResponse } from "../lib/fakes.ts";
 import { GitHubClient } from "../lib/github.ts";
 
-const repo = "shrincsnet/shrincs.review";
-const repository = { id: 1490990366, full_name: repo };
+const repo = "0xFredrik/sphincs.review";
+const repository = { id: 1494257570, full_name: repo };
 const group = { sha: "a".repeat(40), branch: `gh-readonly-queue/main/pr-23-${"b".repeat(40)}` };
 const workflow = readFileSync(new URL("../../../.github/workflows/ci.yml", import.meta.url));
 const blob = createHash("sha1").update(`blob ${workflow.length}\0`).update(workflow).digest("hex");
 const file = { type: "file", path: ".github/workflows/ci.yml", sha: blob };
 const attempt = { head_sha: group.sha, head_branch: group.branch, run_attempt: 2, status: "completed", conclusion: "success" };
 const run = {
-  ...attempt, id: 123, run_number: 8, workflow_id: 448495780, path: file.path,
+  ...attempt, id: 123, run_number: 8, workflow_id: 100002, path: file.path,
   event: "merge_group", repository, head_repository: repository,
 };
 const job = { ...attempt, run_id: run.id, name: "ci-merge-group" };
@@ -29,7 +29,7 @@ function verify(overrides: {
     if (method !== "GET") return;
     const respond = (body: unknown) => body instanceof Response ? body : jsonResponse(body);
     switch (url.pathname + url.search) {
-      case `/repos/${repo}/actions/workflows/448495780/runs?event=merge_group&head_sha=${group.sha}&per_page=100`:
+      case `/repos/${repo}/actions/workflows/100002/runs?event=merge_group&head_sha=${group.sha}&per_page=100`:
         return respond((reads++ ? overrides.final : undefined) ?? overrides.initial ?? runs(run));
       case `/repos/${repo}/contents/.github/workflows/ci.yml?ref=${group.sha}`:
         return respond(overrides.workflow ?? file);

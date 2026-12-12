@@ -55,7 +55,7 @@ describe("env files", () => {
   it("parses api.env and SECRET_ARNS", () => {
     expect(parseEnvFile("# c\nA=1\n\nB_C=x=y\n")).toEqual({ A: "1", B_C: "x=y" });
     expect(() => parseEnvFile("lower=1")).toThrow();
-    const arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:shrincs/internal-hmac-AbCdEf";
+    const arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:sphincs/internal-hmac-AbCdEf";
     expect(parseSecretArns(`INTERNAL_HMAC_KEY=${arn}`)).toEqual([["INTERNAL_HMAC_KEY", arn]]);
     expect(() => parseSecretArns("X=not-an-arn")).toThrow();
     expect(() => parseSecretArns(`X=${arn},X=${arn}`)).toThrow(/duplicate/);
@@ -75,8 +75,8 @@ function fakeAws(secrets: Record<string, string> = {}): { f: Fetch; calls: Call[
     calls.push({ url, ...init });
     const ok = (s: string) => ({ status: 200, text: async () => s });
     if (url.endsWith("/latest/api/token")) return ok("tok");
-    if (url.endsWith("/security-credentials/")) return ok("shrincs-web\n");
-    if (url.includes("/security-credentials/shrincs-web")) return ok(JSON.stringify({ AccessKeyId: "ASIAX", SecretAccessKey: "sk", Token: "st", Expiration: "2030-01-01T00:00:00Z" }));
+    if (url.endsWith("/security-credentials/")) return ok("sphincs-web\n");
+    if (url.includes("/security-credentials/sphincs-web")) return ok(JSON.stringify({ AccessKeyId: "ASIAX", SecretAccessKey: "sk", Token: "st", Expiration: "2030-01-01T00:00:00Z" }));
     if (url.startsWith("https://secretsmanager.")) {
       const id = (JSON.parse(String(init.body)) as { SecretId: string }).SecretId;
       return id in secrets ? ok(JSON.stringify({ SecretString: secrets[id] })) : { status: 400, text: async () => "{}" };
@@ -88,7 +88,7 @@ function fakeAws(secrets: Record<string, string> = {}): { f: Fetch; calls: Call[
 }
 
 describe("hostctl", () => {
-  const arn = (n: string) => `arn:aws:secretsmanager:us-east-1:123456789012:secret:shrincs/${n}-AbCdEf`;
+  const arn = (n: string) => `arn:aws:secretsmanager:us-east-1:123456789012:secret:sphincs/${n}-AbCdEf`;
 
   it("gets instance-role credentials with IMDSv2", async () => {
     const { f, calls } = fakeAws();
@@ -104,7 +104,7 @@ describe("hostctl", () => {
     const env = { AWS_REGION: "us-east-1", SECRET_ARNS: names.map((n) => `${n}=${arn(n)}`).join(",") };
     await expect(fetchSecrets(env, f, join(tmp, "s.env"))).rejects.toThrow(/tmpfs/);
     const out = join(tmp, "secrets", "api-secrets.env");
-    await fetchSecrets({ ...env, SHRINCS_ALLOW_DISK_SECRETS: "1" }, f, out);
+    await fetchSecrets({ ...env, SPHINCS_ALLOW_DISK_SECRETS: "1" }, f, out);
     const text = readFileSync(out, "utf8");
     expect(text).toContain("INTERNAL_HMAC_KEY=internal_hmac_key-value\n");
     expect(calls.filter((c) => c.url.startsWith("https://secretsmanager.")).every((c) => c.headers["x-amz-target"] === "secretsmanager.GetSecretValue" && c.headers.authorization?.includes("/secretsmanager/aws4_request"))).toBe(true);
@@ -120,7 +120,7 @@ describe("hostctl", () => {
       return f(url, init);
     };
     const waits: number[] = [];
-    const env = { AWS_REGION: "us-east-1", SECRET_ARNS: names.map((n) => `${n}=${arn(n)}`).join(","), SHRINCS_ALLOW_DISK_SECRETS: "1" };
+    const env = { AWS_REGION: "us-east-1", SECRET_ARNS: names.map((n) => `${n}=${arn(n)}`).join(","), SPHINCS_ALLOW_DISK_SECRETS: "1" };
     await fetchSecrets(env, flaky, join(tmp, "retry", "s.env"), async (ms) => { waits.push(ms); }, () => {});
     expect(waits).toEqual([2000, 4000]);
     expect(secretsBackoffMs(10)).toBe(30_000);
@@ -153,9 +153,9 @@ describe("hostctl", () => {
     db.exec("PRAGMA journal_mode = WAL; CREATE TABLE t (x TEXT); INSERT INTO t VALUES ('a'), ('b');");
     const { f, calls } = fakeAws();
     const now = new Date("2026-12-10T14:15:00Z");
-    const url = await snapshot({ AWS_REGION: "us-east-1", DB_PATH: dbPath, BACKUP_BUCKET: "shrincs-review-backups-123" }, f, now);
+    const url = await snapshot({ AWS_REGION: "us-east-1", DB_PATH: dbPath, BACKUP_BUCKET: "sphincs-review-backups-123" }, f, now);
     db.close();
-    expect(url).toBe(`s3://shrincs-review-backups-123/${snapshotKey(now)}`);
+    expect(url).toBe(`s3://sphincs-review-backups-123/${snapshotKey(now)}`);
     expect(snapshotKey(now)).toBe("backups/web-snapshots/2026/12/10/api-20261210T141500Z.sqlite.zst");
     const put = calls.find((c) => c.method === "PUT" && c.url.includes(".s3."))!;
     expect(put.headers["x-amz-object-lock-retain-until-date"]).toBe(retainUntil(now, 30).toISOString().replace(/\.\d{3}Z$/, "Z"));
@@ -169,7 +169,7 @@ describe("hostctl", () => {
 
   it("exports with the API's exportData and uploads segments before the manifest, once each", async () => {
     expect(planUploads([{ kind: "a", path: "api/a.json", sha256: "", bytes: 1 }, { kind: "b", path: "api/b.json", sha256: "", bytes: 1 }], new Set(["api/a.json"])).map((x) => x.path)).toEqual(["api/b.json"]);
-    const env = { AWS_REGION: "us-east-1", DB_PATH: join(tmp, "export-api.sqlite"), SITE_BUCKET: "shrincs-review-site-123", CONTENT_ROOT: repoRoot, EXPORT_DIR: join(tmp, "export") };
+    const env = { AWS_REGION: "us-east-1", DB_PATH: join(tmp, "export-api.sqlite"), SITE_BUCKET: "sphincs-review-site-123", CONTENT_ROOT: repoRoot, EXPORT_DIR: join(tmp, "export") };
     const { f, calls } = fakeAws();
     const r1 = await exportAndUpload(env, f);
     const puts = calls.filter((c) => c.method === "PUT" && c.url.includes(".s3.")).map((c) => new URL(c.url).pathname);
@@ -177,7 +177,7 @@ describe("hostctl", () => {
     expect(puts.at(-1)).toBe("/data/api-manifest.json");
     expect(puts.slice(0, -1).every((p) => p.startsWith("/data/api/"))).toBe(true);
     const manifest = JSON.parse(readFileSync(join(env.EXPORT_DIR, "api-manifest.json"), "utf8")) as { schema: string; files: { path: string }[] };
-    expect(manifest.schema).toBe("shrincs-api-manifest/1");
+    expect(manifest.schema).toBe("sphincs-api-manifest/1");
     const { f: f2, calls: calls2 } = fakeAws();
     const r2 = await exportAndUpload(env, f2);
     // Only segments whose content changed (status carries a timestamp) are uploaded again.

@@ -1,6 +1,6 @@
 // Session 21 item 2: F10 claim refusal for organisation owners/admins, and stuck-lease attention and auto-release.
 import { describe, expect, it } from "vitest";
-import { validateGovernance, loadGovernance } from "@shrincs/checker";
+import { validateGovernance, loadGovernance } from "@sphincs/checker";
 import { ORG_ADMIN_REFUSAL } from "../src/leases.ts";
 import { AGENT, MIN, REAL_ROOT, makeEnv, type TestEnv } from "./helpers.ts";
 
@@ -78,7 +78,7 @@ describe("stuck leases: /me/attention at 30 min stuck, auto-release at 90 min", 
     const env = makeEnv();
     const t0 = await contributor(env, 710, "quiet");
     const lease = await claim(env, t0);
-    await env.req("POST", `/api/v1/leases/${lease}/notes`, { token: t0, body: { type: "approach", content: "Reading the FXMSS section first." } });
+    await env.req("POST", `/api/v1/leases/${lease}/notes`, { token: t0, body: { type: "approach", content: "Reading the FORS section first." } });
     let t = await heartbeatFor(env, 710, "quiet", lease, 80); // 60 no-progress + 20 stuck
     expect((await attentionOf(env, t)).some((i) => i.kind === "stuck-lease")).toBe(false);
     t = await heartbeatFor(env, 710, "quiet", lease, 20); // 40 into being stuck

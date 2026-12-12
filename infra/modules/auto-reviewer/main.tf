@@ -45,13 +45,13 @@ data "aws_iam_policy_document" "lambda_assume" {
 resource "aws_iam_role" "auto_reviewer" {
   name               = local.fn_name
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags               = { "shrincs:role" = "auto-reviewer" }
+  tags               = { "sphincs:role" = "auto-reviewer" }
 }
 
 resource "aws_cloudwatch_log_group" "auto_reviewer" {
   name              = "/aws/lambda/${local.fn_name}"
   retention_in_days = var.lambda_log_retention_days
-  tags              = { "shrincs:role" = "auto-reviewer" }
+  tags              = { "sphincs:role" = "auto-reviewer" }
 }
 
 data "aws_iam_policy_document" "auto_reviewer" {
@@ -105,7 +105,7 @@ resource "aws_lambda_function" "auto_reviewer" {
   }
 
   depends_on = [aws_cloudwatch_log_group.auto_reviewer, aws_iam_role_policy.auto_reviewer]
-  tags       = { "shrincs:role" = "auto-reviewer" }
+  tags       = { "sphincs:role" = "auto-reviewer" }
 }
 
 # Async invoke only; the API retries nothing either (a failed job is an ALERT and stays queued for backfill).
@@ -141,7 +141,7 @@ resource "aws_cloudwatch_log_metric_filter" "api" {
   pattern        = "\"ALERT ${each.key}\""
   metric_transformation {
     name      = each.value.metric
-    namespace = "Shrincs/AutoReview"
+    namespace = "Sphincs/AutoReview"
     value     = "1"
   }
 }
@@ -153,7 +153,7 @@ resource "aws_cloudwatch_log_metric_filter" "lambda" {
   pattern        = "\"ALERT ${each.key}\""
   metric_transformation {
     name      = each.value.metric
-    namespace = "Shrincs/AutoReview"
+    namespace = "Sphincs/AutoReview"
     value     = "1"
   }
 }
@@ -162,7 +162,7 @@ resource "aws_cloudwatch_metric_alarm" "alert" {
   for_each            = local.alerts
   alarm_name          = "${var.name_prefix}-${each.key}"
   alarm_description   = "ALERT ${each.key} logged by the API host or the auto-reviewer Lambda (ADR 0035)."
-  namespace           = "Shrincs/AutoReview"
+  namespace           = "Sphincs/AutoReview"
   metric_name         = each.value.metric
   statistic           = "Sum"
   period              = 300

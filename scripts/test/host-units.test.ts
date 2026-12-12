@@ -33,30 +33,30 @@ const units = Object.fromEntries(readdirSync(unitDir).sort().map((n) => [n, { te
 const services = Object.keys(units).filter((n) => n.endsWith(".service"));
 
 const HARDENING: Record<string, string> = {
-  NoNewPrivileges: "yes", ProtectSystem: "strict", ProtectHome: "yes", PrivateTmp: "yes", PrivateDevices: "yes", ReadWritePaths: "/var/lib/shrincs",
+  NoNewPrivileges: "yes", ProtectSystem: "strict", ProtectHome: "yes", PrivateTmp: "yes", PrivateDevices: "yes", ReadWritePaths: "/var/lib/sphincs",
   CapabilityBoundingSet: "", RestrictSUIDSGID: "yes", LockPersonality: "yes", ProtectKernelTunables: "yes", ProtectKernelModules: "yes", ProtectControlGroups: "yes",
-  SystemCallArchitectures: "native", User: "shrincs",
+  SystemCallArchitectures: "native", User: "sphincs",
 };
 
 describe("systemd units", () => {
   it("has the expected set", () => {
-    expect(Object.keys(units)).toEqual(["litestream.service", "shrincs-api.service", "shrincs-export.service", "shrincs-export.timer", "shrincs-snapshot.service", "shrincs-snapshot.timer"]);
+    expect(Object.keys(units)).toEqual(["litestream.service", "sphincs-api.service", "sphincs-export.service", "sphincs-export.timer", "sphincs-snapshot.service", "sphincs-snapshot.timer"]);
   });
 
   it.each(services)("%s is hardened and only writes the data dir", (name) => {
     const s = units[name]!.unit.Service!;
     for (const [k, v] of Object.entries(HARDENING)) expect(s[k], `${name} ${k}`).toEqual([v]);
     expect(s.MemoryMax?.[0]).toMatch(/^\d+[MG]$/);
-    expect(s.EnvironmentFile).toContain("/etc/shrincs/api.env");
-    for (const e of s.ExecStart ?? []) expect(e).toMatch(/^\/opt\/shrincs\/current\/bin\/(bun \/opt\/shrincs\/current\/app\/hostctl\.js|bun \/opt\/shrincs\/current\/app\/server\.js$|litestream replicate )/);
+    expect(s.EnvironmentFile).toContain("/etc/sphincs/api.env");
+    for (const e of s.ExecStart ?? []) expect(e).toMatch(/^\/opt\/sphincs\/current\/bin\/(bun \/opt\/sphincs\/current\/app\/hostctl\.js|bun \/opt\/sphincs\/current\/app\/server\.js$|litestream replicate )/);
   });
 
   it("long-running services restart; the API fetches secrets into tmpfs before start", () => {
-    for (const n of ["shrincs-api.service", "litestream.service"]) expect(units[n]!.unit.Service!.Restart).toEqual(["always"]);
-    const api = units["shrincs-api.service"]!.unit.Service!;
-    expect(api.ExecStartPre).toEqual(["/opt/shrincs/current/bin/bun /opt/shrincs/current/app/hostctl.js fetch-secrets --out /run/shrincs/api-secrets.env"]);
-    expect(api.EnvironmentFile).toEqual(["/etc/shrincs/api.env", "-/run/shrincs/api-secrets.env"]);
-    expect(api.RuntimeDirectory).toEqual(["shrincs"]);
+    for (const n of ["sphincs-api.service", "litestream.service"]) expect(units[n]!.unit.Service!.Restart).toEqual(["always"]);
+    const api = units["sphincs-api.service"]!.unit.Service!;
+    expect(api.ExecStartPre).toEqual(["/opt/sphincs/current/bin/bun /opt/sphincs/current/app/hostctl.js fetch-secrets --out /run/sphincs/api-secrets.env"]);
+    expect(api.EnvironmentFile).toEqual(["/etc/sphincs/api.env", "-/run/sphincs/api-secrets.env"]);
+    expect(api.RuntimeDirectory).toEqual(["sphincs"]);
     expect(api.RuntimeDirectoryMode).toEqual(["0700"]);
     expect(api.Environment).toContain("HOST=0.0.0.0");
     expect(api.Environment).toContain("API_PORT=8080");
@@ -72,14 +72,14 @@ describe("systemd units", () => {
     expect(units["litestream.service"]!.unit.Service!.Environment).toContain("AWS_S3_US_EAST_1_REGIONAL_ENDPOINT=regional");
     const install = readFileSync(join(hostDir, "install.sh"), "utf8");
     expect(install).toMatch(/env -u HTTPS_PROXY -u https_proxy -u HTTP_PROXY -u http_proxy\s*\\\s*\n\s*AWS_REGION="\$\{CFG\[AWS_REGION\]\}" AWS_S3_US_EAST_1_REGIONAL_ENDPOINT=regional NO_PROXY=/);
-    expect(install).toContain('HEALTHZ_TIMEOUT="${SHRINCS_HEALTHZ_TIMEOUT:-300}"');
-    const api = units["shrincs-api.service"]!.unit;
+    expect(install).toContain('HEALTHZ_TIMEOUT="${SPHINCS_HEALTHZ_TIMEOUT:-300}"');
+    const api = units["sphincs-api.service"]!.unit;
     expect(Number(api.Service!.TimeoutStartSec?.[0])).toBeGreaterThanOrEqual(240);
     expect(api.Unit!.StartLimitIntervalSec).toEqual(["0"]);
   });
 
   it("timers run every 15 minutes and are persistent", () => {
-    for (const n of ["shrincs-snapshot.timer", "shrincs-export.timer"]) {
+    for (const n of ["sphincs-snapshot.timer", "sphincs-export.timer"]) {
       const t = units[n]!.unit.Timer!;
       expect(t.OnCalendar?.[0]).toMatch(/^\*:\d{2}\/15$/);
       expect(t.Persistent).toEqual(["yes"]);
@@ -109,7 +109,7 @@ describe("litestream template and api.env contract", () => {
     for (const k of Object.keys(env)) expect(readme).toContain(`\`${k}\``);
     for (const s of REQUIRED_SECRETS) expect(env[s]).toBeUndefined();
     expect(parseSecretArns(env.SECRET_ARNS).map(([n]) => n)).toEqual(expect.arrayContaining([...REQUIRED_SECRETS]));
-    expect(env.CONTENT_REPO).toBe("shrincsnet/shrincs.review");
+    expect(env.CONTENT_REPO).toBe("0xFredrik/sphincs.review");
     expect(env.NO_PROXY?.split(",")).toEqual(expect.arrayContaining(["169.254.169.254", ".s3.us-east-1.amazonaws.com"]));
   });
 });

@@ -12,13 +12,13 @@ describe("ID formats (01 §3)", () => {
     expect(isValidId("FND-000001")).toBe(true);
     expect(isValidId("TASK-1234567")).toBe(true);
     expect(isValidId("CON-wots-chain")).toBe(true);
-    expect(isValidId("PIN-R0-bip-impl")).toBe(true);
+    expect(isValidId("PIN-R0-signer")).toBe(true);
     expect(isValidId("EXP-01-intro")).toBe(true);
   });
   it("rejects short numbers, uppercase slugs and bad pins", () => {
     expect(isValidId("FND-123")).toBe(false);
     expect(isValidId("CON-Wots")).toBe(false);
-    expect(isValidId("PIN-0-bip")).toBe(false);
+    expect(isValidId("PIN-0-spec")).toBe(false);
     expect(isValidId("EXP-intro")).toBe(false);
     expect(typeOfId("XYZ-1")).toBeUndefined();
   });
@@ -74,7 +74,7 @@ describe("common front matter (§11.2)", () => {
     const d = { ...spcRec("a").data } as Record<string, unknown>;
     delete d.pins;
     expect(rules("spec-section", "graph/spec/SPC-a.md", d)).toContain("schema.required");
-    expect(rules("concept", "graph/concepts/CON-a.md", { ...conRec("a").data, pins: [{ pin: "PIN-R0-bip", path: "x" }] })).toContain("schema.required");
+    expect(rules("concept", "graph/concepts/CON-a.md", { ...conRec("a").data, pins: [{ pin: "PIN-R0-spec", path: "x" }] })).toContain("schema.required");
   });
 });
 
@@ -150,7 +150,7 @@ describe("decision, withdrawal, task, lead, graveyard", () => {
   const task = {
     ...common("TASK-000001", "task"),
     baseline: "R0",
-    pins: [{ pin: "PIN-R0-bip" }],
+    pins: [{ pin: "PIN-R0-spec" }],
     kind: "area-review",
     scope: "Section 3",
     targets: ["SPC-a"],
@@ -205,14 +205,14 @@ describe("pins (REQ-1104, 02 §7.1)", () => {
   });
   it("requires 40 or 64 hex commits matching object_format", () => {
     const p = pinRec();
-    expect(rules("baseline-pin", p.path, { ...p.data, commit: "5a6878a" })).toContain("schema.format");
+    expect(rules("baseline-pin", p.path, { ...p.data, commit: "abcdef1" })).toContain("schema.format");
     expect(rules("baseline-pin", p.path, { ...p.data, commit: "b".repeat(64) })).toContain("pin.object-format");
     expect(rules("baseline-pin", p.path, { ...p.data, commit: "b".repeat(64), object_format: "sha256" })).toEqual([]);
   });
   it("key and baseline must match the ID and directory", () => {
     const p = pinRec();
     expect(rules("baseline-pin", p.path, { ...p.data, key: "other" })).toContain("pin.key");
-    expect(rules("baseline-pin", "baseline/R1/PIN-R0-bip.md", p.data)).toContain("pin.location");
+    expect(rules("baseline-pin", "baseline/R1/PIN-R0-spec.md", p.data)).toContain("pin.location");
   });
   it("path values must be hex blobs or sha256 digests", () => {
     const p = pinRec();
@@ -226,7 +226,7 @@ describe("deliverable nodes", () => {
     const prf = {
       ...common("PRF-000001", "proof"),
       baseline: "R0",
-      pins: [{ pin: "PIN-R0-bip", path: "SHRINCS.md" }],
+      pins: [{ pin: "PIN-R0-spec", path: "formal/Scheme/Spec.lean" }],
       system: "lean",
       statement_ref: "Foo.lean:thm",
       model_scope: "ROM",
@@ -238,9 +238,9 @@ describe("deliverable nodes", () => {
     expect(rules("proof", "proofs/registry/PRF-000001.md", { ...prf, model_scope: "vibes" })).toContain("schema.enum");
   });
   it("vectors, adapter, explainer, question, coverage, person", () => {
-    const tvs = { ...common("TVS-000001", "test-vector-set"), origin: "project", format: "shrincs-vector/1", generator: "gen", count: 10 };
+    const tvs = { ...common("TVS-000001", "test-vector-set"), origin: "project", format: "sphincs-vector/1", generator: "gen", count: 10 };
     expect(rules("test-vector-set", "crosstest/vectors/TVS-000001.md", tvs)).toEqual([]);
-    const adp = { ...common("ADP-000001", "adapter"), implementation: "IMP-libshrincs", commit: COMMIT, build_recipe: "make", operations: ["verify"], baseline_license: "MIT" };
+    const adp = { ...common("ADP-000001", "adapter"), implementation: "IMP-signer", commit: COMMIT, build_recipe: "make", operations: ["verify"], baseline_license: "MIT" };
     expect(rules("adapter", "crosstest/adapters/ADP-000001/ADP-000001.md", adp)).toEqual([]);
     expect(rules("adapter", "crosstest/adapters/ADP-000002/ADP-000001.md", adp)).toContain("id.file-name");
     expect(rules("explainer", "explainer/modules/EXP-01-intro.md", common("EXP-01-intro", "explainer"))).toEqual([]);
@@ -307,7 +307,7 @@ describe("lead decisions on pins and governance (integration)", () => {
   });
   it("accepts unverified path values and directory entries only with unverified", () => {
     const p = pinRec();
-    expect(rules("baseline-pin", p.path, { ...p.data, paths: { "SHRINCS.md": "unverified", "tests/": "unverified" } })).toEqual([]);
+    expect(rules("baseline-pin", p.path, { ...p.data, paths: { "formal/Scheme/Spec.lean": "unverified", "tests/": "unverified" } })).toEqual([]);
     expect(rules("baseline-pin", p.path, { ...p.data, paths: { "tests/": "a".repeat(40) } })).toContain("pin.directory-path");
   });
   it("allows unverified: true on maintainers and badges", () => {

@@ -32,7 +32,7 @@ export interface PageLocation {
 /** Site page that serves as the body (Astro builds src/pages/404.astro to /404.html). */
 export const NOT_FOUND_PAGE = "404.html";
 /** Shown when the 404 page itself cannot be read (it still carries status 404 and noindex). */
-export const FALLBACK_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found</title></head><body><h1>Page not found</h1><p><a href="/">shrincs.review</a></p></body></html>\n';
+export const FALLBACK_HTML = '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>Not found</title></head><body><h1>Page not found</h1><p><a href="/">sphincs.review</a></p></body></html>\n';
 /** The edge caches generated 404s briefly, so a page published a moment later shows up quickly. */
 export const CACHE_CONTROL = "public, max-age=60";
 

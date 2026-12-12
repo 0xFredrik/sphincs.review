@@ -9,7 +9,7 @@ import { awsRequestHandler, BrokerIssueFiler, issueFilerEnabled, proxyFor, type 
 import { makeEnv } from "./helpers.ts";
 
 const BUG = { title: "Merge queue stalls on a green record PR", component: "merge-queue", severity: "major", steps: "1. open PR", expected: "merged", actual: "stuck" };
-const REPO = "shrincsnet/shrincs.review";
+const REPO = "0xFredrik/sphincs.review";
 
 function stubs(opts: { permissions?: Record<string, string>; brokerFails?: boolean; open?: unknown[]; githubStatus?: number } = {}) {
   const invocations: { fn: string; payload: unknown }[] = [];
@@ -29,7 +29,7 @@ function stubs(opts: { permissions?: Record<string, string>; brokerFails?: boole
     if (url.endsWith("/comments")) return Response.json({ html_url: `https://github.com/${REPO}/issues/7#issuecomment-1` });
     return Response.json({ number: 42, html_url: `https://github.com/${REPO}/issues/42` });
   }) as unknown as typeof fetch;
-  const filer = new BrokerIssueFiler(invoker, "shrincs-broker-reporter", REPO, { fetch: fetchStub });
+  const filer = new BrokerIssueFiler(invoker, "sphincs-broker-reporter", REPO, { fetch: fetchStub });
   return { filer, invocations, calls };
 }
 
@@ -46,7 +46,7 @@ describe("BrokerIssueFiler", () => {
     const j = await post(filer);
     expect(j.filed).toBe(true);
     expect(j.issue_url).toBe(`https://github.com/${REPO}/issues/42`);
-    expect(invocations).toEqual([{ fn: "shrincs-broker-reporter", payload: { action: "token" } }]); // cached across calls
+    expect(invocations).toEqual([{ fn: "sphincs-broker-reporter", payload: { action: "token" } }]); // cached across calls
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
       `GET https://api.github.com/repos/${REPO}/issues?state=open&labels=bug&per_page=100`,
       `POST https://api.github.com/repos/${REPO}/issues`,
@@ -67,7 +67,7 @@ describe("BrokerIssueFiler", () => {
     const j = await post(filer);
     expect(j.filed).toBe(false);
     expect(j.reason).toBe("issue-filer-unavailable");
-    expect(String(j.gh_command)).toMatch(/^gh issue create --repo shrincsnet\/shrincs\.review /);
+    expect(String(j.gh_command)).toMatch(/^gh issue create --repo 0xFredrik\/sphincs\.review /);
     expect(calls.length).toBe(0);
   });
   it("falls back when GitHub refuses, and when the token lacks issues: write", async () => {
@@ -94,7 +94,7 @@ describe("session 20: the filing path is bounded, proxied and says why it did no
   }
   it("a broker invoke that never resolves falls back within the budget and still records the row and audit entry", async () => {
     const hang: Invoker = { invoke: () => new Promise(() => {}) };
-    const filer = new BrokerIssueFiler(hang, "shrincs-broker-reporter", REPO);
+    const filer = new BrokerIssueFiler(hang, "sphincs-broker-reporter", REPO);
     const { j, ms, env } = await postWith((e) => {
       e.ctx.issueFiler = filer;
       e.ctx.issueFilingBudgetMs = 200;

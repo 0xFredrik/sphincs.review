@@ -14,7 +14,7 @@ import { FakeCdn, FakeInvoker, MemoryObjectStore, fakeFetch, jsonResponse } from
 
 // ---------------------------------------------------------------- test PKI
 
-const REPO = "shrincsnet/shrincs.review";
+const REPO = "0xFredrik/sphincs.review";
 const WORKFLOW = ".github/workflows/site.yml";
 const SHA1 = "1111111111111111111111111111111111111111";
 const SHA2 = "2222222222222222222222222222222222222222";
@@ -168,7 +168,7 @@ const DIGEST = "ab".repeat(32);
 describe("attestation verification", () => {
   it("accepts a bundle from site.yml at refs/heads/main with an RFC 3161 timestamp", () => {
     const v = verifyAttestation(makeBundle({ digest: DIGEST }), expected(DIGEST), ROOTS);
-    expect(v).toMatchObject({ sha: SHA1, runId: 4242, timestamps: ["rfc3161"], signerUri: `https://github.com/${REPO}/${WORKFLOW}@refs/heads/main` });
+    expect(v).toMatchObject({ sha: SHA1, runId: 4242, timestamps: ["rfc3161"], signerUri: `https://github.com/${REPO.toLowerCase()}/${WORKFLOW}@refs/heads/main` });
   });
 
   it("accepts a transparency-log signed entry timestamp instead", () => {
@@ -193,7 +193,7 @@ describe("attestation verification", () => {
 
   it("rejects the wrong workflow", () => reject({ digest: DIGEST, id: { workflow: ".github/workflows/ci.yml" } }, /^identity/));
   it("rejects the wrong ref", () => reject({ digest: DIGEST, id: { ref: "refs/heads/feature" } }, /^identity/));
-  it("rejects the wrong repository", () => reject({ digest: DIGEST, id: { repo: "attacker/shrincs.review" } }, /^identity/));
+  it("rejects the wrong repository", () => reject({ digest: DIGEST, id: { repo: "attacker/sphincs.review" } }, /^identity/));
   it("rejects the wrong issuer", () => reject({ digest: DIGEST, id: { issuer: "https://accounts.example.com" } }, /^identity: issuer/));
   it("rejects a self-hosted runner", () => reject({ digest: DIGEST, id: { runner: "self-hosted" } }, /runner environment/));
   it("rejects a trigger other than push or workflow_dispatch", () => reject({ digest: DIGEST, id: { trigger: "pull_request" } }, /build trigger/));
@@ -564,7 +564,7 @@ describe("helpers and configuration", () => {
     expect(loadConfig({ ...env, CONTENT_REPO: "someone/content" }).repo).toBe(REPO);
     expect(loadConfig({ ...env, PLATFORM_REPO: "o/platform", ATTESTATION_SIGNER_WORKFLOW: "o/platform/.github/workflows/build.yml" })).toMatchObject({ repo: "o/platform", workflowPath: ".github/workflows/build.yml" });
     expect(() => loadConfig({ ...env, ATTESTATION_SIGNER_WORKFLOW: `other/repo/${WORKFLOW}` })).toThrow(/is not PLATFORM_REPO/);
-    expect(() => loadConfig({ ...env, ATTESTATION_SIGNER_WORKFLOW: "shrincsnet/shrincs.review" })).toThrow(/ATTESTATION_SIGNER_WORKFLOW must be/);
+    expect(() => loadConfig({ ...env, ATTESTATION_SIGNER_WORKFLOW: "0xFredrik/sphincs.review" })).toThrow(/ATTESTATION_SIGNER_WORKFLOW must be/);
     expect(() => loadConfig({ ...env, WORKFLOW_PATH: ".github/workflows/ci.yml" })).toThrow(/disagrees/);
     expect(loadConfig({ ...env, WORKFLOW_PATH: WORKFLOW }).workflowPath).toBe(WORKFLOW);
     expect(() => loadConfig({ ...env, ATTESTATION_REF: "refs/heads/dev" })).toThrow(/ATTESTATION_REF/);

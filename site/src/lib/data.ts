@@ -1,7 +1,7 @@
 // Loads repo content, policy and the API snapshot once per build and derives everything pages need.
-// Derived status always comes from @shrincs/checker (REQ-311, REQ-5101); this module only joins and indexes.
+// Derived status always comes from @sphincs/checker (REQ-311, REQ-5101); this module only joins and indexes.
 import { createHash } from "node:crypto";
-import { execFileSync } from "node:child_process";
+
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -10,7 +10,7 @@ import {
   type FindingOutcome, type FindingState, type Link, type NodeStatus, type Policy, type RecordFile, type RepoContent,
   type ReviewFrontMatter, type ReviewerInfo, type Severity, type SnapshotDesignation, type SnapshotImplementerEntry, type SnapshotIntake, type SnapshotPerson, type SnapshotTaskLive, type TaskFrontMatter,
   type TaskState, type Tier,
-} from "@shrincs/checker";
+} from "@sphincs/checker";
 import { API_SNAPSHOT, CONTENT_ROOT, REPO_ROOT, config } from "./config.ts";
 
 // ---------------------------------------------------------------- raw inputs
@@ -18,7 +18,7 @@ import { API_SNAPSHOT, CONTENT_ROOT, REPO_ROOT, config } from "./config.ts";
 function loadSnapshot(): ApiSnapshot {
   if (!API_SNAPSHOT) return emptySnapshot("1970-01-01T00:00:00Z");
   const parsed = JSON.parse(readFileSync(API_SNAPSHOT, "utf8")) as Partial<ApiSnapshot>;
-  if (parsed.schema !== "shrincs-api-snapshot/1") throw new Error(`${API_SNAPSHOT}: unexpected snapshot schema ${String(parsed.schema)}`);
+  if (parsed.schema !== "sphincs-api-snapshot/1") throw new Error(`${API_SNAPSHOT}: unexpected snapshot schema ${String(parsed.schema)}`);
   const base = emptySnapshot(parsed.generated_at ?? "1970-01-01T00:00:00Z");
   return { ...base, ...parsed, status: { ...base.status, ...parsed.status } } as ApiSnapshot;
 }
@@ -504,23 +504,6 @@ function parseVersion(text: string): { version: string | null; date: string | nu
   const d = /date\s*[:=]?\s*(\d{4}-\d{2}-\d{2})/i.exec(head);
   return { version: v?.[1] ?? null, date: d?.[1] ?? null };
 }
-function gitTaggedVersions(root: string): { version: string; text: string; sha256: string }[] {
-  try {
-    const tags = execFileSync("git", ["-C", root, "tag", "-l", "protocol-v*"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })
-      .split("\n").map((s) => s.trim()).filter(Boolean);
-    return tags.flatMap((tag) => {
-      try {
-        const text = execFileSync("git", ["-C", root, "show", `${tag}:protocol/protocol.txt`], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
-        return [{ version: tag.replace(/^protocol-v/, ""), text, sha256: sha256(text) }];
-      } catch {
-        return [];
-      }
-    });
-  } catch {
-    return [];
-  }
-}
-
 /** Released byte copies in protocol/versions/ (REQ-504), so old versions stay served without their git tags. */
 function versionedCopies(root: string): { version: string; text: string; sha256: string }[] {
   const dir = join(root, "protocol", "versions");
@@ -562,10 +545,9 @@ export const protocol: ProtocolInfo = (() => {
   const text = buf.toString("utf8");
   const parsed = parseVersion(text);
   const version = parsed.version ?? config.protocolVersion;
-  const taggedUrl = `https://github.com/${config.contentRepo}/blob/protocol-v${version}/protocol/protocol.txt`;
-  const rawTaggedUrl = `https://raw.githubusercontent.com/${config.contentRepo}/protocol-v${version}/protocol/protocol.txt`;
-  const versions = gitTaggedVersions(CONTENT_ROOT).filter((v) => /^[0-9A-Za-z.+-]+$/.test(v.version));
-  for (const c of versionedCopies(CONTENT_ROOT)) if (!versions.some((v) => v.version === c.version)) versions.push(c);
+  const taggedUrl = `https://github.com/${config.contentRepo}/blob/main/protocol/protocol.txt`;
+  const rawTaggedUrl = `https://raw.githubusercontent.com/${config.contentRepo}/main/protocol/protocol.txt`;
+  const versions = versionedCopies(CONTENT_ROOT);
   if (present && !versions.some((v) => v.version === version)) versions.push({ version, text, sha256: sha256(buf) });
   versions.sort((a, b) => semverDesc(b.version, a.version) || a.version.localeCompare(b.version));
   return { present, text, version, date: parsed.date, sha256: present ? sha256(buf) : "", taggedUrl, rawTaggedUrl, versions, minisign: minisignState(CONTENT_ROOT, version, buf, present) };

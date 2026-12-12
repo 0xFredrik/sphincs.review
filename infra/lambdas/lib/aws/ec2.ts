@@ -1,5 +1,5 @@
 // EC2 adapter for Compute (job VMs, 03 §2.3 B). RunInstances always uses a launch template and tags both the
-// instance and its volumes at create (the dispatcher's IAM requires request tags; `shrincs:role=job`).
+// instance and its volumes at create (the dispatcher's IAM requires request tags; `sphincs:role=job`).
 import { DescribeInstancesCommand, EC2Client, RunInstancesCommand, TerminateInstancesCommand, type _InstanceType } from "@aws-sdk/client-ec2";
 import type { Compute, InstanceInfo, RunInstancesInput } from "../ports.ts";
 import type { SdkClient } from "./sdk.ts";

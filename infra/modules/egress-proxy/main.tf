@@ -50,7 +50,7 @@ resource "aws_security_group" "proxy" {
   name        = "${var.name_prefix}-egress-proxy"
   description = "Egress proxy: listen port from the private client subnets only"
   vpc_id      = var.vpc_id
-  tags        = { "shrincs:role" = "proxy" }
+  tags        = { "sphincs:role" = "proxy" }
 }
 
 resource "aws_vpc_security_group_ingress_rule" "clients" {
@@ -103,7 +103,7 @@ data "aws_iam_policy_document" "ec2_assume" {
 resource "aws_iam_role" "proxy" {
   name               = "${var.name_prefix}-egress-proxy"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
-  tags               = { "shrincs:role" = "proxy" }
+  tags               = { "sphincs:role" = "proxy" }
 }
 
 # SSM only (03 §3.2).
@@ -194,7 +194,7 @@ resource "aws_instance" "proxy" {
     aws_vpc_security_group_egress_rule.dns,
   ]
 
-  tags = { Name = "${var.name_prefix}-egress-proxy", "shrincs:role" = "proxy" }
+  tags = { Name = "${var.name_prefix}-egress-proxy", "sphincs:role" = "proxy" }
 
   lifecycle {
     ignore_changes = [ami]

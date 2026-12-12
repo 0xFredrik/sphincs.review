@@ -7,7 +7,7 @@ import { releaseVersion } from "../src/release.ts";
 describe("releaseVersion (session 22: bug reports showed Release: dev in production)", () => {
   const root = mkdtempSync(join(tmpdir(), "rel-"));
   mkdirSync(join(root, "content"));
-  writeFileSync(join(root, "release.json"), `${JSON.stringify({ schema: "shrincs-api-host-release/1", version: "2026.12.11-1" }, null, 2)}\n`);
+  writeFileSync(join(root, "release.json"), `${JSON.stringify({ schema: "sphincs-api-host-release/1", version: "2026.12.11-1" }, null, 2)}\n`);
   const other = join(root, "other.json");
   writeFileSync(other, JSON.stringify({ version: "9.9.9" }));
 

@@ -1,8 +1,7 @@
 # No secret values here. Secrets are empty containers filled out of band from the admin box.
 
 variable "account_id" {
-  type    = string
-  default = "097610387654" # UNVERIFIED: operator confirms; changes if a dedicated member account is used (Q-I1)
+  type = string
 }
 
 variable "region" {
@@ -12,7 +11,7 @@ variable "region" {
 
 variable "name_prefix" {
   type    = string
-  default = "shrincs-review"
+  default = "sphincs-review"
 }
 
 # ---------------------------------------------------------------- repositories (ADR 0001: configuration)
@@ -20,30 +19,30 @@ variable "name_prefix" {
 variable "content_repo" {
   description = "CONTENT_REPO (03 §2.3 D). The only place the repository slug is written."
   type        = string
-  default     = "shrincsnet/shrincs.review"
+  default     = "0xFredrik/sphincs.review"
   validation {
-    condition     = can(regex("^shrincsnet/[A-Za-z0-9._-]+$", var.content_repo))
-    error_message = "No writes outside the shrincsnet organisation (protocol F4, ADR 0018)."
+    condition     = var.content_repo == "0xFredrik/sphincs.review"
+    error_message = "No writes outside the 0xFredrik/sphincs.review repository (protocol F4, ADR 0018)."
   }
 }
 
 variable "platform_repo" {
   description = "PLATFORM_REPO (03 §2.3 D)."
   type        = string
-  default     = "shrincsnet/shrincs.review"
+  default     = "0xFredrik/sphincs.review"
   validation {
-    condition     = can(regex("^shrincsnet/[A-Za-z0-9._-]+$", var.platform_repo))
-    error_message = "No writes outside the shrincsnet organisation (protocol F4, ADR 0018)."
+    condition     = var.platform_repo == "0xFredrik/sphincs.review"
+    error_message = "No writes outside the 0xFredrik/sphincs.review repository (protocol F4, ADR 0018)."
   }
 }
 
 variable "github_owner" {
-  description = "GitHub organization (owner decision: shrincsnet)."
+  description = "GitHub owner of the review fork."
   type        = string
-  default     = "shrincsnet"
+  default     = "0xFredrik"
   validation {
-    condition     = var.github_owner == "shrincsnet"
-    error_message = "No writes outside the shrincsnet organisation (protocol F4, ADR 0018)."
+    condition     = var.github_owner == "0xFredrik"
+    error_message = "No writes outside the 0xFredrik/sphincs.review repository (protocol F4, ADR 0018)."
   }
 }
 
@@ -52,13 +51,13 @@ variable "github_owner" {
 variable "zone_name" {
   description = "Existing Route 53 public zone, read with a data source and never managed here."
   type        = string
-  default     = "shrincs.review"
+  default     = "sphincs.review"
 }
 
 variable "site_hostnames" {
   description = "Names the site distribution serves; the first is canonical (SITE_ORIGIN, TASK_API_BASE). With launch = false it must not contain the apex or www."
   type        = list(string)
-  default     = ["staging.shrincs.review"]
+  default     = ["staging.sphincs.review"]
   validation {
     condition     = length(var.site_hostnames) > 0
     error_message = "site_hostnames needs at least one name."
@@ -68,7 +67,7 @@ variable "site_hostnames" {
 variable "artifacts_hostname" {
   description = "Cookie-less host for untrusted job logs."
   type        = string
-  default     = "artifacts.shrincs.review"
+  default     = "artifacts.sphincs.review"
 }
 
 variable "launch" {
@@ -122,7 +121,7 @@ variable "enable_auto_reviewer" {
 }
 
 variable "verify_merge_group_ci" {
-  description = "ADR 0036: have hygiene verify CI on the live merge group SHA before passing shrincs-gate."
+  description = "ADR 0036: have hygiene verify CI on the live merge group SHA before passing sphincs-gate."
   type        = bool
   default     = false
 }
@@ -141,7 +140,7 @@ variable "enable_github" {
 }
 
 variable "github_admin_app_id" {
-  description = "Offline-key shrincs-review-admin App ID (enable_github sessions only)."
+  description = "Offline-key sphincs-review-admin App ID (enable_github sessions only)."
   type        = string
   default     = ""
 }
@@ -162,19 +161,19 @@ variable "github_admin_app_pem_file" {
 variable "alert_email" {
   description = "Alert address for SNS alarms and the Budgets action (03 §5.1 action 12). Mail to the domain is received by SES and forwarded (ADR 5081, 5082)."
   type        = string
-  default     = "ops+alerts@shrincs.review"
+  default     = "ops+alerts@sphincs.review"
 }
 
 variable "caa_iodef_email" {
   description = "CAA iodef address. null = alert_email."
   type        = string
-  default     = "ops+caa@shrincs.review"
+  default     = "ops+caa@sphincs.review"
 }
 
 variable "dmarc_rua_email" {
   description = "DMARC aggregate-report address (rua) in the launch-time _dmarc record. Empty = no rua tag (ADR 5081)."
   type        = string
-  default     = "ops+dmarc@shrincs.review"
+  default     = "ops+dmarc@sphincs.review"
 }
 
 variable "ubuntu_ami_id" {
@@ -211,13 +210,13 @@ variable "vpc_origin_service_sg_id" {
 }
 
 variable "github_login_client_id" {
-  description = "OAuth client ID of shrincs-review-login (not secret)."
+  description = "OAuth client ID of sphincs-review-login (not secret)."
   type        = string
   default     = ""
 }
 
 variable "bot_app_id" {
-  description = "shrincs-review-bot App ID (not secret; known after registration)."
+  description = "sphincs-review-bot App ID (not secret; known after registration)."
   type        = string
   default     = ""
 }
@@ -300,7 +299,7 @@ variable "proxy_apt_packages" {
 }
 
 variable "bot_sender_ids" {
-  description = "Optional numeric user IDs of shrincs-review-bot[bot] and shrincs-review-orchestrator[bot] (webhook-ingest BOT_SENDER_IDS)."
+  description = "Optional numeric user IDs of sphincs-review-bot[bot] and sphincs-review-orchestrator[bot] (webhook-ingest BOT_SENDER_IDS)."
   type        = list(string)
   default     = []
 }
@@ -309,4 +308,14 @@ variable "min_site_sha" {
   description = "Optional floor for the deployed site commit (site-deployer MIN_SITE_SHA); empty leaves it unset."
   type        = string
   default     = ""
+}
+
+variable "review_ci_workflow_id" {
+  description = "Numeric ID of this repository's ci.yml. Required for optional merge-group verification."
+  type        = number
+  default     = 0
+  validation {
+    condition     = !var.verify_merge_group_ci || (var.review_ci_workflow_id > 0 && floor(var.review_ci_workflow_id) == var.review_ci_workflow_id)
+    error_message = "Set review_ci_workflow_id before enabling merge-group verification."
+  }
 }

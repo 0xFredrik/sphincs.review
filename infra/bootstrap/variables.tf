@@ -1,7 +1,6 @@
 variable "account_id" {
-  description = "Target account (03 §1.1). A dedicated member account in o-tgrpltm4zn is preferred (Q-I1)."
+  description = "AWS account ID for this deployment."
   type        = string
-  default     = "097610387654" # UNVERIFIED: operator confirms the account (changes if a dedicated member account is used)
 }
 
 variable "region" {
@@ -10,13 +9,13 @@ variable "region" {
 }
 
 variable "state_bucket_name" {
-  description = "Defaults to shrincs-review-tofu-state-<account_id>. Must equal the bucket in envs/prod/backend.tf."
+  description = "Defaults to sphincs-review-tofu-state-<account_id>. Must equal the bucket in envs/prod/backend.tf."
   type        = string
   default     = null
 }
 
 variable "trail_bucket_name" {
-  description = "Defaults to shrincs-review-cloudtrail-<account_id>."
+  description = "Defaults to sphincs-review-cloudtrail-<account_id>."
   type        = string
   default     = null
 }
@@ -46,5 +45,5 @@ variable "budget_alert_thresholds_usd" {
 variable "alert_email" {
   description = "Budget alert address (03 §5.1 action 12). Mail to the domain is received by SES (ADR 5081)."
   type        = string
-  default     = "ops+alerts@shrincs.review"
+  default     = "ops+alerts@sphincs.review"
 }

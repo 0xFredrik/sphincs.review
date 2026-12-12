@@ -4,7 +4,7 @@ import { fakeFetch, jsonResponse, type FakeRoute } from "../lib/fakes.ts";
 import { API_VERSION, BudgetExhaustedError, assertOrgRepo, assertOrgWrite, GitHubClient, GitHubError, RateLimitedError, USER_AGENT, hookDeliveryId, isJsonBody, parseHookDeliveries, parseLink } from "../lib/github.ts";
 
 const API = "https://api.github.test";
-const REPO = "shrincsnet/shrincs.review";
+const REPO = "0xFredrik/sphincs.review";
 
 function client(routes: FakeRoute[], o: Partial<ConstructorParameters<typeof GitHubClient>[0]> = {}) {
   const f = fakeFetch(...routes);
@@ -177,12 +177,12 @@ describe("GitHubClient", () => {
       if (r.method === "PATCH" && r.url.pathname.endsWith("/pulls/5")) return jsonResponse({ state: "closed" });
       return undefined;
     }]);
-    expect((await gh.createCheckRun({ name: "shrincs-gate", head_sha: "a".repeat(40), status: "in_progress" })).id).toBe(11);
+    expect((await gh.createCheckRun({ name: "sphincs-gate", head_sha: "a".repeat(40), status: "in_progress" })).id).toBe(11);
     await gh.updateCheckRun(11, { status: "completed", conclusion: "success" });
     await gh.addLabels(5, ["kind:finding"]);
     await gh.removeLabel(5, "hygiene:lease-unverified");
     await gh.closePr(5);
-    expect(JSON.parse(f.requests[0]!.body)).toMatchObject({ name: "shrincs-gate", status: "in_progress" });
+    expect(JSON.parse(f.requests[0]!.body)).toMatchObject({ name: "sphincs-gate", status: "in_progress" });
     expect(JSON.parse(f.requests[4]!.body)).toEqual({ state: "closed" });
   });
 
@@ -242,24 +242,24 @@ describe("GitHubClient", () => {
   });
 });
 
-describe("no writes outside the shrincsnet organisation (protocol F4, ADR 0018)", () => {
-  it("refuses a client for a repository outside the organisation", () => {
-    for (const repo of ["bitcoin/bips", "bitcoin/bitcoin", "SHRINCS/shrincs-bip", "alice/shrincs.review", "shrincsnet", "shrincsnet/a/b"]) {
-      expect(() => assertOrgRepo(repo)).toThrow(/outside the shrincsnet organisation/);
+describe("no writes outside the review repository (protocol F4, ADR 0018)", () => {
+  it("refuses a client for a repository outside this repository", () => {
+    for (const repo of ["example/other", "0xfredrik/other", "ethereum/lean-sphincs", "alice/sphincs.review", "0xfredrik", "0xfredrik/a/b"]) {
+      expect(() => assertOrgRepo(repo)).toThrow(/outside the 0xfredrik\/sphincs\.review repository/);
       expect(() => new GitHubClient({ tokens: new StaticTokenSource("t"), repo, baseUrl: API })).toThrow(/protocol F4/);
     }
-    expect(() => assertOrgRepo("shrincsnet/shrincs.review")).not.toThrow();
-    expect(() => assertOrgRepo("ShrincsNet/bitcoin-dev")).not.toThrow();
+    expect(() => assertOrgRepo("0xFredrik/sphincs.review")).not.toThrow();
+    expect(() => assertOrgRepo("0xfredrik/sphincs.review")).not.toThrow();
   });
-  it("refuses non-read requests to paths outside the organisation, before any network call", async () => {
+  it("refuses non-read requests to paths outside this repository, before any network call", async () => {
     const { gh, f } = client([() => jsonResponse({})]);
-    for (const path of ["/repos/bitcoin/bips/issues/2407/comments", "/repos/SHRINCS/shrincs-bip/pulls", "/user/starred/bitcoin/bitcoin", "/repos/alice/shrincs.review/forks", "/gists"]) {
+    for (const path of ["/repos/example/other/issues/1234/comments", "/repos/ethereum/lean-sphincs/pulls", "/user/starred/0xfredrik/other", "/repos/alice/sphincs.review/forks", "/gists"]) {
       await expect(gh.request("POST", path, { body: {} })).rejects.toThrow(/protocol F4/);
       await expect(gh.request("PUT", path)).rejects.toThrow(/protocol F4/);
     }
     expect(f.requests).toHaveLength(0);
-    expect(() => assertOrgWrite("GET", "/repos/bitcoin/bips/pulls/2407")).not.toThrow(); // reading is fine
-    expect(() => assertOrgWrite("POST", "/repos/shrincsnet/shrincs.review/check-runs")).not.toThrow();
+    expect(() => assertOrgWrite("GET", "/repos/example/other/pulls/1234")).not.toThrow(); // reading is fine
+    expect(() => assertOrgWrite("POST", "/repos/0xFredrik/sphincs.review/check-runs")).not.toThrow();
     expect(() => assertOrgWrite("POST", "/graphql")).not.toThrow();
     expect(() => assertOrgWrite("POST", "/app/installations/1/access_tokens")).not.toThrow();
   });

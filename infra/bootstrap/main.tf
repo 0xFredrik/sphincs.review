@@ -11,7 +11,7 @@ resource "aws_guardduty_detector" "this" {
 }
 
 resource "aws_accessanalyzer_analyzer" "account" {
-  analyzer_name = "shrincs-review-account"
+  analyzer_name = "sphincs-review-account"
   type          = "ACCOUNT"
 }
 
@@ -36,7 +36,7 @@ resource "aws_s3_account_public_access_block" "this" {
 # ---------------------------------------------------------------- state bucket (versioned, encrypted, S3 lockfile)
 
 resource "aws_kms_key" "state" {
-  description         = "shrincs-review OpenTofu state"
+  description         = "sphincs-review OpenTofu state"
   enable_key_rotation = true
 }
 
@@ -131,9 +131,9 @@ resource "aws_s3_bucket_public_access_block" "trail" {
 }
 
 locals {
-  state_bucket_name = coalesce(var.state_bucket_name, "shrincs-review-tofu-state-${var.account_id}")
-  trail_bucket_name = coalesce(var.trail_bucket_name, "shrincs-review-cloudtrail-${var.account_id}")
-  trail_name        = "shrincs-review-management"
+  state_bucket_name = coalesce(var.state_bucket_name, "sphincs-review-tofu-state-${var.account_id}")
+  trail_bucket_name = coalesce(var.trail_bucket_name, "sphincs-review-cloudtrail-${var.account_id}")
+  trail_name        = "sphincs-review-management"
   trail_arn         = "arn:aws:cloudtrail:${var.region}:${var.account_id}:trail/${local.trail_name}"
 }
 
@@ -177,7 +177,7 @@ resource "aws_cloudtrail" "management" {
 # ec2:RunInstances to the job dispatcher role and nothing else.
 
 resource "aws_budgets_budget" "monthly" {
-  name         = "shrincs-review-monthly"
+  name         = "sphincs-review-monthly"
   budget_type  = "COST"
   limit_amount = tostring(var.monthly_budget_usd)
   limit_unit   = "USD"
@@ -196,11 +196,11 @@ resource "aws_budgets_budget" "monthly" {
 }
 
 # ---------------------------------------------------------------- phase-1 read-only admin-box policy (03 §5 phase 0)
-# Created only. Attaching it to shrincs-review-ec2-role and detaching shrincs-review-ec2-admin-use1 is an
+# Created only. Attaching it to sphincs-review-ec2-role and detaching sphincs-review-ec2-admin-use1 is an
 # owner action done in an MFA-backed Identity Center session (Q-I14).
 
 resource "aws_iam_policy" "admin_box_phase1" {
-  name        = "shrincs-review-ec2-phase1"
+  name        = "sphincs-review-ec2-phase1"
   description = "Strictly read-only admin-box role (no EIP, DNS or IAM mutation)"
   policy = jsonencode({
     Version = "2012-10-17"

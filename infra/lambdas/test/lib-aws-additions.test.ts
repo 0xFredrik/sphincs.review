@@ -52,7 +52,7 @@ describe("Ec2Compute.runInstance networkInterface", () => {
   it("sends NetworkInterfaces (device 0, SG, no public IP) and no top-level SubnetId", async () => {
     const c = sdk(() => ({ Instances: [{ InstanceId: "i-1" }] }));
     const ec2 = new Ec2Compute(c);
-    expect(await ec2.runInstance({ launchTemplate: { id: "lt-1" }, networkInterface: { subnetId: "subnet-1", securityGroupIds: ["sg-1"] }, market: "spot", tags: { "shrincs:role": "job" } })).toBe("i-1");
+    expect(await ec2.runInstance({ launchTemplate: { id: "lt-1" }, networkInterface: { subnetId: "subnet-1", securityGroupIds: ["sg-1"] }, market: "spot", tags: { "sphincs:role": "job" } })).toBe("i-1");
     const input = c.seen[0]!.input;
     expect(input.SubnetId).toBeUndefined();
     expect(input.NetworkInterfaces).toEqual([{ DeviceIndex: 0, SubnetId: "subnet-1", Groups: ["sg-1"], AssociatePublicIpAddress: false, DeleteOnTermination: true }]);

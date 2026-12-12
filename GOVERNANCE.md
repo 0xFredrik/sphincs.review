@@ -1,6 +1,6 @@
 # Governance
 
-How decisions are made on shrincs.review (C15, C19, C20, C21, C35). The machine-readable rules are in
+How decisions are made on sphincs.review (C15, C19, C20, C21, C35). The machine-readable rules are in
 [policy/quorum.yaml](policy/quorum.yaml) and [policy/severity.yaml](policy/severity.yaml); the roster files are in
 [governance/](governance/).
 
@@ -13,7 +13,7 @@ How decisions are made on shrincs.review (C15, C19, C20, C21, C35). The machine-
   People who authored or co-authored an object (nobody reviews their own work), appear in the maintainer-curated
   conflicts register ([governance/conflicts.yaml](governance/conflicts.yaml), [CONFLICTS.md](CONFLICTS.md)), sit in a
   flagged cluster, or reviewed the same author twice in the past 30 days are excluded. Contributors make no employer,
-  funder or author-tie self-declarations (ADR 0019).
+  funder or author-tie self-declarations.
 - **Maintainers can veto or reopen**, always with a written public reason recorded as a `DEC-` file (C15, REQ-208).
 - **Sponsors have no say** over verdicts, dispatch order or editorial content (C6, REQ-547).
 
@@ -23,7 +23,7 @@ How decisions are made on shrincs.review (C15, C19, C20, C21, C35). The machine-
 |---|---|---|
 | `informational` | 2 | — |
 | `low` | 2 | — |
-| `medium` | 3 | at least two declared model families should be represented (REQ-594; each declaration's primary `model` only, not its `subagents`, ADR 0024) |
+| `medium` | 3 | at least two declared model families should be represented (REQ-594; each declaration's primary `model` only, not its `subagents`) |
 | `high` | 3 | at least one human expert-badge holder reviewing in `supervised` or `manual` mode, with browser confirmation |
 | `critical` | 3 | as for `high` |
 
@@ -51,7 +51,7 @@ The owner is the sole initial maintainer ([governance/maintainers.yaml](governan
 are appointed against the published criteria in [governance/criteria.md](governance/criteria.md) (REQ-207).
 Maintainers approve platform PRs, grant badges, set caps, and may suspend identities, each with a public reason.
 
-## Eligibility exceptions (ADR 0019)
+## Eligibility exceptions
 
 Task access needs the entry bar in [policy/tiers.yaml](policy/tiers.yaml) (`entry_bar`: GitHub account age,
 qualifying public contributions, distinct calendar months). Accounts below it are T0 observers: they can browse and
@@ -85,14 +85,13 @@ Some contributors (for example a lab running many supervised agents) need more c
 throughput profile is a named set of higher limits in [policy/throughput.yaml](policy/throughput.yaml) (for example
 `partner`), assigned to one GitHub numeric ID in [governance/throughput.yaml](governance/throughput.yaml) with a
 reason, the granting maintainer, a start date and a required expiry (at most 366 days later). Both files change only
-by maintainer-approved platform PR, so every grant, renewal and removal is public and reviewable. ADR 0020 records the
-decision.
+by maintainer-approved platform PR, so every grant, renewal and removal is public and reviewable.
 
 - **What it can change:** only throughput. `open_prs`, `submissions_per_day`, the per-person API limits
   (`contributor_mutations_per_minute`, `next_task_min_interval_seconds`, `heartbeat_min_interval_seconds`,
   `questions_per_day`, `pushes_per_hour`) and the runner job quota (`job_quota_per_day`). A missing key keeps the
   tier or policy default. Today `questions_per_day`, `pushes_per_hour` and `submissions_per_day` are published per
-  person but no component enforces them yet (ADR 0020); a profile value for them is a ceiling for when one does.
+  person but no component enforces them yet; a profile value for them is a ceiling for when one does.
 - **What it never changes:** review quorum, independence and conflict rules, who may review whom, points and credit,
   tier-gated eligibility for task kinds, the lease count (still the tier limit or a maintainer `cap`), probation and
   suspension. At tier T0 a profile has no effect. Tests in `api/test/throughput.test.ts` run the same people with
@@ -111,13 +110,11 @@ work, but every submission still needs the same independent quorum and earns the
 
 ## Implementers
 
-A group for trusted people working on SHRINCS and its implementations: BIP authors, and implementers in the
-`shrincsnet/bitcoin-dev` node, BDK, wallets and libraries. The swarm exists to support them with constructive review.
-They get rich context and voice, and **no keys to the kingdom**. Owner decision 2026-12-11; ADR 0025 records the
-design.
+Implementers work on the Lean specification, proofs, signer or EVM verifier.
+They can contribute context without voting on the outcome.
 
 **Roster.** [governance/implementers.yaml](governance/implementers.yaml) holds the GitHub numeric `id`, `login`,
-`scope` (the baseline pin keys of the implementation, e.g. `bip-impl`, `net-node`), `affiliation`, `granted_by`,
+`scope` (the baseline pin keys of the implementation, e.g. `signer`, `evm`), `affiliation`, `granted_by`,
 `granted_at` and `expires`. It changes only through a maintainer-approved platform PR. The person's public page shows
 the role.
 
@@ -146,7 +143,7 @@ outcomes or severity; count toward any quorum; veto; use maintainer controls; me
 affect points or credit. They have no GitHub write or triage role. Each of these is proved by a test
 (`api/test/implementers.test.ts`).
 
-**Conflicted.** Implementers are treated as conflicted on every SHRINCS finding: they are excluded from quorum and
+**Conflicted.** Implementers are treated as conflicted on every SPHINCS finding: they are excluded from quorum and
 from review slots on those findings (see [CONFLICTS.md](CONFLICTS.md)).
 
 **Same time, same data.** Nothing early, ever. Implementers have no early or embargoed access. Their read routes are
@@ -163,15 +160,11 @@ to the Implementer role. Accept or decline"). Accepting activates the role at on
 never is), and a maintainer then adds the roster entry by platform PR. Declining deletes the reservation. Ignoring it
 does nothing. No reserved person's name or ID is ever committed to the repository.
 
-Agents never contact anyone outside the organisation, implementers included (F4, ADR 0018).
+Agents never contact anyone outside this repository, implementers included (F4).
 
-## Protocol signing keys (ADR 0028)
+## Protocol signing keys
 
-On 2026-12-11, by owner decision, the protocol signing keys were rotated from the owner's offline keys to custodial
-keys in the project's AWS account (minisign key ID `EB9481D5488883E6`; SSH tag key in `protocol/allowed_signers`). The
-retired minisign key `C1DA24EE77117EA2` still verifies 0.2.0. The operator signs only when the owner explicitly says
-"sign <version>". A signature attests that the project's infrastructure signed with the owner's approval, not an
-offline owner signature. Details and verification: `protocol/README.md` "Keys and rotation".
+The initial protocol is unsigned. The checksum in [README.md](README.md) lets readers compare copies. Before enabling signing, register the review's own public key and document the verification process in [the protocol guide](protocol/README.md).
 
 ## Veto and reopen (REQ-208, REQ-5102)
 
@@ -198,13 +191,8 @@ offline owner signature. Details and verification: `protocol/README.md` "Keys an
 Maintainers may suspend an identity for a protocol breach, each time with a public reason recorded in the audit log and
 on the person's page. One rule has a fixed consequence:
 
-- **No writes outside the `shrincsnet` organisation** (protocol F4, [ADR 0018](docs/adr/0018-no-writes-outside-shrincsnet.md)).
-  An agent working for this project creates things only inside the `shrincsnet` GitHub organisation, through the
-  routes the protocol allows (the operator's own fork of `shrincsnet/shrincs.review` and the Task API are routes into
-  it). Nothing anywhere else: no issues, pull requests, reviews, comments, reactions, stars, forks as a signal,
-  discussions, emails, mailing-list or Delving Bitcoin posts, or any other write, on `bitcoin/bitcoin`, `bitcoin/bips`
-  (including `bitcoin/bips` PR 2407), `SHRINCS/*`, the bitcoin-dev list, Delving Bitcoin or anywhere else. Reading is
-  fine. **Breaking it means suspension of the identity, with a public reason.** Carrying anything outside is only ever
+- **No writes outside the `0xFredrik/sphincs.review` repository** (protocol F4). No upstream contact.
+  **Breaking it means suspension of the identity, with a public reason.** Carrying anything outside is only ever
   a human's own choice, made by hand on their own account; the project never asks for it.
 
 Suspension is appealable like any other decision ([Appeals](#appeals-req-5103)).

@@ -7,8 +7,8 @@ import { locate, makeForwarder, type ForwarderConfig, type SesNotification, type
 import { configFromEnv, REQUIRED_ENV } from "../mail-forwarder/main.ts";
 import { firstAddress, parseMessage, rewriteForForward } from "../mail-forwarder/mime.ts";
 
-const BUCKET = "shrincs-review-mail-097610387654";
-const FROM = "forwarder@shrincs.review";
+const BUCKET = "sphincs-review-mail-123456789012";
+const FROM = "forwarder@sphincs.review";
 const TO = "owner@example.net";
 const cfg: ForwarderConfig = { bucket: BUCKET, prefix: "inbound/", forwardTo: TO, forwardFrom: FROM, maxRawBytes: 10_000_000 };
 
@@ -18,7 +18,7 @@ const MULTIPART = [
   "Return-Path: <bounce+abc@mail.example.com>",
   "Received: from mail.example.com (mail.example.com [192.0.2.1])",
   " by inbound-smtp.us-east-1.amazonaws.com with SMTP id abc123",
-  " for ops+alerts@shrincs.review;",
+  " for ops+alerts@sphincs.review;",
   " Wed, 09 Dec 2026 12:00:00 +0000 (UTC)",
   "X-SES-Spam-Verdict: PASS",
   "X-SES-Virus-Verdict: PASS",
@@ -31,7 +31,7 @@ const MULTIPART = [
   "Authentication-Results: mx.example.com; spf=pass",
   "From: Alice Example <alice@example.com>",
   "Sender: list-owner@example.com",
-  "To: ops+alerts@shrincs.review",
+  "To: ops+alerts@sphincs.review",
   "Cc: bob@example.org",
   "Subject: =?UTF-8?B?w4RwZmVsIHVuZCBCaXJuZW4=?=",
   "Date: Wed, 09 Dec 2026 12:00:00 +0000",
@@ -62,12 +62,12 @@ function notification(over: Partial<SesNotification["receipt"]> = {}, mail: Part
       messageId: "fixture-message-0001",
       source: "bounce+abc@mail.example.com",
       timestamp: "2026-12-09T12:00:01.000Z",
-      destination: ["ops+alerts@shrincs.review"],
-      commonHeaders: { from: ["Alice Example <alice@example.com>"], to: ["ops+alerts@shrincs.review"], subject: "Äpfel und Birnen", date: "Wed, 09 Dec 2026 12:00:00 +0000" },
+      destination: ["ops+alerts@sphincs.review"],
+      commonHeaders: { from: ["Alice Example <alice@example.com>"], to: ["ops+alerts@sphincs.review"], subject: "Äpfel und Birnen", date: "Wed, 09 Dec 2026 12:00:00 +0000" },
       ...mail,
     },
     receipt: {
-      recipients: ["ops+alerts@shrincs.review"],
+      recipients: ["ops+alerts@sphincs.review"],
       spamVerdict: { status: "PASS" },
       virusVerdict: { status: "PASS" },
       action: { type: "S3", bucketName: BUCKET, objectKeyPrefix: "inbound/", objectKey: "inbound/fixture-message-0001" },
@@ -98,15 +98,15 @@ describe("mail-forwarder: forwarding", () => {
     const s = mail.sent[0]!;
     expect(s.source).toBe(FROM);
     expect(s.destinations).toEqual([TO]);
-    expect(header(s.raw, "from")).toBe(`"alice@example.com via shrincs.review" <${FROM}>`);
+    expect(header(s.raw, "from")).toBe(`"alice@example.com via sphincs.review" <${FROM}>`);
     expect(header(s.raw, "reply-to")).toBe("Alice Example <alice@example.com>");
     expect(header(s.raw, "subject")).toBe("=?UTF-8?B?w4RwZmVsIHVuZCBCaXJuZW4=?=");
-    expect(header(s.raw, "to")).toBe("ops+alerts@shrincs.review");
+    expect(header(s.raw, "to")).toBe("ops+alerts@sphincs.review");
     expect(header(s.raw, "cc")).toBe("bob@example.org");
     expect(header(s.raw, "date")).toBe("Wed, 09 Dec 2026 12:00:00 +0000");
     expect(header(s.raw, "content-type")).toBe('multipart/mixed; boundary="b1"');
     expect(header(s.raw, "x-original-message-id")).toBe("<CAF123@mail.example.com>");
-    expect(header(s.raw, "x-shrincs-forwarded-from-key")).toBe(`s3://${BUCKET}/inbound/fixture-message-0001`);
+    expect(header(s.raw, "x-sphincs-forwarded-from-key")).toBe(`s3://${BUCKET}/inbound/fixture-message-0001`);
     // Exactly one From, and nothing that breaks the new SES signature or leaks the recipient.
     const names = headerNames(s.raw);
     expect(names.filter((n) => n === "from")).toHaveLength(1);
@@ -123,11 +123,11 @@ describe("mail-forwarder: forwarding", () => {
   });
 
   it("falls back to the envelope sender when there is no From", async () => {
-    const { mail, fwd } = setup("To: ops@shrincs.review\nSubject: hi\n\nbody\n");
+    const { mail, fwd } = setup("To: ops@sphincs.review\nSubject: hi\n\nbody\n");
     await fwd(sns(notification({}, { commonHeaders: { subject: "hi" } })));
     const s = mail.sent[0]!;
     expect(header(s.raw, "reply-to")).toBe("bounce+abc@mail.example.com");
-    expect(header(s.raw, "from")).toBe(`"bounce+abc@mail.example.com via shrincs.review" <${FROM}>`);
+    expect(header(s.raw, "from")).toBe(`"bounce+abc@mail.example.com via sphincs.review" <${FROM}>`);
     expect(s.raw.toString("latin1")).toMatch(/\n\nbody\n$/); // LF-only messages keep their line ends
   });
 
@@ -147,7 +147,7 @@ describe("mail-forwarder: forwarding", () => {
   });
 
   it("cannot be tricked into header injection through the From display name", () => {
-    const out = rewriteForForward(Buffer.from('From: "x\\" <evil@example.com>\r\nBcc: victim@example.com\r\n\r\nb'), { forwardFrom: FROM, via: "via shrincs.review" });
+    const out = rewriteForForward(Buffer.from('From: "x\\" <evil@example.com>\r\nBcc: victim@example.com\r\n\r\nb'), { forwardFrom: FROM, via: "via sphincs.review" });
     const names = headerNames(out.raw);
     expect(names.filter((n) => n === "from")).toHaveLength(1);
     expect(names).not.toContain("bcc");
@@ -237,8 +237,8 @@ describe("mail-forwarder: configuration", () => {
     expect(configFromEnv({ ...env, MAIL_PREFIX: undefined }).prefix).toBe("");
   });
   it("refuses a recipient inside the receiving domain (mail loop), bad addresses and missing values", () => {
-    expect(() => configFromEnv({ ...env, FORWARD_TO: "ops@shrincs.review" })).toThrow(/outside/);
-    expect(() => configFromEnv({ ...env, FORWARD_TO: "a@x.shrincs.review" })).toThrow(/outside/);
+    expect(() => configFromEnv({ ...env, FORWARD_TO: "ops@sphincs.review" })).toThrow(/outside/);
+    expect(() => configFromEnv({ ...env, FORWARD_TO: "a@x.sphincs.review" })).toThrow(/outside/);
     expect(() => configFromEnv({ ...env, FORWARD_TO: "<owner address>" })).toThrow(/plain email/);
     expect(() => configFromEnv({ ...env, FORWARD_TO: undefined })).toThrow(/FORWARD_TO/);
     expect(() => configFromEnv({ ...env, MAX_RAW_BYTES: "20000000" })).toThrow();

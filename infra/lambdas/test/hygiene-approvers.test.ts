@@ -1,5 +1,5 @@
 // hygiene approvers port: Co-authored-by resolution and approverInvolvement against the real Task API, feeding the
-// shrincs-gate approval rule (REQ-755 / REQ-813: a maintainer OR 2 independent T3 approvals).
+// sphincs-gate approval rule (REQ-755 / REQ-813: a maintainer OR 2 independent T3 approvals).
 import { describe, expect, it } from "vitest";
 import { loadPolicy } from "../../../checker/src/policy.ts";
 import { AGENT, makeEnv, type TestEnv } from "../../../api/test/helpers.ts";
@@ -14,7 +14,7 @@ const trailers = (extra = "") => `proposal: add a task\n\nbody\n\nAgent: x/y\nTa
 
 function clientFor(env: TestEnv): TaskApiClient {
   return new TaskApiClient({
-    base: "https://api.shrincs.test", secret: async () => env.hmacKey, now: () => env.clock.now(), sleep: async () => {}, retries: 0,
+    base: "https://api.sphincs.test", secret: async () => env.hmacKey, now: () => env.clock.now(), sleep: async () => {}, retries: 0,
     fetch: async (url, init) => {
       const u = new URL(url);
       return env.app.request(`${u.pathname}${u.search}`, init);
@@ -24,7 +24,7 @@ function clientFor(env: TestEnv): TaskApiClient {
 
 function port(env: TestEnv, maintainers: number[] = []) {
   const trusted = { sha: "x", policy, governance: { maintainers: maintainers.map((id) => ({ id, login: `m${id}` })), badges: [], exceptions: [], conflicts: [] } } as unknown as TrustedConfig;
-  return makeTaskApiPort(clientFor(env), { repo: "shrincsnet/shrincs.review" } as GitHubClient, new PeopleCache(), trusted, { delivery: "d-1" } as NormalizedEvent);
+  return makeTaskApiPort(clientFor(env), { repo: "0xFredrik/sphincs.review" } as GitHubClient, new PeopleCache(), trusted, { delivery: "d-1" } as NormalizedEvent);
 }
 
 async function person(env: TestEnv, id: number, login: string): Promise<string> {
@@ -89,7 +89,7 @@ describe("hygiene approvers port", () => {
     await person(env, 1102, "t3");
     const p = port(env, [1101]);
     expect((await p.approvers(31, [1101, 1102])).map((a) => a.involved)).toEqual([false, true]);
-    const broken = makeTaskApiPort(new TaskApiClient({ base: "https://api.shrincs.test", secret: async () => "wrong-key", retries: 0, sleep: async () => {}, fetch: async (url, init) => env.app.request(new URL(url).pathname, init) }),
+    const broken = makeTaskApiPort(new TaskApiClient({ base: "https://api.sphincs.test", secret: async () => "wrong-key", retries: 0, sleep: async () => {}, fetch: async (url, init) => env.app.request(new URL(url).pathname, init) }),
       { repo: "r/r" } as GitHubClient, new PeopleCache(), { sha: "x", policy, governance: { maintainers: [], badges: [], exceptions: [], conflicts: [] } } as unknown as TrustedConfig, { delivery: "d" } as NormalizedEvent);
     await expect(broken.approvers(31, [1102], { author: 1101, commits: [] })).rejects.toThrow(/401/);
   });

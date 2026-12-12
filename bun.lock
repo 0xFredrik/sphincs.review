@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "shrincs.review",
+      "name": "sphincs.review",
       "devDependencies": {
         "@axe-core/playwright": "4.14.1",
         "@playwright/test": "1.65.2",
@@ -15,22 +15,22 @@
       },
     },
     "api": {
-      "name": "@shrincs/api",
+      "name": "@sphincs/api",
       "version": "0.1.0",
       "dependencies": {
         "@aws-sdk/client-lambda": "3.1188.0",
         "@modelcontextprotocol/sdk": "1.32.2",
-        "@shrincs/checker": "workspace:*",
+        "@sphincs/checker": "workspace:*",
         "@smithy/fetch-http-handler": "5.8.1",
         "hono": "5.0.1",
         "zod": "4.1.12",
       },
     },
     "checker": {
-      "name": "@shrincs/checker",
+      "name": "@sphincs/checker",
       "version": "0.1.0",
       "bin": {
-        "shrincs-check": "./src/cli.ts",
+        "sphincs-check": "./src/cli.ts",
       },
       "dependencies": {
         "rehype-sanitize": "6.0.0",
@@ -46,7 +46,7 @@
       },
     },
     "infra/lambdas": {
-      "name": "@shrincs/lambdas",
+      "name": "@sphincs/lambdas",
       "version": "0.1.0",
       "dependencies": {
         "@aws-sdk/client-bedrock-runtime": "3.1188.0",
@@ -59,20 +59,20 @@
         "@aws-sdk/client-secrets-manager": "3.1188.0",
         "@aws-sdk/client-ses": "3.1188.0",
         "@aws-sdk/client-sqs": "3.1188.0",
-        "@shrincs/checker": "workspace:*",
+        "@sphincs/checker": "workspace:*",
         "@smithy/node-http-handler": "4.14.2",
         "https-proxy-agent": "9.1.0",
         "undici": "8.14.1",
       },
     },
     "site": {
-      "name": "@shrincs/site",
+      "name": "@sphincs/site",
       "version": "0.1.0",
       "dependencies": {
         "@astrojs/check": "0.9.12",
         "@fontsource/ibm-plex-mono": "5.3.2",
         "@fontsource/ibm-plex-sans": "5.3.1",
-        "@shrincs/checker": "workspace:*",
+        "@sphincs/checker": "workspace:*",
         "@tailwindcss/vite": "4.3.5",
         "astro": "5.18.2",
         "tailwindcss": "4.3.5",
@@ -432,13 +432,13 @@
 
     "@shikijs/vscode-textmate": ["@shikijs/vscode-textmate@10.1.0", "", {}, "sha512-cVBuhDQjBZaNMTwBquYfPydrUP+E3hE6oYGasx8h6ZrODIM7/r+gxLDXdd66oszbrggZHEntdE6j+5gYIVyMWQ=="],
 
-    "@shrincs/api": ["@shrincs/api@workspace:api"],
+    "@sphincs/api": ["@sphincs/api@workspace:api"],
 
-    "@shrincs/checker": ["@shrincs/checker@workspace:checker"],
+    "@sphincs/checker": ["@sphincs/checker@workspace:checker"],
 
-    "@shrincs/lambdas": ["@shrincs/lambdas@workspace:infra/lambdas"],
+    "@sphincs/lambdas": ["@sphincs/lambdas@workspace:infra/lambdas"],
 
-    "@shrincs/site": ["@shrincs/site@workspace:site"],
+    "@sphincs/site": ["@sphincs/site@workspace:site"],
 
     "@smithy/core": ["@smithy/core@3.42.0", "", { "dependencies": { "@smithy/types": "^4.21.0", "tslib": "^2.6.2" } }, "sha512-qyh3zXvxCWOLWa6cyQEsyEDDIwUoBExz6cp5Aj2LOwbO3mgrFB8POL0wggbCXRrUt7gRDkgmVH3w2TP/UBiuFA=="],
 

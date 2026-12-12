@@ -1,4 +1,4 @@
-# dns: records in the EXISTING shrincs.review zone (never managed here), CAA, mail hardening, health check.
+# dns: records in the EXISTING sphincs.review zone (never managed here), CAA, mail hardening, health check.
 # 03 §1.5, §2.3 F, §2.3 G (Monitoring). Threats T-27, A-09. ADR 5003.
 #
 # Owner decision: with launch = false NOTHING at the apex or `www` is created or changed (the apex serves
@@ -76,7 +76,7 @@ resource "aws_route53_record" "caa" {
 # infra/envs/mail). None of those records is managed here: no MX, no `_domainkey` record and no apex TXT is ever
 # created or overwritten by OpenTofu, so the launch cannot break inbound mail. The null MX of 03 §2.3 F step 3 is
 # withdrawn. The apex `v=spf1 -all` TXT stays as it is: SES sends with its own MAIL FROM domain (amazonses.com),
-# and DMARC passes on the aligned Easy DKIM signature (d=shrincs.review).
+# and DMARC passes on the aligned Easy DKIM signature (d=sphincs.review).
 # No allow_overwrite: an existing _dmarc record makes the apply fail instead of being replaced silently.
 resource "aws_route53_record" "dmarc" {
   count   = var.launch ? 1 : 0
@@ -99,5 +99,5 @@ resource "aws_route53_health_check" "https" {
   request_interval  = 30
   failure_threshold = 3
   enable_sni        = true
-  tags              = { Name = "healthz ${var.health_check_hostname}", "shrincs:role" = "web" }
+  tags              = { Name = "healthz ${var.health_check_hostname}", "sphincs:role" = "web" }
 }

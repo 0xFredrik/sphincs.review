@@ -1,14 +1,4 @@
-# Hosted CI (03 §2.3 E, 01 REQ-1310). Read-only GITHUB_TOKEN, no secrets, no cloud credentials.
-# Every `uses:` is pinned to a reviewed full commit SHA (T-24). scripts/test/workflows.test.ts enforces the
-# pin table, the permission rules and the trigger list below.
-#
-# Ruleset M requires the App's `shrincs-gate` and GitHub Actions' `ci-merge-group` through the ADR 0036
-# canary. Only after owner-approved cutover does the App alone enforce merge-group CI. Restore and confirm
-# the native requirement before rollback or workflow changes. Even comment edits change the reviewed
-# workflowBlob pin in infra/lambdas/hygiene/merge-group-ci.ts; update it and repeat validation.
-#
-# Secret scanning: gitleaks is not run here because it needs either a third-party action outside the reviewed
-# pin list or an unpinned binary download. GitHub-native Secret Scanning + Push Protection cover this (03 §2.3 D).
+# CI is read-only. Keep the optional queue verifier's workflow blob in sync.
 name: ci
 
 on:
@@ -28,7 +18,7 @@ concurrency:
 
 jobs:
   # The same steps as scripts/check-all.sh: lint, typecheck, validate, unit, build, e2e. Not on merge_group:
-  # queued batches get the fast `ci-merge-group` instead (03 §2.3 E), and `main` gets the full suite on push.
+  # queued batches get the fast `ci-merge-group` instead, and `main` gets the full suite on push.
   check:
     if: github.event_name != 'merge_group'
     runs-on: ubuntu-24.04
@@ -54,16 +44,17 @@ jobs:
       - name: typecheck
         run: bun run typecheck
       - name: implementer context index
-        # review.implementer-context checks reviews against the live index (ADR 0025, session 11 operator step 5).
+        if: vars.SITE_TARGET == 'aws'
+        # review.implementer-context checks reviews against the live index.
         # Public, unauthenticated read; if the API is unreachable the rule checks only the shape of implementer_context.
         run: |
-          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" https://shrincs.review/api/v1/implementer/context-index; then
+          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" https://sphincs.review/api/v1/implementer/context-index; then
             echo "IC_ARG=--implementer-context=$RUNNER_TEMP/implementer-context.json" >> "$GITHUB_ENV"
           else
             echo "::warning::implementer context index unavailable; review.implementer-context checks shape only"
           fi
       - name: validate
-        run: bun run validate ${IC_ARG:-}
+        run: bun run validate ${IC_ARG:+"$IC_ARG"}
       - name: unit
         run: bun run test
       - name: build
@@ -71,7 +62,7 @@ jobs:
       - name: e2e
         run: bun run e2e
 
-  # Fast batch verification for the merge queue (03 §2.3 D Ruleset M, §2.3 E): oxlint, astro check (part of
+  # Fast batch verification for the merge queue: oxlint, astro check (part of
   # typecheck), validate, vitest and the site build. No browser, so it stays quick.
   ci-merge-group:
     if: github.event_name == 'merge_group'
@@ -93,19 +84,20 @@ jobs:
       - run: bun run lint
       - run: bun run typecheck
       - name: implementer context index (merge group)
-        # review.implementer-context checks reviews against the live index (ADR 0025, session 11 operator step 5).
+        if: vars.SITE_TARGET == 'aws'
+        # review.implementer-context checks reviews against the live index.
         # Public, unauthenticated read; if the API is unreachable the rule checks only the shape of implementer_context.
         run: |
-          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" https://shrincs.review/api/v1/implementer/context-index; then
+          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" https://sphincs.review/api/v1/implementer/context-index; then
             echo "IC_ARG=--implementer-context=$RUNNER_TEMP/implementer-context.json" >> "$GITHUB_ENV"
           else
             echo "::warning::implementer context index unavailable; review.implementer-context checks shape only"
           fi
-      - run: bun run validate ${IC_ARG:-}
+      - run: bun run validate ${IC_ARG:+"$IC_ARG"}
       - run: bun run test
       - run: bun run build
 
-  # Static OpenTofu checks with NO cloud credentials (03 §4.1). plan/apply happen only on the admin box, by hand.
+  # Static OpenTofu checks with NO cloud credentials. plan/apply happen only on the admin box, by hand.
   # `init -backend=false` downloads providers from the public registry; the lock files pin their hashes.
   infra:
     runs-on: ubuntu-24.04

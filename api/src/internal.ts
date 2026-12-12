@@ -1,7 +1,7 @@
 // Public queue snapshot and HMAC internal reads for hygiene (approver involvement, REQ-813/REQ-755) and the
 // orchestrator (reassignable leases, 01 §8.4). Also the sweeper-driven lease release on `pr.closed` (§7.5).
 // Route wiring is in app.ts; shapes are documented in docs/adr/5014-internal-approvals-reassignable-queue.md.
-import type { ApproverInvolvement, ApproverInvolvementResult, ReassignableLeaseInfo, ReassignablePage } from "@shrincs/checker/internal-dto";
+import type { ApproverInvolvement, ApproverInvolvementResult, ReassignableLeaseInfo, ReassignablePage } from "@sphincs/checker/internal-dto";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { clusters, mode } from "./controls.ts";

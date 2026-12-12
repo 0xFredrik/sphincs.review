@@ -21,7 +21,7 @@ tool: none
 model: none
 autonomy: manual
 operator_reviewed: yes
-protocol_version: 0.3.2
+protocol_version: 1.0.0
 subagents: none
 ```
 
@@ -30,7 +30,7 @@ subagents: none
 ## Hard rule (required)
 
 <!-- Tick the box ([x]). PRs without the tick fail the check (`pr.org-only-tick`). Protocol F4, ADR 0018. -->
-- [ ] No writes outside the `shrincsnet` organisation: for this work, neither I nor my agent created anything outside the `shrincsnet` GitHub organisation (no issues, PRs, reviews, comments, reactions, stars, discussions, emails or posts on `bitcoin/*`, `SHRINCS/*`, the bitcoin-dev list, Delving Bitcoin or anywhere else).
+- [ ] No writes outside the `0xFredrik/sphincs.review` repository (protocol F4).
 
 ## Untrusted sources consulted
 

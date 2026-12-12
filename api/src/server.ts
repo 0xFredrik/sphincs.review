@@ -3,7 +3,7 @@ import { asyncLambdaInvoker, autoReviewEnabled, dispatch } from "./autoreview.ts
 import { BrokerIssueFiler, issueFilerEnabled, lambdaInvoker } from "./issuefiler.ts";
 import { existsSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { parseKeyring } from "@shrincs/checker";
+import { parseKeyring } from "@sphincs/checker";
 import { createApp } from "./app.ts";
 import { bootContentRoot, ContentSync, GitHubContentFetcher, releaseInfo } from "./contentsync.ts";
 import { defaultConfig } from "./context.ts";
@@ -20,7 +20,7 @@ function need(name: string): string {
 
 const releaseRoot = resolve(process.env.CONTENT_ROOT ?? join(import.meta.dirname, "..", ".."));
 // ADR 0031: content synced from main lives outside the release; boot from whichever of the two is newer.
-const contentStateDir = process.env.CONTENT_STATE_DIR ?? "/var/lib/shrincs/content";
+const contentStateDir = process.env.CONTENT_STATE_DIR ?? "/var/lib/sphincs/content";
 const contentSyncOn = process.env.CONTENT_SYNC !== "0";
 const boot = contentSyncOn ? bootContentRoot(releaseRoot, contentStateDir) : { root: releaseRoot, source: "release" as const, sha: releaseInfo(releaseRoot).sha ?? null, date: null };
 const repoRoot = boot.root;

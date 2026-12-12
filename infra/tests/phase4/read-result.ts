@@ -10,7 +10,7 @@
 // from log.txt. A `where=host` summary or a `== host report ==` header printed by the container is ignored.
 //
 // Output (stdout): `MANIFEST <json>`, `HOSTFILE present|absent`; with --isolation, per source, one
-// `ISOLATION <json>` per SHRINCS-ISOLATION summary line (container: log.txt, where=container only; host: host.txt
+// `ISOLATION <json>` per SPHINCS-ISOLATION summary line (container: log.txt, where=container only; host: host.txt
 // `== host isolation ==` section, where=host only), `ISOCHECK <where> PASS|FAIL|SKIP <id>` per check line and
 // `ISOINFO <where> staging=<fqdn|?> results=<fqdn|?>` per suite INFO line; with --host-report
 // `HOSTREPORT <key>=<int>` for each numeric field in host.txt's `== host report ==` section; then the sanitized
@@ -32,11 +32,11 @@ export interface IsolationSummary {
   failed: string[];
 }
 
-/** Every well-formed `SHRINCS-ISOLATION {...}` summary line in a (sanitized) log. */
+/** Every well-formed `SPHINCS-ISOLATION {...}` summary line in a (sanitized) log. */
 export function isolationSummaries(log: string): IsolationSummary[] {
   const out: IsolationSummary[] = [];
   for (const line of log.split("\n")) {
-    const m = /SHRINCS-ISOLATION (\{.*\})\s*$/.exec(line);
+    const m = /SPHINCS-ISOLATION (\{.*\})\s*$/.exec(line);
     if (!m) continue;
     try {
       const j = JSON.parse(m[1]!) as Record<string, unknown>;

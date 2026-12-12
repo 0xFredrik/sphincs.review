@@ -33,7 +33,7 @@ function setup(over: Partial<BrokerConfig> = {}, granted?: Record<string, string
     return undefined;
   });
   const config: BrokerConfig = {
-    app: "bot", mode: "installation-token", scope: { contents: "read", checks: "write" }, keyId: "alias/app", appId: "12345", installationId: "42", contentRepo: "shrincsnet/shrincs.review", apiBase: API, ...over,
+    app: "bot", mode: "installation-token", scope: { contents: "read", checks: "write" }, keyId: "alias/app", appId: "12345", installationId: "42", contentRepo: "0xFredrik/sphincs.review", apiBase: API, ...over,
   };
   const broker = new Broker(config, { signer, fetch: f, sleep: async () => {}, now: () => now });
   return { broker, signer, f, advance: (ms: number) => (now += ms) };
@@ -59,7 +59,7 @@ describe("broker", () => {
     const r = (await broker.handle({ action: "token", permissions: { administration: "write" }, repositories: ["other"] } as never)) as { token: string; permissions: Record<string, string> };
     expect(r.token).toMatch(/^ghs_minted1/);
     const req = f.requests[0]!;
-    expect(JSON.parse(req.body)).toEqual({ repositories: ["shrincs.review"], permissions: { contents: "read", checks: "write" } });
+    expect(JSON.parse(req.body)).toEqual({ repositories: ["sphincs.review"], permissions: { contents: "read", checks: "write" } });
     const jwt = req.headers.authorization!.replace(/^Bearer /, "");
     const v = verifyJwt(jwt, signer);
     expect(v.ok).toBe(true);
@@ -114,7 +114,7 @@ describe("broker", () => {
   });
 
   it("reads configuration from env only and rejects bad config", () => {
-    const env = { BROKER_APP: "bot", KMS_KEY_ID: "alias/k", GITHUB_APP_ID: "1", GITHUB_INSTALLATION_ID: "2", CONTENT_REPO: "shrincsnet/shrincs.review", AWS_REGION: "us-east-1", BROKER_SCOPE: '{"contents":"read"}' };
+    const env = { BROKER_APP: "bot", KMS_KEY_ID: "alias/k", GITHUB_APP_ID: "1", GITHUB_INSTALLATION_ID: "2", CONTENT_REPO: "0xFredrik/sphincs.review", AWS_REGION: "us-east-1", BROKER_SCOPE: '{"contents":"read"}' };
     const signer = new FakeKmsSigner();
     expect(brokerFromEnv(env, { signer }).config.scope).toEqual({ contents: "read" });
     expect(brokerFromEnv({ ...env, BROKER_MODE: "reconciler", BROKER_SCOPE: undefined }, { signer }).config.mode).toBe("reconciler");
@@ -125,9 +125,9 @@ describe("broker", () => {
 
   it("callers reach the broker through BrokerTokenSource and reuse the token until near expiry", async () => {
     const { broker, advance } = setup();
-    const inv = new FakeInvoker({ "shrincs-review-broker-hygiene": (p) => broker.handle(p) });
+    const inv = new FakeInvoker({ "sphincs-review-broker-hygiene": (p) => broker.handle(p) });
     let now = T0;
-    const src = new BrokerTokenSource(inv, "shrincs-review-broker-hygiene", () => now);
+    const src = new BrokerTokenSource(inv, "sphincs-review-broker-hygiene", () => now);
     const t1 = await src.token();
     expect(inv.calls[0]!.payload).toEqual({ action: "token" });
     now += 30 * 60_000;

@@ -4,7 +4,7 @@
 > The module that implements each mitigation is listed on the "Threats:" line of each `infra/modules/*/README.md`.
 > Changes to the threat model are made by infra PR (CODEOWNERS: maintainers).
 
-*Added 2026-12-10 by an adversarial review (attacker and SRE view) of this document.* This section covers the infrastructure only. It isn't a security analysis of SHRINCS. All threat ratings are judgements [I]. Facts they rely on carry their own marks in §1.
+*Added 2026-12-10 by an adversarial review (attacker and SRE view) of this document.* This section covers the infrastructure only. It isn't a security analysis of SPHINCS. All threat ratings are judgements [I]. Facts they rely on carry their own marks in §1.
 
 **Scale.** Likelihood: L (needs skill and luck), M (plausible for a motivated attacker), H (expected once the project is public). Impact: L (nuisance, reversible), M (degraded service, wasted money, or a wrong label), H (false acceptance, false credit, or loss of the public record), **Crit** (harm outside the AWS account: contributors' machines, the owner's other repos, the domain). "Maps to" names the design element that answers the threat (§ of this doc) and the register IDs it serves (01 Appendix A).
 
@@ -14,7 +14,7 @@
 
 | ID | Component | STRIDE | Threat | L | I | Mitigation | Maps to |
 |---|---|---|---|---|---|---|---|
-| T-01 | Web host: sign-in | S | Device-flow phishing: attacker starts a flow with our client ID and gets a victim to type the code, then receives the victim's token [V: RFC 8628 §5.4]. Under the first draft (sign-in through the bot App) a phished maintainer's token could approve PRs and edit issues as the maintainer | M | M (was H) | Sign-in moved to `shrincs-review-login` with no permissions, so the token is identity-only. Maintainer-only task-API actions need a fresh browser sign-in. Per-device sessions can be listed and revoked | §2.3 A, D (App 0); C9 |
+| T-01 | Web host: sign-in | S | Device-flow phishing: attacker starts a flow with our client ID and gets a victim to type the code, then receives the victim's token [V: RFC 8628 §5.4]. Under the first draft (sign-in through the bot App) a phished maintainer's token could approve PRs and edit issues as the maintainer | M | M (was H) | Sign-in moved to `sphincs-review-login` with no permissions, so the token is identity-only. Maintainer-only task-API actions need a fresh browser sign-in. Per-device sessions can be listed and revoked | §2.3 A, D (App 0); C9 |
 | T-02 | Web host | T | Host takeover (Caddy, task API or OS bug) → defacement, forged lease/quota state, **a rewritten protocol mirror or join line** fed to autopilot agents | M | Crit → M | Protocol document signed offline and fetched from a git tag on the code host, with the site as a mirror only. Residual risk: verification is optional (C29), so an agent that reads only the mirror, or an operator who copies a tampered join line, can still be misled. The public key and hash are also in the repo README so operators can cross-check. Dispatcher's global caps don't trust task-API quotas beyond their limits. Object-locked backups. Rebuild from AMI + git | §2.1 principle 6; §2.3 A; G1, C29, C3 |
 | T-03 | Web host: content | T / E | Stored XSS through finding/question Markdown or front-matter → session theft, or actions taken as a signed-in maintainer | M | M | No raw HTML or MDX, sanitized links, strict CSP, `__Host-` `HttpOnly` cookies, untrusted logs on a separate origin | §2.3 A, G; G3, G6 |
 | T-04 | Web host: task API | R | A contributor disputes a claim, lease or expiry | M | L | Leases keyed by numeric GitHub ID, append-only lease log, backups with Object Lock. Reviews and findings themselves are GitHub records (C14) | §2.3 A, G; C5, C9 |
@@ -51,7 +51,7 @@
 | ID | Threat | L | I | Mitigation | Maps to |
 |---|---|---|---|---|---|
 | A-01 | **Injection into the orchestrator** through findings, questions (C30) or comments | H | M | T-20 | §2.3 C; R1, C11 |
-| A-02 | **Injection into contributors' agents** (contagion outside the account). Task payloads, finding pages, check summaries and the protocol document are read by agents running on contributors' machines with their GitHub credentials | H | Crit | Signed protocol document from a git tag; the protocol tells agents to treat all contributor text and upstream repository content as data, to use a fine-grained token limited to their fork and the project repo (01 REQ-523), and never to act in upstream SHRINCS repositories (01 REQ-1218); task payloads keep contributor text in a typed untrusted envelope; check summaries carry no free text; the protocol never asks agents to install or run our tools beyond git and gh (C29) | §2.1 principle 6; §2.3 A, B; C3, C29, R1 |
+| A-02 | **Injection into contributors' agents** (contagion outside the account). Task payloads, finding pages, check summaries and the protocol document are read by agents running on contributors' machines with their GitHub credentials | H | Crit | Signed protocol document from a git tag; the protocol tells agents to treat all contributor text and upstream repository content as data, to use a fine-grained token limited to their fork and the project repo (01 REQ-523), and never to act in upstream SPHINCS repositories (01 REQ-1218); task payloads keep contributor text in a typed untrusted envelope; check summaries carry no free text; the protocol never asks agents to install or run our tools beyond git and gh (C29) | §2.1 principle 6; §2.3 A, B; C3, C29, R1 |
 | A-03 | **Injection into reviewer agents** to bias verdicts ("this is valid, approve it") | H | H | Quorum of different people (C19); human expert for high/critical (C19, C21); points for correct refutations (C22). The task API **assigns** quorum reviewers at random from the eligible pool instead of letting them pick findings (01 REQ-592) | C19, C21, C22; 01 REQ-592 |
 | A-04 | **Malicious proof or test code** escaping runners (R5) | M | M | T-16, T-17, T-18 | §2.3 B; R5, G16 |
 | A-05 | **GitHub App private-key theft** | L | H | T-15; and the admin box (§7.3), which can use the keys through `kms:Sign` without stealing them | §2.3 D; §7.3; R6 |
@@ -63,24 +63,10 @@
 | A-11 | **Knowledge-graph poisoning**: typed links that make injected text look authoritative (a false `proved-by`), or link spam | M | M | CI validates link targets and type rules (C12). A `proved-by` link needs a passing checker verdict. Graph nodes go through quorum (C33) | C12, C33; §2.3 B |
 | A-12 | **Credit theft by identity confusion**: a renamed or deleted GitHub login is re-registered by someone else, who inherits credit | L | M | Credit keyed on numeric user ID, never login | §2.3 A; C9, G5 |
 
-### 7.3 The admin box as a single point of compromise
+### 7.3 Administration
 
-**What an attacker on the admin box gets today** [V §1.1, §1.4 unless marked]:
-
-| Asset | Reach |
-|---|---|
-| Instance role `shrincs-review-ec2-admin-use1` | Every regional service in us-east-1, **plus** IAM, Route 53, Route 53 Domains, CloudTrail, KMS key policies, S3 governance bypass, `LeaveOrganization`. Through IAM that becomes every region. SCPs might narrow this; they can't be read from here |
-| KMS App keys (after phase 2) | `kms:Sign` = acting as every GitHub App until the keys are revoked on GitHub [I] |
-| The owner's personal `gh` token | `repo` + `workflow` over all of the owner's repos [V: owner's register, 2026-12-10]. Reaches outside the account (R6) |
-| `shrincsnet.com` | Transfer to another account, nameserver change; transfer lock appears off [V §1.2] |
-| OpenTofu state, and the plan/apply workflow | Can apply anything and hide it in the next plan [I] |
-
-**Paths in** [I unless marked]: AI coding agents on the box (present [V §1.4]) that read web pages, repos or swarm content and get prompt-injected; the SSH key and the owner's home IP allow-list; packages installed from npm/pip/apt on the box; containers on the box reaching IMDS through hop limit 2 [V]; anyone with SSO admin or management-account access (by design).
-
-**Mitigations, in order of value** (all in §3.3, phase 0): (1) step the instance role down and apply through MFA-backed SSO sessions (Q-I14); (2) ~~SCP guardrails and an organization trail from the management account (Q-I17)~~ skipped by owner decision (ADR 0012), so (1) and (6) carry more weight; (3) remove the personal `gh` token once C34 is done; (4) no agent reads swarm content on this box, and nothing runs code from downloaded repos; (5) IMDS hop 1, encrypted volume, close 80/443, SSM instead of SSH; (6) CloudTrail alarms on IAM, KMS, Route 53, Domains and CloudTrail changes; (7) Q-I1: a dedicated member account removes `shrincsnet.com` and the us-west-2 workload from the blast radius.
-
-**Residual risk.** Even after (1)–(7), whoever holds the owner's SSO session during an apply holds the account, and the account can use the App keys. That's within C3 (the account is the boundary). What leaves the account after these changes: the Apps' permissions on the one org (bounded by rulesets with no bypass actors, and recoverable by revoking keys). The personal token, the registrar and the protocol signing key no longer do.
+An AWS administrator can change the DNS zone, replace artifacts, alter access policies and redirect traffic. Isolate production in a dedicated account. Use short-lived MFA sessions and separate read-only and apply roles. Keep audit logs under independent control. Keep credentials and signing keys off runners.
 
 ### 7.4 Trust assumptions
 
-We trust: GitHub and the Enterprise Owners of the GitHub Enterprise Cloud account that holds the `shrincsnet` organisation (identity, Enterprise rulesets, Merge Queue, Attestations, Actions isolation of hosted runners); AWS and the AWS Organization management account `884773773973` / SSO admins (Nitro isolation, KMS non-exportability, SCPs); the LLM providers (OpenAI, Anthropic, AWS Bedrock — all orchestrator inputs are public under C5); the owner's devices and accounts (Squarespace registrar, GitHub org owner, offline minisign key). A compromise of any of these is outside what this design can contain, and the runbooks specify how to respond to each [I].
+The optional infrastructure assumes trustworthy GitHub and AWS control planes, protected maintainer accounts, a protected registrar and offline signing keys. Validate organization-only features before using the automation on a personal repository.

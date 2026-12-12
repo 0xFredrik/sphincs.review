@@ -201,12 +201,12 @@ describe("Ec2Compute", () => {
       if (name === "DescribeInstancesCommand") {
         return i.NextToken
           ? { Reservations: [{ Instances: [{ InstanceId: "i-2", State: { Name: "terminated" }, Tags: [] }] }] }
-          : { Reservations: [{ Instances: [{ InstanceId: "i-1", State: { Name: "running" }, Tags: [{ Key: "shrincs:role", Value: "job" }] }] }], NextToken: "n" };
+          : { Reservations: [{ Instances: [{ InstanceId: "i-1", State: { Name: "running" }, Tags: [{ Key: "sphincs:role", Value: "job" }] }] }], NextToken: "n" };
       }
       return {};
     });
     const ec2 = new Ec2Compute(c);
-    expect(await ec2.runInstance({ launchTemplate: { id: "lt-1" }, market: "spot", tags: { "shrincs:role": "job" }, userData: "#!/bin/sh\n", subnetId: "subnet-1" })).toBe("i-1");
+    expect(await ec2.runInstance({ launchTemplate: { id: "lt-1" }, market: "spot", tags: { "sphincs:role": "job" }, userData: "#!/bin/sh\n", subnetId: "subnet-1" })).toBe("i-1");
     const run = c.seen[0]!.input;
     expect(run.LaunchTemplate).toEqual({ LaunchTemplateId: "lt-1", LaunchTemplateName: undefined, Version: "$Default" });
     expect(run.TagSpecifications.map((t: { ResourceType: string }) => t.ResourceType)).toEqual(["instance", "volume"]);
@@ -217,14 +217,14 @@ describe("Ec2Compute", () => {
     await ec2.terminate(["i-1"]);
     await ec2.terminate([]);
     expect(c.seen.filter((s) => s.name === "TerminateInstancesCommand").length).toBe(1);
-    const d = await ec2.describe({ tags: { "shrincs:role": "job" }, states: ["running"] });
+    const d = await ec2.describe({ tags: { "sphincs:role": "job" }, states: ["running"] });
     expect(d.map((x) => [x.id, x.state])).toEqual([["i-1", "running"], ["i-2", "terminated"]]);
-    expect(c.seen.find((s) => s.name === "DescribeInstancesCommand")!.input.Filters).toEqual([{ Name: "tag:shrincs:role", Values: ["job"] }, { Name: "instance-state-name", Values: ["running"] }]);
+    expect(c.seen.find((s) => s.name === "DescribeInstancesCommand")!.input.Filters).toEqual([{ Name: "tag:sphincs:role", Values: ["job"] }, { Name: "instance-state-name", Values: ["running"] }]);
   });
 
   it("fake compute tracks state", async () => {
     const f = new FakeCompute();
-    const id = await f.runInstance({ launchTemplate: { id: "lt" }, tags: { "shrincs:role": "job" } });
+    const id = await f.runInstance({ launchTemplate: { id: "lt" }, tags: { "sphincs:role": "job" } });
     await f.terminate([id]);
     expect((await f.describe({ states: ["terminated"] })).map((i) => i.id)).toEqual([id]);
   });

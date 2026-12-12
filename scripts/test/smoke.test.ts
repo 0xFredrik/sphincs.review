@@ -27,7 +27,7 @@ function siteRoot(): string {
   writeFileSync(join(dir, "404.html"), "<!doctype html><title>Not found</title><h1>Page not found</h1>");
   writeFileSync(join(dir, "protocol.txt"), "protocol\n");
   writeFileSync(join(dir, "swarm", "protocol.txt"), "protocol\n");
-  writeFileSync(join(dir, "llms.txt"), "# shrincs.review\n");
+  writeFileSync(join(dir, "llms.txt"), "# sphincs.review\n");
   return dir;
 }
 
@@ -70,7 +70,7 @@ function fakeMcp(req: IncomingMessage, res: ServerResponse): void {
   req.on("end", () => {
     const m = JSON.parse(raw) as { id: number; method: string };
     if (state.broken) return json(res, 406, { jsonrpc: "2.0", id: m.id, error: { code: -32000, message: "Not Acceptable" } });
-    if (m.method === "initialize") return json(res, 200, { jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2025-06-18", serverInfo: { name: "shrincs-review", version: "0.1.0" }, capabilities: {} } });
+    if (m.method === "initialize") return json(res, 200, { jsonrpc: "2.0", id: m.id, result: { protocolVersion: "2025-06-18", serverInfo: { name: "sphincs-review", version: "0.1.0" }, capabilities: {} } });
     return json(res, 200, { jsonrpc: "2.0", id: m.id, result: { content: [{ type: "text", text: JSON.stringify({ protocol: { version: "0.1.0" } }) }] } });
   });
 }
@@ -131,8 +131,8 @@ describe("smoke runner", () => {
   });
 
   it("parses arguments", () => {
-    expect(parseArgs(["--", "--base", "https://staging.shrincs.review"])).toMatchObject({ mode: "smoke", base: "https://staging.shrincs.review" });
-    expect(parseArgs(["phase-exit", "--phase", "2", "--base", "https://staging.shrincs.review", "--json"])).toMatchObject({ mode: "phase-exit", phase: 2, json: true });
+    expect(parseArgs(["--", "--base", "https://staging.sphincs.review"])).toMatchObject({ mode: "smoke", base: "https://staging.sphincs.review" });
+    expect(parseArgs(["phase-exit", "--phase", "2", "--base", "https://staging.sphincs.review", "--json"])).toMatchObject({ mode: "phase-exit", phase: 2, json: true });
     expect(() => parseArgs([])).toThrow(/--base/);
     expect(() => parseArgs(["phase-exit", "--base", "https://x.test"])).toThrow(/phase/);
     expect(() => parseArgs(["--base", "https://x.test/path"])).toThrow(/origin/);
@@ -169,7 +169,7 @@ describe("smoke runner", () => {
     expect(renderHuman(p1)).toMatch(/aws ssm start-session/);
     expect(renderHuman(p1)).toMatch(/litestream restore/);
     const p1text = renderHuman(p1);
-    expect(p1text).toMatch(/dig \+short CAA staging\.shrincs\.review/);
+    expect(p1text).toMatch(/dig \+short CAA staging\.sphincs\.review/);
     expect(p1text).toMatch(/allows github\.com \(OAuth\)/);
     expect(p1text).toMatch(/denies non-allow-listed hosts[\s\S]*example\.com/);
     expect(p1text).not.toMatch(/bedrock/);
@@ -181,7 +181,7 @@ describe("smoke runner", () => {
     const p2 = await runSmoke(parseArgs(["phase-exit", "--phase", "2", "--base", base, "--allow-http"]));
     expect(p2.results.filter((c) => !c.ok)).toEqual([]);
     expect(p2.manual.map((m) => m.criterion).join("\n")).toMatch(/trailers/);
-    expect(renderHuman(p2)).toMatch(/--signer-workflow shrincsnet\/shrincs\.review\/\.github\/workflows\/site\.yml/);
+    expect(renderHuman(p2)).toMatch(/--signer-workflow 0xFredrik\/sphincs\.review\/\.github\/workflows\/site\.yml/);
     expect(renderHuman(p2)).not.toMatch(/base-missing/);
   });
 

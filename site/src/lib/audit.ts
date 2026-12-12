@@ -1,4 +1,4 @@
-import type { SnapshotAuditEntry } from "@shrincs/checker";
+import type { SnapshotAuditEntry } from "@sphincs/checker";
 import { snapshot } from "./data.ts";
 
 export const AUDIT_PAGE_SIZE = 50;

@@ -1,5 +1,5 @@
 {
-  "name": "@shrincs/site",
+  "name": "@sphincs/site",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -13,7 +13,7 @@
     "@astrojs/check": "0.9.12",
     "@fontsource/ibm-plex-mono": "5.3.2",
     "@fontsource/ibm-plex-sans": "5.3.1",
-    "@shrincs/checker": "workspace:*",
+    "@sphincs/checker": "workspace:*",
     "@tailwindcss/vite": "4.3.5",
     "astro": "5.18.2",
     "tailwindcss": "4.3.5"

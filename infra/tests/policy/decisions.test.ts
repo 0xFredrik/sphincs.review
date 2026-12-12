@@ -131,7 +131,7 @@ describe("API host: private, no public ingress, reached only through a CloudFron
     expect(script).toMatch(/tar -xzf "\$TMP\/release\.tar\.gz" -C "\$TMP"/);
     expect(script).toMatch(/"\$TMP\/api-host-\$VERSION\/host\/install\.sh"/);
     const ci = read(join(INFRA, "modules/web-host/cloud-init.yaml.tftpl"));
-    expect(ci).toMatch(/\/etc\/shrincs\/api\.env/);
+    expect(ci).toMatch(/\/etc\/sphincs\/api\.env/);
     expect(ci).toMatch(/proxy:/);
   });
 
@@ -174,8 +174,8 @@ describe("egress proxy allow-lists (03 §2.3 C; ADR 5002)", () => {
         "secretsmanager.us-east-1.amazonaws.com",
         "lambda.us-east-1.amazonaws.com",
         "logs.us-east-1.amazonaws.com",
-        "shrincs.review",
-        "staging.shrincs.review",
+        "sphincs.review",
+        "staging.sphincs.review",
       ].sort(),
     );
   });
@@ -220,8 +220,8 @@ describe("DNS: nothing at the apex or www unless launch (ADR 5003)", () => {
   it("launch and hostnames are variables with the staging defaults", () => {
     const v = "envs/prod/variables.tf";
     expect(variableDefault(v, "launch")).toBe("false");
-    expect(variableDefault(v, "site_hostnames")).toBe('["staging.shrincs.review"]');
-    expect(variableDefault(v, "artifacts_hostname")).toBe('"artifacts.shrincs.review"');
+    expect(variableDefault(v, "site_hostnames")).toBe('["staging.sphincs.review"]');
+    expect(variableDefault(v, "artifacts_hostname")).toBe('"artifacts.sphincs.review"');
     expect(code("envs/prod/main.tf")).toMatch(/var\.launch \? \[local\.apex, local\.www\] : \[\]/);
   });
   it("tfvars examples show both hostname sets", () => {
@@ -229,7 +229,7 @@ describe("DNS: nothing at the apex or www unless launch (ADR 5003)", () => {
     const l = read(join(INFRA, "envs/prod/launch.tfvars.example"));
     expect(s).toMatch(/launch\s*=\s*false/);
     expect(l).toMatch(/launch\s*=\s*true/);
-    expect(l).toMatch(/"shrincs\.review"/);
+    expect(l).toMatch(/"sphincs\.review"/);
   });
 });
 
@@ -332,7 +332,7 @@ describe("Lambdas (shared contract)", () => {
     expect(d).not.toMatch(/data\/|artifacts|backups/);
     expect(d).toMatch(/cloudfront:CreateInvalidation[\s\S]*aws_cloudfront_distribution\.site\.arn/);
   });
-  it("dispatcher PassRole is limited to shrincs-runner-io and EC2", () => {
+  it("dispatcher PassRole is limited to sphincs-runner-io and EC2", () => {
     const r = code("modules/runner-fleet/main.tf");
     expect(r).toMatch(/Action\s*=\s*"iam:PassRole"\s*\n\s*Resource\s*=\s*aws_iam_role\.runner_io\.arn/);
     expect(r).toMatch(/"ec2:InstanceProfile" = aws_iam_instance_profile\.runner_io\.arn/);
@@ -380,7 +380,7 @@ describe("review fixes (boot order, least privilege)", () => {
     for (const d of ["terraform_data.boot_dependencies", "api_to_proxy", "api_to_s3", "api_dns"]) expect(api).toContain(d);
     expect(code("envs/prod/main.tf")).toMatch(/boot_dependencies\s*=\s*\[module\.egress_proxy\.instance_id, module\.network\.main_s3_endpoint_id, module\.network\.api_route_table_association_id\]/);
     const ci = read(join(INFRA, "modules/web-host/cloud-init.yaml.tftpl"));
-    expect(ci).toMatch(/bootcmd:[\s\S]*shrincs-wait-egress", "--proxy", proxy_url\], egress_targets\)/);
+    expect(ci).toMatch(/bootcmd:[\s\S]*sphincs-wait-egress", "--proxy", proxy_url\], egress_targets\)/);
     expect(api).toMatch(/precondition \{[\s\S]*github_login_client_id/);
   });
   it("no AmazonSSMManagedInstanceCore and no Parameter Store reads on the hosts", () => {
@@ -451,7 +451,7 @@ describe("first-boot apt is bounded and skips unneeded indexes without touching 
   for (const mod of ["egress-proxy", "web-host"]) {
     it(mod, () => {
       const t = readFileSync(join(INFRA, `modules/${mod}/cloud-init.yaml.tftpl`), "utf8");
-      expect(t).toContain("/etc/apt/apt.conf.d/90shrincs-boot");
+      expect(t).toContain("/etc/apt/apt.conf.d/90sphincs-boot");
       for (const k of ['Acquire::Languages "none";', 'Acquire::Retries "5";', 'Acquire::http::Timeout "30";']) expect(t).toContain(k);
       expect(t).not.toMatch(/AllowUnauthenticated|Check-Valid-Until|Pin-Priority|package_upgrade: true/);
     });

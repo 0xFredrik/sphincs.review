@@ -1,5 +1,5 @@
-import type { MinisignKey } from "@shrincs/checker";
-import { loadGovernance, loadPolicy, type GovernanceRoster, type Policy, type RepoContent } from "@shrincs/checker";
+import type { MinisignKey } from "@sphincs/checker";
+import { loadGovernance, loadPolicy, type GovernanceRoster, type Policy, type RepoContent } from "@sphincs/checker";
 import type { Db } from "./db.ts";
 import type { GitHubClient } from "./github.ts";
 import type { IssueFiler } from "./bugreport.ts";
@@ -83,11 +83,11 @@ export function makeCtx(deps: Deps): Ctx {
 
 export function defaultConfig(over: Partial<ApiConfig> = {}): ApiConfig {
   return {
-    siteOrigin: "https://shrincs.review",
-    apiBase: "https://shrincs.review/api/v1",
-    protocolVersion: "0.3.2",
+    siteOrigin: "https://sphincs.review",
+    apiBase: "https://sphincs.review/api/v1",
+    protocolVersion: "1.0.0",
     adminHttpControls: false,
-    contentRepo: "shrincsnet/shrincs.review",
+    contentRepo: "0xFredrik/sphincs.review",
     exceptionTemplate: "eligibility-exception.yml",
     jobQuotaPerDay: 5, // 03 §2.3 B, Q-I4: 5 isolated-runner jobs per identity per UTC day (ADR 4005)
     maintainerFreshMinutes: 15,

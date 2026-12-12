@@ -1,5 +1,5 @@
 // Notification lint (REQ-1218): PR titles, bodies and commit messages must not create GitHub notifications or
-// cross-repo backlinks toward upstream. These are errors (binding in shrincs-gate).
+// cross-repo backlinks toward upstream. These are errors (binding in sphincs-gate).
 import { err, type Issue } from "./issues.ts";
 
 /** Replace fenced code blocks and inline code spans with spaces, keeping line/column positions. */

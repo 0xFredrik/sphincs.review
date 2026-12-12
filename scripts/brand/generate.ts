@@ -2,7 +2,7 @@
 // favicon-32.png, apple-touch-icon.png), plus site/brand/og.svg as the design reference.
 //
 // The share image is the site's own look: its dark background, its title and tagline, and the drawing of the home
-// page's Fig. 1, the specification's unbalanced Merkle tree with one signature's path hashed up to the root. The
+// page's Fig. 1, an example Merkle tree with one signature's path hashed up to the root. The
 // colours are the dark theme's tokens (site/src/styles/global.css); the icons are the accent tile of its buttons.
 //
 // Everything comes from the geometry in this file: a tiny stroke font for the glyphs we need, rectangles and
@@ -37,11 +37,11 @@ interface Scene {
 // about a third over the background, the fill of a hash on the path in Fig. 1.
 export const COLORS = {
   bg: [14, 16, 19] as Rgb, line: [58, 64, 72] as Rgb, ink: [230, 228, 223] as Rgb, soft: [160, 166, 173] as Rgb,
-  accent: [224, 163, 58] as Rgb, path: [77, 60, 31] as Rgb, ok: [99, 185, 127] as Rgb, spent: [74, 80, 88] as Rgb,
+  accent: [156, 173, 255] as Rgb, path: [52, 59, 85] as Rgb, ok: [99, 185, 127] as Rgb, spent: [74, 80, 88] as Rgb,
 };
-export const TITLE = "shrincs.review";
-export const TAGLINE = "Open security review of SHRINCS";
-/** The tree of the home page's Fig. 1: eight one-time keys, three spent, the fourth signing. */
+export const TITLE = "sphincs.review";
+export const TAGLINE = "Ethereum leanSPHINCS review";
+/** The tree of the home page's Fig. 1: eight leaves, the fourth selected. */
 export const TREE = { leaves: 8, signing: 3 };
 export const OG = { width: 1200, height: 630 };
 
@@ -84,6 +84,10 @@ const arch: Pt[] = [...arc(1.5, -2.5, 1.5, 1.5, 2, 4), [3, 0]];
 const GLYPH_PATHS: Record<string, Pt[][]> = {
   " ": [],
   ".": [dot(0, 0)],
+  E: [[[3.4, -6], [0, -6], [0, 0], [3.4, 0]], [[0, -3], [2.8, -3]]],
+  l: [[[0, -6], [0, 0]]],
+  a: [arc(1.5, -2, 1.5, 2, 0, 4), [[3, -4], [3, 0]]],
+  m: [[[0, -4], [0, 0]], arch, arch.map(([x, y]): Pt => [x + 3, y])],
   c: [arc(1.5, -2, 1.5, 2, 0.55, 3.45)],
   e: [[[0.05, -2], [3, -2], ...arc(1.5, -2, 1.5, 2, 4, 0.6).slice(1)]],
   f: [[[0.9, 0], [0.9, -4.6], ...arc(2, -4.6, 1.1, 1.1, 2, 3.6).slice(1)], [[0, -4], [2.3, -4]]],
@@ -104,6 +108,7 @@ const GLYPH_PATHS: Record<string, Pt[][]> = {
   I: [[[0, -6], [0, 0]]],
   N: [[[0, 0], [0, -6], [3.4, 0], [3.4, -6]]],
   O: [arc(2.1, -3, 2.1, 3, 0, 4)],
+  P: [[[0, 0], [0, -6], [1.8, -6], ...arc(1.8, -4.5, 1.6, 1.5, 3, 5).slice(1), [0, -3]]],
   R: [[[0, 0], [0, -6], [1.8, -6], ...arc(1.8, -4.5, 1.6, 1.5, 3, 5).slice(1), [0, -3]], [[1.8, -3], [3.4, 0]]],
   S: [sShape(1.7, 1.7, 6)],
 };
@@ -155,40 +160,23 @@ function node(c: Pt, size: number, fill: Rgb, outline?: { color: Rgb; t: number;
   return out;
 }
 
-/**
- * The drawing of the home page's Fig. 1 (site/src/lib/merkle.ts): an unbalanced tree in which every node on the
- * spine has the next spine node and one leaf as children. Leaf `signing` is the one-time key in use: the leaves
- * before it are spent, and its path is hashed up to the root with one sibling hash per level.
- */
+/** Balanced height-three authentication path matching the home page. */
 function treeShapes(): Shape[] {
-  const { leaves, signing } = TREE;
-  const root: Pt = [1022, 96], down: Pt = [-58, 62], out: Pt = [88, 62], box = 32, t = 3;
-  const last = leaves - 1; // the last leaf ends the spine
-  const spine = (k: number): Pt => [root[0] + k * down[0], root[1] + k * down[1]];
-  const leaf = (k: number): Pt => (k === last ? spine(last) : [spine(k)[0] + out[0], spine(k)[1] + out[1]]);
-  const edges: Pt[][] = [], path: Pt[][] = [];
-  for (let k = 0; k < last; k++) {
-    (k < signing ? path : edges).push([spine(k), spine(k + 1)]);
-    (k === signing ? path : edges).push([spine(k), leaf(k)]);
+  const at = (level: number, index: number): Pt => [738 + (index + 0.5) * (416 / (TREE.leaves >> level)), 460 - 100 * level];
+  const shapes: Shape[] = [];
+  for (let level = 0; level < 3; level++) {
+    for (let i = 0; i < TREE.leaves >> level; i++) {
+      const on = i === (TREE.signing >> level);
+      shapes.push({kind:"stroke", paths:[[at(level,i), at(level+1,i>>1)]], width:on ? 5 : 3, color:on ? COLORS.accent : COLORS.line});
+    }
   }
-  const shapes: Shape[] = [
-    { kind: "stroke", paths: edges, width: 2.5, color: COLORS.line },
-    { kind: "stroke", paths: path, width: 5, color: COLORS.accent },
-  ];
-  const amber = { color: COLORS.accent, t };
-  for (let k = last; k >= 0; k--) {
-    // Leaves: spent with a sibling-hash outline, the signing key filled, the rest unused.
-    if (k < signing) shapes.push(...node(leaf(k), box, COLORS.spent, { ...amber, dashed: true }));
-    else if (k === signing) shapes.push(...node(leaf(k), box, COLORS.accent));
-    else shapes.push(...node(leaf(k), box, COLORS.bg, { color: COLORS.line, t }));
-    // Spine: the root verified, the hashes on the path, the sibling hash under the signing key's parent, the rest.
-    if (k === 0) shapes.push(...node(spine(0), box, COLORS.ok));
-    else if (k <= signing) shapes.push(...node(spine(k), box, COLORS.path, amber));
-    else if (k === signing + 1 && k < last) shapes.push(...node(spine(k), box, COLORS.bg, { ...amber, dashed: true }));
-    else if (k < last) shapes.push(...node(spine(k), box, COLORS.bg, { color: COLORS.line, t }));
+  for (let level = 0; level <= 3; level++) {
+    const path = TREE.signing >> level;
+    for (let i = 0; i < TREE.leaves >> level; i++) {
+      const fill = level === 3 ? COLORS.ok : i !== path ? COLORS.bg : level ? COLORS.path : COLORS.accent;
+      shapes.push(...node(at(level,i), 30, fill, {color:level === 3 ? COLORS.ok : i === path || i === (path^1) ? COLORS.accent : COLORS.line, t:3, dashed:i === (path^1)}));
+    }
   }
-  const label = "root", scale = 4, stroke = 0.7;
-  shapes.push(text(label, root[0] - box / 2 - 18 - textWidth(label) * scale, root[1] + 2 * scale, scale, stroke, COLORS.soft));
   return shapes;
 }
 

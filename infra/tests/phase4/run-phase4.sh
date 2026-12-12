@@ -80,7 +80,7 @@ t_ok() {
   local st co rs iid; st=$(field .state); co=$(field .conclusion); rs=$(field .result.status); iid=$(field .instance_id)
   if [ "$st" != DONE ] || [ "$co" != success ] || [ "$rs" != passed ]; then verdict FAIL ok "$JOB_ID state=$st conclusion=$co result=$rs reason=$(field .reason)"; return; fi
   result_text "$iid"
-  if grep -q '^MANIFEST .*"status":"passed"' "$TMP/$iid.out" 2>/dev/null && grep -q 'SHRINCS-FIXTURE ok' "$TMP/$iid.out"; then
+  if grep -q '^MANIFEST .*"status":"passed"' "$TMP/$iid.out" 2>/dev/null && grep -q 'SPHINCS-FIXTURE ok' "$TMP/$iid.out"; then
     verdict PASS ok "$JOB_ID DONE/success, result passed, fixture output in log ($iid)"
   else verdict FAIL ok "$JOB_ID row DONE but the result object did not read back as passed with fixture output"; fi
 }
@@ -154,8 +154,8 @@ tarbomb_one() { # tarbomb_one size|inodes
   local out="$TMP/$iid.out" lg
   if ! grep -q '^MANIFEST .*"status":"error","exit_code":3[,}]' "$out" 2>/dev/null; then verdict FAIL "$name" "$JOB_ID result object is not status error / exit_code 3"; return; fi
   lg=$(sed -n '/^----- log (truncated: [a-z]*) -----$/,/^----- end log -----$/p' "$out" 2>/dev/null)
-  if ! printf '%s\n' "$lg" | grep -qx 'shrincs-harness: unpack failed'; then verdict FAIL "$name" "$JOB_ID log has no 'shrincs-harness: unpack failed' line"; return; fi
-  if grep -qE "SHRINCS-FIXTURE $name:|===== shrincs-harness: begin " "$out"; then verdict FAIL "$name" "$JOB_ID the fixture's run.sh ran (unpack did not fail)"; return; fi
+  if ! printf '%s\n' "$lg" | grep -qx 'sphincs-harness: unpack failed'; then verdict FAIL "$name" "$JOB_ID log has no 'sphincs-harness: unpack failed' line"; return; fi
+  if grep -qE "SPHINCS-FIXTURE $name:|===== sphincs-harness: begin " "$out"; then verdict FAIL "$name" "$JOB_ID the fixture's run.sh ran (unpack did not fail)"; return; fi
   local hr bb ba ib ia
   hr=$(sed -n 's/^HOSTREPORT //p' "$out" 2>/dev/null)
   bb=$(printf '%s\n' "$hr" | grep -E '^[a-z0-9_]*root[a-z0-9_]*byte[a-z0-9_]*before[a-z0-9_]*=' | head -1 | cut -d= -f2)
@@ -187,7 +187,7 @@ t_spot() {
     verdict FAIL spot "$JOB_ID launched as market=$(field .market) (no Spot capacity); terminated $iid, retry later"; return
   fi
   poll_until "$(tmo 600)" bash -c '[ "$(aws --region "$AWS_REGION" --output text ec2 describe-instances --instance-ids "$1" --query "Reservations[0].Instances[0].State.Name")" = running ]' _ "$iid" || true
-  exp=$(awsj fis start-experiment --experiment-template-id "$FIS_TEMPLATE_ID" --tags "shrincs:test-id=${JOB_ID#test-}" | jq -r '.experiment.id // empty')
+  exp=$(awsj fis start-experiment --experiment-template-id "$FIS_TEMPLATE_ID" --tags "sphincs:test-id=${JOB_ID#test-}" | jq -r '.experiment.id // empty')
   printf 'FIS experiment %s on %s\n' "${exp:-failed}" "$iid"
   [ -n "$exp" ] || { verdict FAIL spot "fis start-experiment failed"; return; }
   finish "$JOB_ID" "$(tmo 1800)" || { verdict FAIL spot "$JOB_ID not terminal after the interruption (state $(field .state))"; return; }

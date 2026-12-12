@@ -19,7 +19,7 @@ class FakeFiler implements IssueFiler {
   async searchOpenBugs() { return this.issues; }
   async create(title: string, body: string, labels: string[]) {
     const number = this.issues.length + 1;
-    const url = `https://github.com/shrincsnet/shrincs.review/issues/${number}`;
+    const url = `https://github.com/0xFredrik/sphincs.review/issues/${number}`;
     this.issues.push({ number, url, title, labels, body });
     return { number, url };
   }
@@ -40,7 +40,7 @@ describe("bug report validation and redaction", () => {
     expect(() => validateBug({ ...BUG, extra: "x" })).toThrow(/unknown field/);
     expect(() => validateBug({ ...BUG, component: "nope" })).toThrow(/component/);
     expect(() => validateBug({ ...BUG, steps: "x".repeat(4001) })).toThrow(/steps/);
-    expect(() => validateBug({ ...BUG, urls: ["https://github.com/bitcoin/bips/pull/2407"] })).toThrow(/shrincsnet/);
+    expect(() => validateBug({ ...BUG, urls: ["https://github.com/example/other/pull/1234"] })).toThrow(/0xfredrik/);
   });
   it("strips tokens, keys, cookies, emails and says what it removed", () => {
     const { clean, removed } = redact(validateBug({ ...BUG, environment: "me@example.com cookie=abcdef123456 Bearer abcdefghijklmnopqrstuvwxyz", steps: "-----BEGIN PRIVATE KEY-----\nMIIabc\n-----END PRIVATE KEY-----" }));
@@ -82,8 +82,8 @@ describe("POST /api/v1/reports/bug", () => {
     const j = (await (await env.req("POST", "/api/v1/reports/bug", { token, body: BUG })).json()) as Record<string, string>;
     expect(j.filed).toBe(false);
     expect(j.reason).toBe("github-app-lacks-issues-write");
-    expect(j.gh_command).toMatch(/^gh issue create --repo shrincsnet\/shrincs\.review /);
-    expect(j.form_url).toMatch(/^https:\/\/github\.com\/shrincsnet\/shrincs\.review\/issues\/new\?template=bug\.yml/);
+    expect(j.gh_command).toMatch(/^gh issue create --repo 0xFredrik\/sphincs\.review /);
+    expect(j.form_url).toMatch(/^https:\/\/github\.com\/0xFredrik\/sphincs\.review\/issues\/new\?template=bug\.yml/);
     expect(filer.issues.length).toBe(0);
   });
   it("rate-limits per person per day", async () => {

@@ -1,9 +1,9 @@
-// Implementer role (ADR 0025): add-only voice for people working on SHRINCS and its implementations, and private
+// Implementer role (ADR 0025): add-only voice for people working on SPHINCS and its implementations, and private
 // reservations of the role. Implementers never decide anything: nothing here changes an outcome, a label, a severity,
 // a quorum, a ledger entry or anyone else's record. There is no edit or delete operation: a new version supersedes
 // an older one and both stay public. Everything they write is public at once (same time, same data) and is served
 // inside the untrusted envelope (protocol Part 8), labelled "Implementer".
-import { activeImplementers, envelope, type FindingFrontMatter, newBoundary, pinInScope, type Envelope, IMPLEMENTER_SCOPE_RE } from "@shrincs/checker";
+import { activeImplementers, envelope, type FindingFrontMatter, newBoundary, pinInScope, type Envelope, IMPLEMENTER_SCOPE_RE } from "@sphincs/checker";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { all, get, run, tx } from "./db.ts";
@@ -88,7 +88,7 @@ export function operatorAuditEntries(ctx: Ctx): Record<string, unknown>[] {
 
 function scopeOf(v: unknown): string[] {
   if (!Array.isArray(v) || v.length === 0 || v.length > 20 || !v.every((x) => typeof x === "string" && IMPLEMENTER_SCOPE_RE.test(x))) {
-    throw new ApiError("invalid-input", "scope: non-empty list of baseline pin keys (e.g. [\"bip\", \"net-node\"])");
+    throw new ApiError("invalid-input", "scope: non-empty list of baseline pin keys (e.g. [\"spec\", \"evm\"])");
   }
   return [...new Set(v as string[])];
 }
@@ -494,7 +494,7 @@ const xml = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 export function watchRss(base: string, scope: string[], items: WatchItem[]): string {
   const body = items.slice(0, 200).map((i) =>
     `<item><title>${xml(i.title)}</title><link>${xml(base + i.link)}</link><guid isPermaLink="false">${xml(i.id)}</guid><category>${xml(i.kind)}</category><pubDate>${xml(i.at ? new Date(i.at).toUTCString() : "")}</pubDate></item>`).join("");
-  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>shrincs.review watch: ${xml(scope.join(", "))}</title><link>${xml(base)}/</link><description>Public records touching ${xml(scope.join(", "))}. Same data as the public site, at the same time.</description>${body}</channel></rss>`;
+  return `<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>sphincs.review watch: ${xml(scope.join(", "))}</title><link>${xml(base)}/</link><description>Public records touching ${xml(scope.join(", "))}. Same data as the public site, at the same time.</description>${body}</channel></rss>`;
 }
 
 export function parseScope(q: string | undefined): string[] {

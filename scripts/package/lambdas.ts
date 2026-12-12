@@ -8,7 +8,7 @@ import { bunBuild, sha256B64, sha256Hex } from "./util.ts";
 import { createZip } from "./zip.ts";
 
 /** Lets bundled CommonJS dependencies `require()` Node builtins inside an ESM bundle. */
-export const ESM_REQUIRE_BANNER = 'import { createRequire as __shrincsCreateRequire } from "node:module"; const require = __shrincsCreateRequire(import.meta.url);';
+export const ESM_REQUIRE_BANNER = 'import { createRequire as __sphincsCreateRequire } from "node:module"; const require = __sphincsCreateRequire(import.meta.url);';
 
 export interface LambdaArtifact {
   name: string;
@@ -24,7 +24,7 @@ export interface LambdaArtifact {
 }
 
 export interface LambdaManifest {
-  schema: "shrincs-lambda-manifest/1";
+  schema: "sphincs-lambda-manifest/1";
   version: string;
   functions: LambdaArtifact[];
 }
@@ -55,7 +55,7 @@ export function packageLambdas(opts: { repoRoot: string; lambdasDir: string; out
   const log = opts.log ?? ((s: string) => console.log(s));
   mkdirSync(opts.outDir, { recursive: true });
   const functions: LambdaArtifact[] = [];
-  const work = mkdtempSync(join(tmpdir(), "shrincs-lambda-"));
+  const work = mkdtempSync(join(tmpdir(), "sphincs-lambda-"));
   try {
     for (const name of findLambdas(opts.lambdasDir)) {
       const entry = join(opts.lambdasDir, name, "main.ts");
@@ -82,7 +82,7 @@ export function packageLambdas(opts: { repoRoot: string; lambdasDir: string; out
   } finally {
     rmSync(work, { recursive: true, force: true });
   }
-  const manifest: LambdaManifest = { schema: "shrincs-lambda-manifest/1", version: opts.version, functions };
+  const manifest: LambdaManifest = { schema: "sphincs-lambda-manifest/1", version: opts.version, functions };
   writeFileSync(join(opts.outDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   if (functions.length === 0) log(`no lambdas with main.ts under ${opts.lambdasDir}`);
   return manifest;

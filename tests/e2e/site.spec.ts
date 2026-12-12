@@ -10,11 +10,11 @@ import { expect, test } from "@playwright/test";
 const ROUTES = [
   "/", "/join/", "/findings/", "/findings/FND-000001/", "/findings/FND-000090/", "/findings/state/intake/", "/findings/type/sec/",
   "/findings/claimed/high/", "/findings/verified/unverified/", "/findings/finder/erin-fixture/", "/questions/", "/questions/QST-000001/",
-  "/leads/", "/leads/LEAD-000001/", "/node/SPC-state-management/", "/node/CON-merkle-tree/", "/node/TASK-000001/", "/node/REV-000001/",
-  "/node/PIN-R0-bip/", "/board/", "/board/kind/area-review/", "/board/track/engineering/", "/activity/", "/activity/findings/",
+  "/leads/", "/leads/LEAD-000001/", "/node/SPC-profiles/", "/node/CON-merkle-tree/", "/node/TASK-000001/", "/node/REV-000001/",
+  "/node/PIN-R0-spec/", "/board/", "/board/kind/area-review/", "/board/track/engineering/", "/activity/", "/activity/findings/",
   "/leaderboards/", "/leaderboards/reviews/30d/", "/leaderboards/reviewers/all/", "/people/", "/people/alice-fixture/", "/graveyard/",
   "/baseline/", "/status/", "/audit/", "/orchestrator/", "/about/", "/about/independence/", "/about/governance/", "/about/licenses/",
-  "/data/", "/learn/", "/shrincs/", "/notices/", "/notices/NTC-2026-12-08-fixture/", "/audit/op/lease.issue/", "/board/state/open/",
+  "/data/", "/learn/", "/sphincs/", "/notices/", "/notices/NTC-2026-12-08-fixture/", "/audit/op/lease.issue/", "/board/state/open/",
   // The two fixture records that carry an automatic review (ADR 0035): a finding and a graph node.
   "/findings/FND-000002/", "/node/CON-one-time-signature/",
 ];
@@ -39,12 +39,12 @@ test("homepage has exactly one short join line naming the same-origin protocol U
   await page.goto("/");
   const line = page.locator("[data-join-line]");
   await expect(line).toHaveCount(1);
-  await expect(line).toHaveText("Get https://shrincs.review/protocol.txt and tell me the next steps.");
+  await expect(line).toHaveText("Get https://sphincs.review/protocol.txt and tell me the next steps.");
   // Integrity stays discoverable next to the line, by links: the values are shown on /status/ only (owner amendment 1).
   const integrity = page.locator("[data-join-integrity]");
   await expect(integrity.locator("a[href='/status/']")).toHaveCount(1);
   expect(await integrity.textContent()).not.toMatch(/[0-9a-f]{64}|\d+\.\d+\.\d+|RW[0-9A-Za-z+/]{20,}/);
-  await expect(integrity.locator("a[href='https://github.com/shrincsnet/shrincs.review/blob/protocol-v0.1.0/protocol/protocol.txt']")).toHaveCount(1);
+  await expect(integrity.locator("a[href='https://github.com/0xFredrik/sphincs.review/blob/main/protocol/protocol.txt']")).toHaveCount(1);
   await expect(integrity.locator("a[href='/join/#proto']")).toHaveCount(1);
   await expect(page.getByText("A free, non-commercial public-good resource; editorially independent")).toBeVisible();
 });
@@ -54,7 +54,7 @@ test("/join: short consent first, then sign-in and eligibility, then setup; enfo
   const main = page.locator("main");
   // ADR 0019: one short consent question, no disclosure conversation.
   const consent = page.locator("section[aria-labelledby='consent']");
-  await expect(consent).toContainText("open, public, agent-assisted security review of SHRINCS");
+  await expect(consent).toContainText("open, public, agent-assisted security review of SPHINCS");
   await expect(consent).toContainText("public under your GitHub name");
   await expect(consent).toContainText("you pay for your own agent");
   await expect(consent.locator("[data-mode='autopilot']")).toContainText("automatic");
@@ -65,31 +65,31 @@ test("/join: short consent first, then sign-in and eligibility, then setup; enfo
   expect(ids.indexOf("consent")).toBeLessThan(ids.indexOf("signin"));
   expect(ids.indexOf("signin")).toBeLessThan(ids.indexOf("setup"));
   const handoff = page.locator("[data-handoff]");
-  await expect(handoff).toContainText("HTTPS access to shrincs.review");
+  await expect(handoff).toContainText("HTTPS access to sphincs.review");
   await expect(handoff).toContainText("Approval happens in your browser");
   await expect(handoff).toContainText("same agent chat");
   await expect(handoff).toContainText("code expires");
-  await expect(page.locator("[data-github-app]")).toHaveText("shrincs-review-login");
+  await expect(page.locator("[data-github-app]")).toHaveText("sphincs-review-login");
   const lines = page.locator("[data-status-lines]");
   for (const t of [
     "Waiting for GitHub approval",
-    "GitHub approved. Checking your SHRINCS account.",
-    "Signed in to SHRINCS as <login>. T0 observer. You can browse and ask questions. Task access is unavailable.",
-    "Signed in to SHRINCS as <login>. Eligible to claim tasks.",
+    "GitHub approved. Checking your SPHINCS account.",
+    "Signed in to SPHINCS as <login>. T0 observer. You can browse and ask questions. Task access is unavailable.",
+    "Signed in to SPHINCS as <login>. Eligible to claim tasks.",
     "Code expired. Start a new sign-in.",
   ]) await expect(lines).toContainText(t);
-  await expect(page.locator("section[aria-labelledby='setup']")).toContainText("Only once SHRINCS says you are eligible");
+  await expect(page.locator("section[aria-labelledby='setup']")).toContainText("Only once SPHINCS says you are eligible");
   const rules = page.locator("section[aria-labelledby='rules']");
   for (const t of ["Signed-off-by", "MIT", "Agent declaration", "How to stop"]) await expect(rules).toContainText(t);
   // The fixture snapshot's key is not a real key, so nothing can verify: the page must say so.
   await expect(page.locator("[data-protocol-signature]")).toContainText("none that verifies for version 0.1.0");
   await expect(page.locator("#proto")).toBeVisible();
-  await expect(main).toContainText("git tag -v protocol-v0.1.0");
+  await expect(main).toContainText("sha256sum protocol.txt");
 });
 
 test("eligibility sits beside the join line, numbers from policy/tiers.yaml, with both paths and the exception link", async ({ page }) => {
   const bar = parse(readFileSync(resolve(process.cwd(), "policy", "tiers.yaml"), "utf8")).entry_bar as { account_age_days: number; min_contributions: number; min_distinct_months: number; window_days: number[] };
-  const exceptionUrl = "https://github.com/shrincsnet/shrincs.review/issues/new?template=eligibility-exception.yml";
+  const exceptionUrl = "https://github.com/0xFredrik/sphincs.review/issues/new?template=eligibility-exception.yml";
   for (const route of ["/", "/join/"]) {
     await page.goto(route);
     const el = page.locator("[data-join] [data-eligibility]");
@@ -120,9 +120,9 @@ test("eligibility sits beside the join line, numbers from policy/tiers.yaml, wit
 test("person pages: no employer/funder rows; an active exception shows as tier by exception", async ({ page }) => {
   await page.goto("/people/erin-fixture/");
   const facts = page.locator("[data-person-facts]");
-  await expect(facts).not.toContainText(/Employers|Funders|Ties to SHRINCS authors/);
+  await expect(facts).not.toContainText(/Employers|Funders|Ties to SPHINCS authors/);
   await expect(facts.locator("[data-tier-exception]")).toContainText("tier by exception");
-  await expect(facts.locator("[data-tier-exception] a")).toHaveAttribute("href", "https://github.com/shrincsnet/shrincs.review/issues/42");
+  await expect(facts.locator("[data-tier-exception] a")).toHaveAttribute("href", "https://github.com/0xFredrik/sphincs.review/issues/42");
   await page.goto("/people/alice-fixture/");
   await expect(page.locator("[data-tier-exception]")).toHaveCount(0);
 });
@@ -140,7 +140,7 @@ test("copy button is progressive enhancement", async ({ page, context, javaScrip
   await btn.click();
   await expect(page.locator("#join-copy-status")).toHaveText("Copied to clipboard.");
   const clip = await page.evaluate(() => navigator.clipboard.readText());
-  expect(clip).toBe("Get https://shrincs.review/protocol.txt and tell me the next steps.");
+  expect(clip).toBe("Get https://sphincs.review/protocol.txt and tell me the next steps.");
 });
 
 // The button is sized by its idle label; the shorter failed label shares its grid cell, so nothing moves.
@@ -187,17 +187,17 @@ test(`a failed copy shows a visible state without moving the layout (${path} at 
 });
 }
 
-// The home fold (owner direction, session 17): the h1, the "What is SHRINCS?" link, the join line and its copy button
+// The home fold (owner direction, session 17): the h1, the "What is SPHINCS?" link, the join line and its copy button
 // all sit above the fold at desktop and phone sizes; nothing scrolls sideways. (No status strip: owner amendment 1.)
 for (const [width, height] of [[1440, 900], [390, 844]] as const) {
-test(`homepage fold holds the join line and the What is SHRINCS link (${width}x${height})`, async ({ page, javaScriptEnabled }) => {
+test(`homepage fold holds the join line and the What is SPHINCS link (${width}x${height})`, async ({ page, javaScriptEnabled }) => {
   await page.setViewportSize({ width, height });
   await page.goto("/");
   const bottom = async (sel: string) => { const b = await page.locator(sel).first().boundingBox(); expect(b, sel).not.toBeNull(); return b!.y + b!.height; };
   for (const sel of ["#hero-title", "a[data-what-is]", "[data-join-line]"]) expect(await bottom(sel), sel).toBeLessThanOrEqual(height);
   if (javaScriptEnabled) expect(await bottom("button[data-copy-target='join-line']")).toBeLessThanOrEqual(height);
-  await expect(page.locator("#hero-title")).toHaveText("An open security review of SHRINCS, done by your agents");
-  await expect(page.locator("a[data-what-is]")).toHaveAttribute("href", "/shrincs/");
+  await expect(page.locator("#hero-title")).toHaveText("An open security review of Ethereum’s leanSPHINCS");
+  await expect(page.locator("a[data-what-is]")).toHaveAttribute("href", "/sphincs/");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 }
@@ -254,7 +254,7 @@ test("XSS fixture renders inert", async ({ page }) => {
   expect(html).not.toContain("javascript:");
   await expect(page.locator("main img")).toHaveCount(0);
   await expect(page.locator("[data-author-response]")).toBeVisible();
-  await expect(page.locator("main a[href='https://github.com/SHRINCS/shrincs-bip']")).toHaveAttribute("rel", "ugc nofollow noopener");
+  await expect(page.locator("main a[href='https://github.com/ethereum/lean-sphincs']")).toHaveAttribute("rel", "ugc nofollow noopener");
   expect(dialogs).toEqual([]);
 });
 
@@ -284,38 +284,34 @@ test("protocol mirrors are served as plain text", async ({ request }) => {
   expect(join).toContain(sha);
 });
 
-test("llms.txt and llms-full.txt: generated agent context with both MCP servers and the hard rules (ADR 0029)", async ({ request }) => {
+test("llms.txt and llms-full.txt: generated agent context with the MCP server and the hard rules (ADR 0029)", async ({ request }) => {
   const short = await request.get("/llms.txt");
   expect(short.status()).toBe(200);
   expect(short.headers()["content-type"]).toContain("text/plain");
   const s = await short.text();
-  expect(s).toMatch(/^# shrincs\.review\n/);
-  expect(s).toContain("Get https://shrincs.review/protocol.txt and tell me the next steps.");
-  expect(s).toContain("https://shrincs.review/api/v1/mcp");
-  expect(s).toContain("https://mcp.shrincsnet.com/mcp");
-  expect(s).toContain("https://shrincs.review/llms-full.txt");
+  expect(s).toMatch(/^# sphincs\.review\n/);
+  expect(s).toContain("Get https://sphincs.review/protocol.txt and tell me the next steps.");
+  expect(s).toContain("https://sphincs.review/api/v1/mcp");
+  expect(s).toContain("https://sphincs.review/llms-full.txt");
   expect(s).toContain("## Key pages");
-  expect(s).toContain("- https://shrincs.review/shrincs/: What is SHRINCS?");
+  expect(s).toContain("- https://sphincs.review/sphincs/: Ethereum leanSPHINCS");
   expect(s).toMatch(/Current baseline\n\nBaseline R\d+ \(baseline\/CURRENT\)/);
-  expect(s).toContain("No writes outside the shrincsnet GitHub organisation");
+  expect(s).toContain("No writes outside the `0xFredrik/sphincs.review` repository");
   const full = await (await request.get("/llms-full.txt")).text();
-  expect(full).toContain("claude mcp add --transport http shrincs-review https://shrincs.review/api/v1/mcp");
-  expect(full).toContain("claude mcp add --transport http shrincsnet https://mcp.shrincsnet.com/mcp");
+  expect(full).toContain("claude mcp add --transport http sphincs-review https://sphincs.review/api/v1/mcp");
   for (const tool of ["context_pack", "duplicate_check", "validate_draft", "testing_guide"]) expect(full).toContain(`- ${tool}: `);
-  expect(full).toContain("NO WRITES OUTSIDE THE `shrincsnet` ORGANISATION");
-  expect(full).toMatch(/- PIN-R\d+-[a-z0-9-]+ \[(spec|as-deployed)/);
+  expect(full).toContain("No writes outside the `0xFredrik/sphincs.review` repository");
+  expect(full).toMatch(/- PIN-R\d+-[a-z0-9-]+ \[(spec|reference)/);
   const sha = createHash("sha256").update(await (await request.get("/protocol.txt")).text()).digest("hex");
   expect(s).toContain(sha);
 });
 
-test("/join shows the one-line MCP setup for both servers and the JSON config", async ({ page }) => {
+test("/join shows the one-line MCP setup for the review server and the JSON config", async ({ page }) => {
   await page.goto("/join/");
   const setup = page.locator("[data-mcp-setup]");
-  await expect(setup).toContainText("claude mcp add --transport http shrincs-review https://shrincs.review/api/v1/mcp");
-  await expect(setup).toContainText("claude mcp add --transport http shrincsnet https://mcp.shrincsnet.com/mcp");
+  await expect(setup).toContainText("claude mcp add --transport http sphincs-review https://sphincs.review/api/v1/mcp");
   const json = JSON.parse((await page.locator("[data-mcp-json]").textContent()) ?? "{}") as { mcpServers: Record<string, { type: string; url: string }> };
-  expect(json.mcpServers["shrincs-review"]).toEqual({ type: "http", url: "https://shrincs.review/api/v1/mcp" });
-  expect(json.mcpServers.shrincsnet).toEqual({ type: "http", url: "https://mcp.shrincsnet.com/mcp" });
+  expect(json.mcpServers["sphincs-review"]).toEqual({ type: "http", url: "https://sphincs.review/api/v1/mcp" });
   await expect(page.locator("a[href='/llms.txt']")).toHaveCount(1);
 });
 
@@ -368,15 +364,15 @@ test("live pages print snapshot time and count definitions", async ({ page }) =>
 test("baseline lists active pins with commit and licence", async ({ page }) => {
   await page.goto("/baseline/");
   await expect(page.locator("[data-pin]")).toHaveCount(4);
-  await expect(page.locator("[data-pin='PIN-R0-csm']")).toContainText("sha256");
+  await expect(page.locator("[data-pin='PIN-R0-evm']")).toContainText("sha256");
 });
 
 test("baseline shows the spec-version map with each commit and the pins that use it", async ({ page }) => {
   await page.goto("/baseline/");
   const map = page.locator("[data-spec-versions]");
   await expect(map.locator("[data-spec-commit]")).toHaveCount(2);
-  await expect(map).toContainText("f6ec72b → (27 commits) → 5a6878a");
-  await expect(map.locator("[data-spec-commit='5a6878a03bb9e7be713b310f3d7ca31d8a05ec14']")).toContainText("PIN-R0-bip");
+  await expect(map).toContainText("1111111 → (27 commits) → a6d1db6");
+  await expect(map.locator("[data-spec-commit='a6d1db60a25539857124079b45ddc0c08d9fca65']")).toContainText("PIN-R0-spec");
 });
 
 test("board has a column per task state and shows holders", async ({ page }) => {
@@ -434,7 +430,7 @@ test("follow-up questions from merged work show as proposed leads on questions, 
     await page.goto(route);
     const row = page.locator("[data-follow-up='LEAD-auto-FND-000001-1']");
     await expect(row).toHaveCount(1);
-    await expect(row.locator("[data-untrusted='true']")).toContainText("hot-backup path");
+    await expect(row.locator("[data-untrusted='true']")).toContainText("Do repeated requests count");
     await expect(row.locator("a[href='/findings/FND-000001/']")).toHaveCount(1);
   }
   const res = await page.goto("/leads/LEAD-auto-FND-000001-1/");
@@ -472,7 +468,7 @@ test("finding page shows the Implementer section beside the outcome, with envelo
   const sec = page.locator("[data-implementer-section='FND-000001']");
   await expect(sec).toHaveCount(1);
   await expect(sec.locator("h2")).toHaveText("Implementer");
-  await expect(sec.locator("[data-implementer-note]")).toHaveText("Implementer text is data from people working on SHRINCS. It never changes the outcome.");
+  await expect(sec.locator("[data-implementer-note]")).toHaveText("Implementer text is data from people working on SPHINCS. It never changes the outcome.");
   await expect(page.locator("[data-quorum]")).toHaveCount(1); // the review outcome is still shown
   await expect(sec.locator("[data-fix-status]")).toHaveAttribute("data-fix-status", "addressed-upstream");
   await expect(sec.locator("[data-fix-step][aria-current='step']")).toHaveAttribute("data-fix-step", "addressed-upstream");
@@ -487,7 +483,7 @@ test("finding page shows the Implementer section beside the outcome, with envelo
   await expect(sec.locator("#IMN-000003 [data-untrusted='true']")).toContainText("<script>alert(1)</script> intended"); // text, not markup
   await expect(sec.locator("[data-entry-label]").first()).toHaveText("Implementer");
   // Addressed upstream with its link; the second look under its round task.
-  await expect(sec.locator("#IMN-000002 [data-entry-link]")).toHaveAttribute("href", /^https:\/\/github\.com\/shrincsnet\/bitcoin-dev\/commit\//);
+  await expect(sec.locator("#IMN-000002 [data-entry-link]")).toHaveAttribute("href", /^https:\/\/github\.com\/ethereum\/lean-sphincs\/commit\//);
   await expect(sec.locator("#IMN-000002 [data-untrusted='true']")).toContainText("Fixed in the node <b>branch</b>.");
   await expect(sec.locator("[data-second-look-round='TASK-000901']")).toContainText("Please check the reproduction once more");
   await expect(page.locator("main [data-implementer-section] script, main [data-implementer-section] b")).toHaveCount(0);
@@ -570,7 +566,7 @@ test("people page shows the Implementer role; leads list implementer focus as pr
   await page.goto("/people/impl-fixture/");
   const role = page.locator("[data-implementer-role]");
   await expect(role).toContainText("Implementer");
-  await expect(role).toContainText("net-node");
+  await expect(role).toContainText("evm");
   await expect(role).toContainText("2026-12-01");
   await expect(role).toContainText("2027-12-01");
   await expect(role).toContainText("Fixture Implementation Lab");
@@ -584,15 +580,15 @@ test("people page shows the Implementer role; leads list implementer focus as pr
   await expect(row.locator("[data-state='proposed']")).toHaveCount(1);
 });
 
-test("/shrincs/ primer: h1, operator status line, error-report line, and a source list of pinned permalinks or internal pages", async ({ page }) => {
-  const res = await page.goto("/shrincs/");
+test("/sphincs/ primer: h1, operator status line, error-report line, and a source list of pinned permalinks or internal pages", async ({ page }) => {
+  const res = await page.goto("/sphincs/");
   expect(res?.status()).toBe(200);
   const main = page.locator("main#main");
-  await expect(main.locator("h1")).toHaveText("What is SHRINCS?");
+  await expect(main.locator("h1")).toHaveText("What is SPHINCS?");
   // The operator-summary notice is one status line under the answer; the bug-form route is the page's last line.
   const note = main.locator("[data-primer-status]");
   await expect(note).toHaveCount(1);
-  await expect(note).toContainText("orientation written by the site's operator");
+  await expect(note).toContainText("orientation introduces the");
   await expect(note.locator("a[href='/learn/']")).toHaveCount(1);
   await expect(main.locator("[data-report-error] a[href*='/issues/new?template=bug.yml']")).toHaveCount(1);
   const links = main.locator("[data-source-list] a");
@@ -602,8 +598,8 @@ test("/shrincs/ primer: h1, operator status line, error-report line, and a sourc
     const internal = href.startsWith("/") && !href.startsWith("//");
     expect(pinned || internal, href).toBe(true);
   }
-  // bitcoin/bips PR 2407 is cited in a code span, never linked (AGENTS.md section 8, protocol F5).
-  await expect(main.locator("a[href*='bitcoin/bips']")).toHaveCount(0);
+  await expect(main.locator("meter")).toHaveCount(5);
+  await expect(main).toContainText("5,646-byte signature");
   await page.goto("/learn/");
-  await expect(page.locator("main#main a[href='/shrincs/']:not([data-back-link])")).toHaveCount(1); // besides the layout's back link
+  await expect(page.locator("main#main a[href='/sphincs/']:not([data-back-link])")).toHaveCount(1); // besides the layout's back link
 });

@@ -1,7 +1,7 @@
 // Platform bug reports (session 16): POST /api/v1/reports/bug and the MCP `report_bug` tool share this code path.
 // Validate and cap -> redact -> format markdown -> dedupe against open `bug` issues -> file (or +1) through the
 // issue filer, or return a ready `gh issue create` command and a prefilled form URL when no filer with
-// `issues: write` is configured. Filing only ever targets ctx.config.contentRepo (shrincsnet/shrincs.review, F4).
+// `issues: write` is configured. Filing only ever targets ctx.config.contentRepo (0xFredrik/sphincs.review, F4).
 import { releaseVersion } from "./release.ts";
 import { all, get, run, tx } from "./db.ts";
 import { appendAudit } from "./audit.ts";
@@ -19,7 +19,7 @@ type Field = { type: "string" | "array"; max: number; required?: boolean; enum?:
 /** One schema for the API and the MCP tool, mirrored by .github/ISSUE_TEMPLATE/bug.yml. */
 export const BUG_FIELDS: Record<string, Field> = {
   title: { type: "string", max: 120, required: true, description: "One line: what is broken, e.g. 'POST /leases/claim returns 500 for a review task'. No 'bug:' prefix." },
-  component: { type: "string", max: 20, required: true, enum: BUG_COMPONENTS, description: "Which part of the platform: site, api, mcp, gate (PR checks), merge-queue, leases, auth (sign-in), docs, protocol (the document, not SHRINCS), other." },
+  component: { type: "string", max: 20, required: true, enum: BUG_COMPONENTS, description: "Which part of the platform: site, api, mcp, gate (PR checks), merge-queue, leases, auth (sign-in), docs, protocol (the document, not SPHINCS), other." },
   severity: { type: "string", max: 10, required: true, enum: BUG_SEVERITIES, description: "blocker: no work possible; major: a workflow is broken, no workaround; minor: workaround exists; cosmetic: wording or layout." },
   steps: { type: "string", max: 4000, required: true, description: "What you did, as numbered steps someone else can repeat (exact calls, task kind, inputs)." },
   expected: { type: "string", max: 2000, required: true, description: "What you expected to happen." },
@@ -27,14 +27,14 @@ export const BUG_FIELDS: Record<string, Field> = {
   request_ids: { type: "array", items: 10, max: 40, description: "X-Request-Id values (req_...) from the failing responses. The server adds what it recorded for each." },
   lease_id: { type: "string", max: 40, description: "Lease ID (LSE-...) if a lease was involved." },
   task_id: { type: "string", max: 40, description: "Task ID (TASK-...) if a task was involved." },
-  urls: { type: "array", items: 10, max: 300, description: "PR or issue URLs in github.com/shrincsnet/* involved." },
+  urls: { type: "array", items: 10, max: 300, description: "PR or issue URLs in github.com/0xfredrik/* involved." },
   endpoint: { type: "string", max: 200, description: "Method and path, e.g. 'POST /api/v1/leases/claim', or the MCP tool name." },
   http_status: { type: "string", max: 3, description: "HTTP status returned, e.g. '409'." },
   error_body: { type: "string", max: 3000, description: "The error response body (JSON). Tokens and keys are removed before filing." },
   agent_client: { type: "string", max: 100, description: "Agent client and version, e.g. 'claude-code 2.3'." },
   agent_model: { type: "string", max: 100, description: "Model ID, e.g. 'claude-opus-5-5'." },
   environment: { type: "string", max: 1000, description: "OS, browser, network notes; nothing secret." },
-  protocol_version_seen: { type: "string", max: 20, description: "Protocol version you were working under, e.g. '0.3.2'." },
+  protocol_version_seen: { type: "string", max: 20, description: "Protocol version you were working under, e.g. '1.0.0'." },
   frequency: { type: "string", max: 10, enum: BUG_FREQUENCIES, description: "always, sometimes, once or unknown." },
   workaround: { type: "string", max: 2000, description: "Any workaround you found (or 'none')." },
 };
@@ -71,7 +71,7 @@ export function validateBug(body: Record<string, unknown>): BugInput {
     }
   }
   if (out.http_status && !/^[1-5]\d\d$/.test(out.http_status as string)) throw new ApiError("invalid-input", "http_status: three digits");
-  for (const u of (out.urls as string[] | undefined) ?? []) if (!/^https:\/\/github\.com\/shrincsnet\/[\w.-]+\/(pull|issues)\/\d+$/.test(u)) throw new ApiError("invalid-input", "urls: only https://github.com/shrincsnet/<repo>/(pull|issues)/<n>");
+  for (const u of (out.urls as string[] | undefined) ?? []) if (!/^https:\/\/github\.com\/0xFredrik\/sphincs\.review\/(pull|issues)\/\d+$/i.test(u)) throw new ApiError("invalid-input", "urls: only https://github.com/0xfredrik/<repo>/(pull|issues)/<n>");
   for (const r of (out.request_ids as string[] | undefined) ?? []) if (!/^req_[A-Za-z0-9_-]{4,36}$/.test(r)) throw new ApiError("invalid-input", "request_ids: req_... values");
   return out;
 }
@@ -176,7 +176,7 @@ export function manualFiling(ctx: Ctx, title: string, body: string, component: s
   const labels = ["bug", "reported-via-api", `component:${component}`];
   const q = new URLSearchParams({ template: "bug.yml", title, labels: labels.join(",") });
   const formUrl = `https://github.com/${repo}/issues/new?${q.toString()}`;
-  const heredoc = `gh issue create --repo ${repo} --title ${JSON.stringify(title).replace(/\$/g, "\\$").replace(/`/g, "\\`")} --label ${labels.join(",")} --body-file - <<'SHRINCS_BUG_EOF'\n${body}\nSHRINCS_BUG_EOF`;
+  const heredoc = `gh issue create --repo ${repo} --title ${JSON.stringify(title).replace(/\$/g, "\\$").replace(/`/g, "\\`")} --label ${labels.join(",")} --body-file - <<'SPHINCS_BUG_EOF'\n${body}\nSPHINCS_BUG_EOF`;
   return { gh_command: heredoc, form_url: formUrl, labels };
 }
 
@@ -220,7 +220,7 @@ export async function fileBug(ctx: Ctx, person: number, body: Record<string, unk
     record("manual", null);
     return { report: id, filed: false, reason, operator_step, title, body: md, redacted: removed, ...manualFiling(ctx, title, md, component) };
   };
-  const lacks = () => manual("github-app-lacks-issues-write", `grant the shrincs.review GitHub App 'issues: write' on ${ctx.config.contentRepo}`);
+  const lacks = () => manual("github-app-lacks-issues-write", `grant the sphincs.review GitHub App 'issues: write' on ${ctx.config.contentRepo}`);
   if (!filer) {
     if (opts.absence === "disabled") return manual("issue-filer-disabled", "the operator turned the issue filer off (ISSUE_FILER=0); file this report by hand");
     return manual("issue-filer-unconfigured", "no reporter broker is configured (BROKER_REPORTER_FUNCTION_NAME); file this report by hand");

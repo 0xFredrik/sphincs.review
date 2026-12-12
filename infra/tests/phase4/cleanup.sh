@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Terminate every instance tagged shrincs:test=true that is still alive (pending/running/stopping/stopped).
+# Terminate every instance tagged sphincs:test=true that is still alive (pending/running/stopping/stopped).
 #   cleanup.sh [--dry-run]
 source "$(dirname "$0")/lib.sh"
 need aws jq
-ids=$(awsj ec2 describe-instances --filters Name=tag:shrincs:test,Values=true Name=instance-state-name,Values=pending,running,stopping,stopped \
+ids=$(awsj ec2 describe-instances --filters Name=tag:sphincs:test,Values=true Name=instance-state-name,Values=pending,running,stopping,stopped \
   | jq -r '[.Reservations[].Instances[].InstanceId] | join(" ")')
 if [ -z "$ids" ]; then echo "cleanup: no live test instances"; exit 0; fi
 echo "cleanup: live test instances: $ids"

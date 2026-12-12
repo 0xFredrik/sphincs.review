@@ -1,6 +1,6 @@
 // Task API (01 §6) as a Hono app. createApp(deps) wires routes to the service modules.
 import { allDesignations, designationRow, publicDesignation } from "./autoreview.ts";
-import type { OrchestratorCredentialResponse } from "@shrincs/checker/internal-dto";
+import type { OrchestratorCredentialResponse } from "@sphincs/checker/internal-dto";
 import { Hono, type Context } from "hono";
 import { listAudit, verifyDbChain } from "./audit.ts";
 import {
@@ -244,7 +244,7 @@ export function createApp(deps: Deps): App {
     if (c.req.query("include_grace") === "1") {
       unauthCall(c, "internal");
       // Grace-period leases are for internal hygiene checks: HMAC-authenticated, never cached.
-      verifyHmac(ctx, { timestamp: c.req.header("x-shrincs-timestamp"), delivery: c.req.header("x-shrincs-delivery"), signature: c.req.header("x-shrincs-signature-256") }, "", { dedupe: false });
+      verifyHmac(ctx, { timestamp: c.req.header("x-sphincs-timestamp"), delivery: c.req.header("x-sphincs-delivery"), signature: c.req.header("x-sphincs-signature-256") }, "", { dedupe: false });
       const since = iso(new Date(nowMs() - ctx.policy.leases.grace_minutes * MIN));
       return c.json({ leases: snapshotLeases(ctx, `state = 'active' OR (state IN ('expired','released') AND ended_at >= '${since}')`) });
     }
@@ -367,20 +367,20 @@ export function createApp(deps: Deps): App {
     // table can't grow without bound.
     run(ctx.db, "DELETE FROM meta WHERE key LIKE 'oauth-state:%' AND value < ?", iso(new Date(nowMs() - 10 * MIN)));
     run(ctx.db, "INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)", `oauth-state:${sha256(state)}`, iso(ctx.now()));
-    c.header("Set-Cookie", `__Host-shrincs_oauth=${state}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600`);
+    c.header("Set-Cookie", `__Host-sphincs_oauth=${state}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=600`);
     return c.redirect(ctx.github.webAuthorizeUrl(state), 302);
   });
   app.get("/auth/github/callback", async (c) => {
     const state = c.req.query("state") ?? "";
     const code = c.req.query("code") ?? "";
-    const cookieState = /(?:^|;\s*)__Host-shrincs_oauth=([^;]+)/.exec(c.req.header("cookie") ?? "")?.[1];
+    const cookieState = /(?:^|;\s*)__Host-sphincs_oauth=([^;]+)/.exec(c.req.header("cookie") ?? "")?.[1];
     const stored = get<{ value: string }>(ctx.db, "SELECT value FROM meta WHERE key = ?", `oauth-state:${sha256(state)}`);
     if (!state || cookieState !== state || !stored || nowMs() - new Date(stored.value).getTime() > 10 * MIN) throw new ApiError("unauthenticated", "oauth-state-invalid");
     run(ctx.db, "DELETE FROM meta WHERE key = ?", `oauth-state:${sha256(state)}`);
     const tok = await ctx.github.exchangeWebCode(code);
     if (!tok) throw new ApiError("unauthenticated", "oauth-code-invalid");
     const r = await signIn(ctx, tok.token, "browser", c.get("requestId"));
-    c.header("Set-Cookie", `__Host-shrincs_session=${String(r.access_token)}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400`);
+    c.header("Set-Cookie", `__Host-sphincs_session=${String(r.access_token)}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=86400`);
     return c.json({ session_id: r.session_id, role: r.role, csrf_token: r.csrf_token, person: r.person });
   });
 
@@ -464,7 +464,7 @@ export function createApp(deps: Deps): App {
     unauthCall(c, "internal");
     await next();
   });
-  const hmacHeaders = (c: Context<Env>) => ({ timestamp: c.req.header("x-shrincs-timestamp"), delivery: c.req.header("x-shrincs-delivery"), signature: c.req.header("x-shrincs-signature-256") });
+  const hmacHeaders = (c: Context<Env>) => ({ timestamp: c.req.header("x-sphincs-timestamp"), delivery: c.req.header("x-sphincs-delivery"), signature: c.req.header("x-sphincs-signature-256") });
   app.post("/internal/events", async (c) => {
     const raw = await readBody(c, INTERNAL_BODY_LIMIT);
     const delivery = verifyHmac(ctx, hmacHeaders(c), raw, { dedupe: false });

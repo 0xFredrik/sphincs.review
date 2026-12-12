@@ -80,7 +80,7 @@ export class TaskApiAdapter implements TaskApiPort {
     if (this.credential?.runId !== runId) this.credential = { runId, token: (await this.o.api.orchestratorCredential(runId)).access_token };
     const res = await this.o.fetch(`${this.o.base.replace(/\/+$/, "")}/api/v1/admin/leases/${lease}/reassign`, {
       method: "POST",
-      headers: { authorization: `Bearer ${this.credential.token}`, "content-type": "application/json", "idempotency-key": idempotencyKey, accept: "application/json", "user-agent": "shrincs-review-orchestrator" },
+      headers: { authorization: `Bearer ${this.credential.token}`, "content-type": "application/json", "idempotency-key": idempotencyKey, accept: "application/json", "user-agent": "sphincs-review-orchestrator" },
       body: JSON.stringify({ reason }),
       signal: AbortSignal.timeout(this.o.timeoutMs ?? 8000),
     });
@@ -169,8 +169,8 @@ export class GithubAdapter implements GithubPort {
     const tree = await this.gh.request<{ sha: string }>("POST", this.repoPath("/git/trees"), {
       body: { base_tree: base, tree: pr.files.map((f) => ({ path: f.path, mode: "100644", type: "blob", content: f.content })) },
     });
-    const who = this.o.committer ?? { name: "shrincs-review-orchestrator[bot]", email: "shrincs-review-orchestrator[bot]@users.noreply.github.com" };
-    const message = `${pr.title}\n\nAgent: shrincs-review-orchestrator/${this.o.model}\nTask: none\nSigned-off-by: ${who.name} <${who.email}>\n`;
+    const who = this.o.committer ?? { name: "sphincs-review-orchestrator[bot]", email: "sphincs-review-orchestrator[bot]@users.noreply.github.com" };
+    const message = `${pr.title}\n\nAgent: sphincs-review-orchestrator/${this.o.model}\nTask: none\nSigned-off-by: ${who.name} <${who.email}>\n`;
     const commit = await this.gh.request<{ sha: string }>("POST", this.repoPath("/git/commits"), { body: { message, tree: tree.data.sha, parents: [base], author: who, committer: who } });
     await this.gh.request("POST", this.repoPath("/git/refs"), { body: { ref: `refs/heads/${pr.branch}`, sha: commit.data.sha } });
     const created = await this.gh.request<{ number: number }>("POST", this.repoPath("/pulls"), { body: { title: pr.title, head: pr.branch, base: this.branch, body: pr.body, maintainer_can_modify: false } });

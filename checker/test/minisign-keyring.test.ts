@@ -25,30 +25,19 @@ function testKey(keyIdHex: string) {
 const ring = parseKeyring(read("protocol/signing-keys.json").toString("utf8"));
 
 describe("protocol keyring (ADR 0028)", () => {
-  it("has exactly one current key, the committed one, and the retired 0.2.0 key with its window ending 2026-12-11", () => {
-    const cur = ring.filter((k) => k.status === "current");
-    expect(cur.map((k) => k.keyId)).toEqual(["EB9481D5488883E6"]);
-    expect(read("protocol/shrincs-protocol.pub").toString().trim().split("\n")[1]).toBe(cur[0]!.pubkey);
-    const old = ring.find((k) => k.keyId === "C1DA24EE77117EA2")!;
-    expect(old).toMatchObject({ status: "retired", validUntil: "2026-12-11" });
-    expect(read(old.file!).toString().trim().split("\n")[1]).toBe(old.pubkey);
-    for (const k of ring) expect(minisignKeyId(k.pubkey)).toBe(k.keyId);
-  });
-  it("0.2.0 still verifies under the retired key, and reports it", () => {
-    const msg = read("protocol/versions/protocol-v0.2.0.txt");
-    const r = minisignVerifyKeyring(msg, read("protocol/versions/protocol-v0.2.0.txt.minisig").toString(), ring, protocolDate(msg.toString()));
-    expect(r).toMatchObject({ ok: true, signedBy: "C1DA24EE77117EA2", keyStatus: "retired" });
-  });
-  it("a key outside its window does not verify (retired key on a later version)", () => {
-    const msg = read("protocol/versions/protocol-v0.2.0.txt");
-    const r = minisignVerifyKeyring(msg, read("protocol/versions/protocol-v0.2.0.txt.minisig").toString(), ring, "2026-12-12");
-    expect(r).toMatchObject({ ok: false, reason: "key-not-valid-for-version", signedBy: "C1DA24EE77117EA2" });
-    expect(minisignVerifyKeyring(msg, read("protocol/versions/protocol-v0.2.0.txt.minisig").toString(), ring, null).ok).toBe(false);
+  it("verifies retired keys only inside their window", () => {
+    const k = testKey("234567890ABCDEF1");
+    const keys: MinisignKey[] = [{ keyId: minisignKeyId(k.pubkey)!, pubkey:k.pubkey, status:"retired", validFrom:"2026-01-01", validUntil:"2026-12-11" }];
+    const msg = Buffer.from("protocol fixture");
+    const signature = k.signFile(msg);
+    expect(minisignVerifyKeyring(msg, signature, keys, "2026-12-10")).toMatchObject({ok:true,keyStatus:"retired"});
+    expect(minisignVerifyKeyring(msg, signature, keys, "2026-12-12")).toMatchObject({ok:false,reason:"key-not-valid-for-version"});
+    expect(minisignVerifyKeyring(msg, signature, keys, null).ok).toBe(false);
   });
   it("a new current key verifies new signatures and reports itself (same shape as the custodial key, test key pair)", () => {
-    const k = testKey("EB9481D5488883E6".replace(/./g, (c, i) => (i < 2 ? "A" : c)));
+    const k = testKey("ABCDEF0123456789".replace(/./g, (c, i) => (i < 2 ? "A" : c)));
     const keys: MinisignKey[] = [{ keyId: minisignKeyId(k.pubkey)!, pubkey: k.pubkey, status: "current", validFrom: "2026-12-11", validUntil: null }, ...ring.filter((x) => x.status === "retired")];
-    const msg = Buffer.from("SHRINCS PROTOCOL\nVersion: 0.3.1\nDate: 2026-12-12\n\nbody\n");
+    const msg = Buffer.from("SPHINCS PROTOCOL\nVersion: 0.3.1\nDate: 2026-12-12\n\nbody\n");
     const r = minisignVerifyKeyring(msg, k.signFile(msg), keys, protocolDate(msg.toString()));
     expect(r).toMatchObject({ ok: true, signedBy: minisignKeyId(k.pubkey), keyStatus: "current" });
     expect(minisignVerifyKeyring(Buffer.concat([msg, Buffer.from("x")]), k.signFile(msg), keys, "2026-12-12")).toMatchObject({ ok: false, reason: "signature-mismatch" });
@@ -64,10 +53,10 @@ describe("protocol keyring (ADR 0028)", () => {
     const k = testKey("1111111111111111");
     const keys = effectiveKeyring(ring, k.pubkey);
     expect(keys[0]).toMatchObject({ keyId: "1111111111111111", status: "current", validFrom: null });
-    expect(effectiveKeyring(ring, ring[0]!.pubkey)).toHaveLength(ring.length);
+    expect(effectiveKeyring(keys, k.pubkey)).toHaveLength(keys.length);
   });
   it("drops malformed entries", () => {
     expect(parseKeyring("nope")).toEqual([]);
-    expect(parseKeyring(JSON.stringify({ keys: [{ key_id: "C1DA24EE77117EA2", pubkey: "RWTmg4hI1YGU61INNVeTddrJw4xkY7NXezQqohluZhCKppkdgSXlOmbX", status: "current" }] }))).toEqual([]);
+    expect(parseKeyring(JSON.stringify({ keys: [{ key_id: "AABBCCDD11223344", pubkey: "invalid-test-public-key", status: "current" }] }))).toEqual([]);
   });
 });

@@ -1,6 +1,6 @@
 // Post-merge trailer audit of `main` (REQ-541, ADR 5093): every non-merge commit in a range carries `Agent:`, `Task:`
 // and `Signed-off-by:`, accepting the split squash shape GitHub writes on `main`. PR commits are gated separately and
-// strictly by shrincs-gate (`checkCommits`); this is only for commits already on `main`.
+// strictly by sphincs-gate (`checkCommits`); this is only for commits already on `main`.
 //
 //   bun scripts/audit-main-trailers.ts [<rev-range>] [--json]
 //   bun scripts/audit-main-trailers.ts 367cb3c..origin/main      # default range: origin/main -20 commits

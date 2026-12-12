@@ -5,7 +5,7 @@ import { CHECK_NAME, handleHygiene, parsePrForm, type GithubPort, type HygieneDe
 import { normalize, routesFor, sideRoutesFor } from "../webhook-ingest/core.ts";
 
 const policy = loadPolicy(new URL("../../..", import.meta.url).pathname);
-const FORM = "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000010\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `shrincsnet` organisation: neither I nor my agent created anything outside it.\n";
+const FORM = "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000010\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `0xFredrik/sphincs.review` repository: neither I nor my agent created anything outside it.\n";
 const MSG = "FND-000010 sec: claim\n\nbody\n\nAgent: claude-code/claude-opus-5-5\nTask: TASK-000001\nSigned-off-by: A <a@users.noreply.github.com>\n";
 const FINDING = "---\nid: FND-000010\ntitle: A short claim\nclaim: The bound is loose.\nfinding_type: sec\nclaimed_severity: low\n---\nDetails.\n";
 
@@ -69,7 +69,7 @@ describe("hygiene handler", () => {
     expect(invalid.calls.closed).toEqual([[5, "no-form"]]);
     expect(invalid.calls.events).toEqual([]);
   });
-  it("posts a passing shrincs-gate check and an intake event for a valid leased finding PR", async () => {
+  it("posts a passing sphincs-gate check and an intake event for a valid leased finding PR", async () => {
     const { deps, calls } = fake();
     const r = await handleHygiene(ev(), deps);
     expect(r.intake).toEqual(["FND-000010"]);

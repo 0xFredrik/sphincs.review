@@ -37,24 +37,24 @@ directory without `src/`), `release.json`, `SHA256SUMS`.
     tar -xzf api-host-<version>.tar.gz -C /tmp
     /tmp/api-host-<version>/host/install.sh            # add --no-start to stage without (re)starting
 
-`install.sh` is idempotent. It verifies `SHA256SUMS`, validates `/etc/shrincs/api.env`, creates the system user
-`shrincs` and `/var/lib/shrincs` (0750; SQLite in WAL mode, `export/`, `tmp/`), copies the release to
-`/opt/shrincs/releases/<version>`, renders `/etc/shrincs/litestream.yml`, installs and enables the units, switches
-`/opt/shrincs/current` atomically, restarts, waits up to `SHRINCS_HEALTHZ_TIMEOUT` (default 300) seconds for `http://127.0.0.1:$API_PORT/healthz`, and keeps the three
+`install.sh` is idempotent. It verifies `SHA256SUMS`, validates `/etc/sphincs/api.env`, creates the system user
+`sphincs` and `/var/lib/sphincs` (0750; SQLite in WAL mode, `export/`, `tmp/`), copies the release to
+`/opt/sphincs/releases/<version>`, renders `/etc/sphincs/litestream.yml`, installs and enables the units, switches
+`/opt/sphincs/current` atomically, restarts, waits up to `SPHINCS_HEALTHZ_TIMEOUT` (default 300) seconds for `http://127.0.0.1:$API_PORT/healthz`, and keeps the three
 newest previous releases. Roll back by re-running an older release's `install.sh`.
 
 | Unit | What |
 |---|---|
-| `shrincs-api.service` | `bun app/server.js` on `0.0.0.0:$API_PORT`. `ExecStartPre` = `hostctl fetch-secrets` writes `/run/shrincs/api-secrets.env` (tmpfs, 0600, removed on stop). Hardened: `NoNewPrivileges`, `ProtectSystem=strict`, `PrivateTmp`, `ReadWritePaths=/var/lib/shrincs` only, empty capability set, `MemoryMax=2G`, `Restart=always` |
+| `sphincs-api.service` | `bun app/server.js` on `0.0.0.0:$API_PORT`. `ExecStartPre` = `hostctl fetch-secrets` writes `/run/sphincs/api-secrets.env` (tmpfs, 0600, removed on stop). Hardened: `NoNewPrivileges`, `ProtectSystem=strict`, `PrivateTmp`, `ReadWritePaths=/var/lib/sphincs` only, empty capability set, `MemoryMax=2G`, `Restart=always` |
 | `litestream.service` | `litestream replicate`, 60 s sync to `s3://$BACKUP_BUCKET/backups/web-wal/` |
-| `shrincs-snapshot.timer/.service` | every 15 min: `VACUUM INTO` + `integrity_check` + zstd → `s3://$BACKUP_BUCKET/backups/web-snapshots/YYYY/MM/DD/api-<ts>.sqlite.zst` with a 30-day Governance Object Lock, `If-None-Match: *` |
-| `shrincs-export.timer/.service` | every 15 min (offset 7 min): the API's `exportData()` → `s3://$SITE_BUCKET/data/api/<kind>-<sha256>.json` (immutable), then `data/api-manifest.json` last |
+| `sphincs-snapshot.timer/.service` | every 15 min: `VACUUM INTO` + `integrity_check` + zstd → `s3://$BACKUP_BUCKET/backups/web-snapshots/YYYY/MM/DD/api-<ts>.sqlite.zst` with a 30-day Governance Object Lock, `If-None-Match: *` |
+| `sphincs-export.timer/.service` | every 15 min (offset 7 min): the API's `exportData()` → `s3://$SITE_BUCKET/data/api/<kind>-<sha256>.json` (immutable), then `data/api-manifest.json` last |
 
 Uploads from the host: `app/hostctl.js` is a small Bun program with a hand-written SigV4 signer (tested against the
 AWS published vectors) and `fetch`; credentials come from the instance role over IMDSv2. No AWS CLI or SDK is
 needed on the host. S3 goes direct through the gateway endpoint; Secrets Manager goes through `HTTPS_PROXY`.
 
-## `/etc/shrincs/api.env` contract (cloud-init must write exactly this)
+## `/etc/sphincs/api.env` contract (cloud-init must write exactly this)
 
 Plain `KEY=VALUE` lines, no quotes, no secret values (install.sh refuses the four secret names). Example:
 [`api.env.sample`](api.env.sample).
@@ -62,10 +62,10 @@ Plain `KEY=VALUE` lines, no quotes, no secret values (install.sh refuses the fou
 | Key | Required | Meaning |
 |---|---|---|
 | `API_PORT` | yes | TCP port the API listens on, on `0.0.0.0` (1024–65535; default 8080). The CloudFront VPC origin targets it over HTTP |
-| `SITE_ORIGIN` | yes | Public origin, e.g. `https://staging.shrincs.review` (launch: `https://shrincs.review`). Used for OAuth callback and links |
+| `SITE_ORIGIN` | yes | Public origin, e.g. `https://staging.sphincs.review` (launch: `https://sphincs.review`). Used for OAuth callback and links |
 | `API_BASE` | no | Public API base (default `$SITE_ORIGIN/api/v1` in the export; the API falls back to `config/project.json`) — set it |
-| `CONTENT_REPO` | yes | `shrincsnet/shrincs.review` (ADR 0001; configuration) |
-| `PLATFORM_REPO` | yes | `shrincsnet/shrincs.review` |
+| `CONTENT_REPO` | yes | `0xFredrik/sphincs.review` (ADR 0001; configuration) |
+| `PLATFORM_REPO` | yes | `0xFredrik/sphincs.review` |
 | `AWS_REGION` | yes | e.g. `us-east-1` |
 | `HTTPS_PROXY` | yes | Egress proxy, `http://<proxy private IP>:<port>` |
 | `NO_PROXY` | yes | Must contain `169.254.169.254` and `.s3.<region>.amazonaws.com` (+ `s3.<region>.amazonaws.com`, `s3.amazonaws.com`, `.s3.amazonaws.com`, `localhost`, `127.0.0.1`) so S3 never goes through the proxy |
@@ -73,14 +73,14 @@ Plain `KEY=VALUE` lines, no quotes, no secret values (install.sh refuses the fou
 | `BACKUP_BUCKET` | yes | Backups bucket name (Litestream WAL + snapshots) |
 | `SITE_BUCKET` | yes | Site bucket name (data export under `data/`) |
 | `SECRET_ARNS` | yes | `NAME=arn,NAME=arn,...`; must cover `GITHUB_CLIENT_SECRET`, `INTERNAL_HMAC_KEY`, `ADDRESS_HASH_KEY`, `BOT_REQUEST_KEY`; may add `GITHUB_APP_READ_TOKEN`. Each secret's `SecretString` is the bare value (charset `[A-Za-z0-9+/=._~:@-]`) |
-| `DB_PATH` | yes | `/var/lib/shrincs/api.sqlite` (must be `/var/lib/shrincs/<name>.sqlite`) |
-| `GITHUB_CLIENT_ID` | yes | `shrincs-review-login` client ID (not secret) |
-| `CONTENT_ROOT` | no | Default `/opt/shrincs/current/content` (the content snapshot in the release) |
+| `DB_PATH` | yes | `/var/lib/sphincs/api.sqlite` (must be `/var/lib/sphincs/<name>.sqlite`) |
+| `GITHUB_CLIENT_ID` | yes | `sphincs-review-login` client ID (not secret) |
+| `CONTENT_ROOT` | no | Default `/opt/sphincs/current/content` (the content snapshot in the release) |
 | `CONTENT_STATE_DIR`, `CONTENT_SYNC_INTERVAL_SECONDS`, `CONTENT_SYNC` | no | Content sync from main (ADR 0031); defaults in the unit / code, see below |
 | `ADMIN_HTTP_CONTROLS` | no | `1` serves `POST /api/v1/admin/control` and `GET /api/v1/admin/controls` over HTTP; default off (ADR 0030) |
 | `BROKER_REPORTER_FUNCTION_NAME`, `ISSUE_FILER` | no | Bug reports file through `<prefix>-broker-reporter` (bot App, `{issues: write}`); `ISSUE_FILER=0` turns filing off (manual fallback). Unset name: manual fallback |
 | `AUTO_REVIEW_FUNCTION_NAME`, `AUTO_REVIEW_MODEL`, `AUTO_REVIEW` | no | Automatic review (ADR 0035): `<prefix>-auto-reviewer` (tofu output `auto_reviewer_function_name`; added by hand, not by user data). `AUTO_REVIEW=0` turns it off. Unset name: off |
-| `RELEASE_VERSION`, `RELEASE_FILE` | no | Release shown in bug reports; the unit sets `RELEASE_FILE=/opt/shrincs/current/release.json` |
+| `RELEASE_VERSION`, `RELEASE_FILE` | no | Release shown in bug reports; the unit sets `RELEASE_FILE=/opt/sphincs/current/release.json` |
 | `PROTOCOL_VERSION`, `MINISIGN_PUBKEY`, `JOB_QUOTA_PER_DAY` (5), `SNAPSHOT_LOCK_DAYS` (30), `SECRETS_FETCH_ATTEMPTS` (8; backoff 2, 4, 8, 16, 30 s ...) | no | Overrides |
 
 ## IAM and network the host role needs (for the HCL owner)
@@ -93,45 +93,45 @@ Plain `KEY=VALUE` lines, no quotes, no secret values (install.sh refuses the fou
 
 ## Operations
 
-- Restore test (phase 1 exit): `litestream restore -config /etc/shrincs/litestream.yml -o /tmp/r.sqlite /var/lib/shrincs/api.sqlite`; snapshot: download one object, `zstd -d`, `sqlite3 r.sqlite 'PRAGMA integrity_check'`.
-- Logs: `journalctl -u shrincs-api -u litestream -u shrincs-snapshot -u shrincs-export`.
+- Restore test (phase 1 exit): `litestream restore -config /etc/sphincs/litestream.yml -o /tmp/r.sqlite /var/lib/sphincs/api.sqlite`; snapshot: download one object, `zstd -d`, `sqlite3 r.sqlite 'PRAGMA integrity_check'`.
+- Logs: `journalctl -u sphincs-api -u litestream -u sphincs-snapshot -u sphincs-export`.
 - Content refresh: see "Content sync from main" below (ADR 0031). A release is no longer needed for new merges.
 
 ## Content sync from main (ADR 0031)
 
 The API keeps its content current between releases. On every `push` to `main` (webhook, `after` SHA) and every
 `CONTENT_SYNC_INTERVAL_SECONDS` (default 150) it fetches the public repo at that commit through the egress proxy
-(`api.github.com` → `codeload.github.com`), unpacks it into `/var/lib/shrincs/content/<sha>/`, verifies it (top
+(`api.github.com` → `codeload.github.com`), unpacks it into `/var/lib/sphincs/content/<sha>/`, verifies it (top
 directory names the SHA; the checker's `loadPolicy`/`loadRepo` accept it), imports it, and only then points
-`/var/lib/shrincs/content/current` at it and rewrites `state.json`. A failed fetch, verify or import keeps the last good
+`/var/lib/sphincs/content/current` at it and rewrites `state.json`. A failed fetch, verify or import keeps the last good
 content.
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `CONTENT_STATE_DIR` | `/var/lib/shrincs/content` | Versioned content, `current` symlink, `state.json` |
+| `CONTENT_STATE_DIR` | `/var/lib/sphincs/content` | Versioned content, `current` symlink, `state.json` |
 | `CONTENT_SYNC_INTERVAL_SECONDS` | `150` | Fallback timer (minimum 30) |
 | `CONTENT_SYNC` | on | `0` disables the sync (the API then serves the release content only) |
 
-- Which commit is live: `cat /var/lib/shrincs/content/state.json`; `readlink /var/lib/shrincs/content/current`.
-- Failures: `journalctl -u shrincs-api | grep 'ALERT content-sync-failed'`; audit op `content.sync` (state `failed`).
+- Which commit is live: `cat /var/lib/sphincs/content/state.json`; `readlink /var/lib/sphincs/content/current`.
+- Failures: `journalctl -u sphincs-api | grep 'ALERT content-sync-failed'`; audit op `content.sync` (state `failed`).
 - Boot: the newer of the release content (`release.json` `git_commit_date`) and the synced content; then an
-  immediate sync to the latest main. `shrincs-admin` and the export use the same choice.
-- Force a sync now: send a `push` event, or restart the API (`systemctl restart shrincs-api`).
-- Roll back to the release content: set `CONTENT_SYNC=0` in `/etc/shrincs/api.env` and restart.
+  immediate sync to the latest main. `sphincs-admin` and the export use the same choice.
+- Force a sync now: send a `push` event, or restart the API (`systemctl restart sphincs-api`).
+- Roll back to the release content: set `CONTENT_SYNC=0` in `/etc/sphincs/api.env` and restart.
 
 ## Operator admin controls (ADR 0030)
 
-`install.sh` installs `host/shrincs-admin.sh` as `/usr/local/sbin/shrincs-admin`. It runs the current release's
-`app/hostctl.js` as `shrincs` with the service environment (`systemd-run --pipe --wait`, so each call is in the journal):
+`install.sh` installs `host/sphincs-admin.sh` as `/usr/local/sbin/sphincs-admin`. It runs the current release's
+`app/hostctl.js` as `sphincs` with the service environment (`systemd-run --pipe --wait`, so each call is in the journal):
 
 ```
 aws ssm start-session --target <api-instance-id>
-sudo shrincs-admin controls                                              # listing (private)
-sudo shrincs-admin control pause  --reason "<why>" scope=global          # emergency pause (also kind:<k>, task:<id>)
-sudo shrincs-admin control resume --reason "<why>" scope=global
-sudo shrincs-admin control mode   --reason "<why>" mode=degraded-no-leases
-sudo shrincs-admin control cap    --reason "<why>" scope=tier:T1 leases=1
-sudo shrincs-admin control reimport --reason "<why>"
+sudo sphincs-admin controls                                              # listing (private)
+sudo sphincs-admin control pause  --reason "<why>" scope=global          # emergency pause (also kind:<k>, task:<id>)
+sudo sphincs-admin control resume --reason "<why>" scope=global
+sudo sphincs-admin control mode   --reason "<why>" mode=degraded-no-leases
+sudo sphincs-admin control cap    --reason "<why>" scope=tier:T1 leases=1
+sudo sphincs-admin control reimport --reason "<why>"
 ```
 
 Same validation as the HTTP route; every call (accepted or refused) adds an `operator_audit` row with actor

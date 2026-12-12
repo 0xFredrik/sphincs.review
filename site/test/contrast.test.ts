@@ -21,8 +21,8 @@ const fixed = block("fixed");
 const KNOWN = { themed: ["paper", "panel", "line", "line-strong", "ink", "muted", "accent", "accent-text", "good", "spent", "bad", "graphic"], fixed: ["primary", "primary-hover", "on-accent"] };
 
 describe("contrast, primary button (both themes)", () => {
-  it("is amber #E0A33A with #121417 text", () => {
-    expect(fixed.primary).toBe("#E0A33A");
+  it("is periwinkle #9CADFF with #121417 text", () => {
+    expect(fixed.primary).toBe("#9CADFF");
     expect(fixed["on-accent"]).toBe("#121417");
   });
   it("has every fixed token and no token without a check", () => {
@@ -46,12 +46,12 @@ for (const theme of ["dark", "light"] as const) {
       for (const k of ["accent", "graphic", "good", "bad"]) it(`${k} graphic >= 3:1 on ${sname}`, () => expect(ratio(t[k], s)).toBeGreaterThanOrEqual(3));
     }
     // The primary button's outline is --color-accent, checked above as a graphic (>= 3:1): it is what separates the
-    // amber fill from a white panel in the light theme. Its text is checked in the fixed block.
+    // periwinkle fill from a white panel in the light theme. Its text is checked in the fixed block.
   });
 }
 
-describe("no purple", () => {
-  it("the site stylesheets carry no old violet or night hues, no rgba tints and no gradients", () => {
+describe("flat palette", () => {
+  it("the site stylesheets carry no legacy colors, no rgba tints and no gradients", () => {
     const all = readdirSync(join(__dirname, "../src/styles")).filter((f) => f.endsWith(".css")).map((f) => readFileSync(join(__dirname, "../src/styles", f), "utf8")).join("\n").toLowerCase();
     for (const old of ["rgba(", "gradient(", "#0c0a22", "#17133f", "#221c5a", "#b9a3ff", "#3b3478", "#c4bce8", "185, 163, 255", "76, 56, 180"]) expect(all).not.toContain(old);
   });

@@ -48,7 +48,7 @@ resource "aws_security_group" "orchestrator" {
   name        = "${var.name_prefix}-orchestrator"
   description = "Orchestrator: no inbound; egress only to the egress proxy and the DynamoDB gateway endpoint"
   vpc_id      = var.vpc_id
-  tags        = { "shrincs:role" = "orchestrator" }
+  tags        = { "sphincs:role" = "orchestrator" }
 }
 
 resource "aws_vpc_security_group_egress_rule" "to_proxy" {
@@ -85,7 +85,7 @@ resource "aws_secretsmanager_secret" "provider_key" {
   name                    = "${var.name_prefix}/orchestrator/${each.key}-api-key"
   description             = "Dedicated ${each.key} project API key with a provider hard cap. Readable by the orchestrator role only. Value set from the admin box."
   recovery_window_in_days = 7
-  tags                    = { "shrincs:role" = "orchestrator" }
+  tags                    = { "sphincs:role" = "orchestrator" }
 }
 
 resource "aws_ssm_parameter" "executor_policy" {
@@ -124,7 +124,7 @@ resource "aws_dynamodb_table" "budget" {
   server_side_encryption {
     enabled = true
   }
-  tags = { "shrincs:role" = "orchestrator" }
+  tags = { "sphincs:role" = "orchestrator" }
 }
 
 # ---------------------------------------------------------------- role
@@ -142,7 +142,7 @@ data "aws_iam_policy_document" "lambda_assume" {
 resource "aws_iam_role" "orchestrator" {
   name               = local.fn_name
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags               = { "shrincs:role" = "orchestrator" }
+  tags               = { "sphincs:role" = "orchestrator" }
 }
 
 resource "aws_cloudwatch_log_group" "orchestrator" {
@@ -257,7 +257,7 @@ resource "aws_lambda_function" "orchestrator" {
   }
 
   depends_on = [aws_cloudwatch_log_group.orchestrator, aws_iam_role_policy_attachment.vpc_access]
-  tags       = { "shrincs:role" = "orchestrator" }
+  tags       = { "sphincs:role" = "orchestrator" }
 }
 
 # Event passes: the function debounces in code against the budget table (<= 1 pass / 30 min, <= 24 a day).

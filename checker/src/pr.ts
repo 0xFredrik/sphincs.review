@@ -1,4 +1,4 @@
-// PR-level checks for the shrincs-gate hygiene handler (pure functions; no GitHub calls).
+// PR-level checks for the sphincs-gate hygiene handler (pure functions; no GitHub calls).
 // REQ-541 (single commit + trailers), REQ-711 (branch/title/form agreement, §7.2), REQ-563 (path rules),
 // REQ-771 (file sizes), REQ-701/753/755 (platform and approval-gated paths), REQ-1218 (notification lint).
 import { matchAny, matchGlob } from "./glob.ts";
@@ -402,22 +402,22 @@ export interface PrCheckResult {
   paths: PathClassification;
   /** Needs human maintainer approval and must not be merged by automation (REQ-753). */
   platform: boolean;
-  /** Needs maintainer OR 2 independent T3 approvals inside shrincs-gate (REQ-755). */
+  /** Needs maintainer OR 2 independent T3 approvals inside sphincs-gate (REQ-755). */
   approvalGated: boolean;
 }
 
 /**
  * Protocol F4 / ADR 0018: every contributor PR body carries the ticked hard-rule box of the PR template ("No writes
- * outside the `shrincsnet` organisation"). Matches `- [x] No writes outside the `shrincsnet` organisation` with
+ * outside the `0xFredrik/sphincs.review` repository"). Matches `- [x] No writes outside the `0xFredrik/sphincs.review` repository` with
  * either box letter case and with or without the code span.
  */
-export const ORG_ONLY_TICK = /^[ \t]*[-*][ \t]+\[[xX]\][ \t]+No writes outside the `?shrincsnet`? organisation\b/m;
+export const ORG_ONLY_TICK = /^[ \t]*[-*][ \t]+\[[xX]\][ \t]+No writes outside the `?0xFredrik\/sphincs\.review`? repository\b/m;
 
 /** Branch kinds the tick applies to: everything an agent or contributor opens (not orchestrator or maintainer PRs). */
 export function checkOrgOnlyTick(body: string | undefined, branch: BranchInfo | undefined): Issue[] {
   if (body === undefined || !branch || branch.kind === "orchestrator" || branch.kind === "maintainer") return [];
   if (ORG_ONLY_TICK.test(body)) return [];
-  return [err("PR body", "pr.org-only-tick", "tick the hard-rule box \"No writes outside the `shrincsnet` organisation\" (protocol F4)")];
+  return [err("PR body", "pr.org-only-tick", "tick the hard-rule box \"No writes outside the `0xFredrik/sphincs.review` repository\" (protocol F4)")];
 }
 
 /** All PR-level hygiene checks in one call. Content/schema checks run separately on the merged tree (validate.ts). */

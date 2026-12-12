@@ -1,6 +1,6 @@
 // fetch-based GitHub REST/GraphQL client (ADR 5021; 01 §7.7 REQ-762, 03 §2.3 D).
 // - `Authorization: Bearer <token>` from a TokenSource (installation token via the caller's broker, or an App JWT
-//   inside the broker only); `X-GitHub-Api-Version: 2022-11-28`; user agent `shrincs-review-bot`.
+//   inside the broker only); `X-GitHub-Api-Version: 2022-11-28`; user agent `sphincs-review-bot`.
 // - Pagination through the `Link` header, only ever to the configured API origin (a token never leaves it).
 // - Retries with exponential backoff on 5xx and on primary/secondary rate limits (Retry-After / x-ratelimit-reset),
 //   bounded by `maxWaitMs` per wait.
@@ -10,26 +10,26 @@ import { realSleep, type FetchLike, type Sleep, type TokenSource } from "./ports
 
 export const API_VERSION = "2022-11-28";
 /**
- * Protocol F4 / ADR 0018 (owner decision): nothing the platform runs may write outside the `shrincsnet` organisation.
- * The client refuses a repository with another owner, and refuses any non-read request whose path is not under
- * `/repos/shrincsnet/`, `/graphql` (mutations on node IDs this client looked up in its own repository) or `/app/`
+ * Protocol F4 / ADR 0018 (owner decision): nothing the platform runs may write outside the review repository.
+ * The client refuses a repository other than the review repository, and refuses any non-read request whose path is not under
+ * `/repos/0xfredrik/sphincs.review/`, `/graphql` (mutations on node IDs this client looked up in its own repository) or `/app/`
  * (App-level calls: installation tokens and webhook redelivery).
  */
-export const ALLOWED_OWNER = "shrincsnet";
+export const ALLOWED_OWNER = "0xfredrik";
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 export function assertOrgRepo(repo: string): void {
-  const owner = repo.split("/")[0] ?? "";
-  if (owner.toLowerCase() !== ALLOWED_OWNER || repo.split("/").length !== 2) throw new Error(`github: refusing repository ${JSON.stringify(repo)} outside the ${ALLOWED_OWNER} organisation (protocol F4)`);
+  const allowed = ALLOWED_OWNER + "/sphincs.review";
+  if (repo.toLowerCase() !== allowed) throw new Error(`github: refusing repository ${JSON.stringify(repo)} outside the ${ALLOWED_OWNER}/sphincs.review repository (protocol F4)`);
 }
 
 export function assertOrgWrite(method: string, pathname: string): void {
   if (READ_METHODS.has(method.toUpperCase())) return;
   const p = pathname.toLowerCase();
-  if (p.startsWith(`/repos/${ALLOWED_OWNER}/`) || p === "/graphql" || p.startsWith("/app/")) return;
-  throw new Error(`github: refusing ${method.toUpperCase()} ${pathname} outside the ${ALLOWED_OWNER} organisation (protocol F4)`);
+  if (p.startsWith(`/repos/${ALLOWED_OWNER}/sphincs.review/`) || p === "/graphql" || p.startsWith("/app/")) return;
+  throw new Error(`github: refusing ${method.toUpperCase()} ${pathname} outside the ${ALLOWED_OWNER}/sphincs.review repository (protocol F4)`);
 }
-export const USER_AGENT = "shrincs-review-bot";
+export const USER_AGENT = "sphincs-review-bot";
 export const DEFAULT_API = "https://api.github.com";
 
 export class GitHubError extends Error {

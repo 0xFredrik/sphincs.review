@@ -149,7 +149,7 @@ function named(name: string, msg: string): Error {
 /** CONTRACT §3 `job.json`. `instance_id` is the bare instance ID; the host agent refuses unknown keys. */
 export function jobFile(job: JobRecord, instanceId: string, evidence: readonly string[]): string {
   return JSON.stringify({
-    schema: "shrincs-job-1",
+    schema: "sphincs-job-1",
     job_id: job.job_id,
     instance_id: instanceId,
     job_type: job.job_type,
@@ -376,15 +376,15 @@ export class Dispatcher {
     const subnets = this.d.config.subnets;
     const h = createHash("sha256").update(job.job_id).digest();
     const tags = [
-      { Key: "shrincs:role", Value: "job" },
-      { Key: "shrincs:job-id", Value: job.job_id },
-      { Key: "shrincs:job-type", Value: job.job_type },
-      { Key: "shrincs:pr", Value: String(job.pr) },
-      { Key: "shrincs:head-sha", Value: job.head_sha },
-      { Key: "shrincs:market", Value: market },
-      { Key: "project", Value: "shrincs-review" },
+      { Key: "sphincs:role", Value: "job" },
+      { Key: "sphincs:job-id", Value: job.job_id },
+      { Key: "sphincs:job-type", Value: job.job_type },
+      { Key: "sphincs:pr", Value: String(job.pr) },
+      { Key: "sphincs:head-sha", Value: job.head_sha },
+      { Key: "sphincs:market", Value: market },
+      { Key: "project", Value: "sphincs-review" },
       // The FIS template (quarantine) selects Spot instances by these two tags; real jobs never carry them.
-      ...(job.test ? [{ Key: "shrincs:test", Value: "true" }, { Key: "shrincs:test-scenario", Value: job.test.scenario }] : []),
+      ...(job.test ? [{ Key: "sphincs:test", Value: "true" }, { Key: "sphincs:test-scenario", Value: job.test.scenario }] : []),
     ];
     return {
       LaunchTemplate: { LaunchTemplateId: template, Version: "$Default" },

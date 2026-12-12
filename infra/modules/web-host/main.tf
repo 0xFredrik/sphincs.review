@@ -35,7 +35,7 @@ locals {
   # The API host's own secrets (empty containers). The fourth key, INTERNAL_HMAC_KEY, is the shared
   # internal-hmac secret from modules/github-app-broker.
   host_secrets = {
-    github-client-secret = "Client secret of the shrincs-review-login GitHub App (identity only)."
+    github-client-secret = "Client secret of the sphincs-review-login GitHub App (identity only)."
     address-hash-key     = "Keyed-hash key for sign-in source addresses (01 REQ-1318)."
     bot-request-key      = "Key for bot-originated requests to the Task API."
   }
@@ -46,7 +46,7 @@ locals {
     BOT_REQUEST_KEY      = aws_secretsmanager_secret.host["bot-request-key"].arn
   }
 
-  # Exactly the /etc/shrincs/api.env contract of infra/host/README.md: non-secret KEY=VALUE lines only.
+  # Exactly the /etc/sphincs/api.env contract of infra/host/README.md: non-secret KEY=VALUE lines only.
   # The secret names themselves never appear as keys (install.sh refuses them); SECRET_ARNS carries ARNs.
   api_env_map = {
     API_PORT          = tostring(var.api_port)
@@ -60,7 +60,7 @@ locals {
     BACKUP_BUCKET     = aws_s3_bucket.backups.bucket
     SITE_BUCKET       = aws_s3_bucket.site.bucket
     SECRET_ARNS       = join(",", [for k in ["GITHUB_CLIENT_SECRET", "INTERNAL_HMAC_KEY", "ADDRESS_HASH_KEY", "BOT_REQUEST_KEY"] : "${k}=${local.secret_arns[k]}"])
-    DB_PATH           = "/var/lib/shrincs/api.sqlite"
+    DB_PATH           = "/var/lib/sphincs/api.sqlite"
     GITHUB_CLIENT_ID  = var.github_login_client_id
     JOB_QUOTA_PER_DAY = tostring(var.job_quota_per_day)
     # Bug reports file through broker-reporter (issues: write); ISSUE_FILER set to 0 turns it off.
@@ -113,19 +113,19 @@ locals {
 
 resource "aws_s3_bucket" "site" {
   bucket = local.buckets.site
-  tags   = { "shrincs:role" = "web" }
+  tags   = { "sphincs:role" = "web" }
 }
 
 # logs/ is public through the artifacts distribution; releases/ is private (API host role only).
 resource "aws_s3_bucket" "artifacts" {
   bucket = local.buckets.artifacts
-  tags   = { "shrincs:role" = "artifacts" }
+  tags   = { "sphincs:role" = "artifacts" }
 }
 
 resource "aws_s3_bucket" "backups" {
   bucket              = local.buckets.backups
   object_lock_enabled = true
-  tags                = { "shrincs:role" = "backup" }
+  tags                = { "sphincs:role" = "backup" }
 }
 
 resource "aws_s3_bucket_public_access_block" "site" {
@@ -274,7 +274,7 @@ resource "aws_acm_certificate" "edge" {
   lifecycle {
     create_before_destroy = true
   }
-  tags = { "shrincs:role" = "web" }
+  tags = { "sphincs:role" = "web" }
 }
 
 resource "aws_route53_record" "acm_validation" {
@@ -428,7 +428,7 @@ resource "aws_cloudfront_vpc_origin" "api" {
       quantity = 1
     }
   }
-  tags = { "shrincs:role" = "web" }
+  tags = { "sphincs:role" = "web" }
 }
 
 resource "aws_cloudfront_distribution" "site" {
@@ -563,7 +563,7 @@ resource "aws_cloudfront_distribution" "site" {
     minimum_protocol_version = "TLSv1.2_2021"
   }
 
-  tags = { "shrincs:role" = "web" }
+  tags = { "sphincs:role" = "web" }
 }
 
 # Untrusted job logs, cookie-less. origin_path pins the distribution to the public logs/ prefix, so the
@@ -604,7 +604,7 @@ resource "aws_cloudfront_distribution" "artifacts" {
     minimum_protocol_version = "TLSv1.2_2021"
   }
 
-  tags = { "shrincs:role" = "artifacts" }
+  tags = { "sphincs:role" = "artifacts" }
 }
 
 resource "aws_s3_bucket_policy" "site" {
@@ -664,7 +664,7 @@ resource "aws_secretsmanager_secret" "host" {
   name                    = "${var.name_prefix}/api-host/${each.key}"
   description             = "${each.value} Readable by the API host role only. Value set from the admin box."
   recovery_window_in_days = 7
-  tags                    = { "shrincs:role" = "web" }
+  tags                    = { "sphincs:role" = "web" }
 }
 
 # ---------------------------------------------------------------- API host (private subnet, no public IP)
@@ -681,7 +681,7 @@ resource "aws_security_group" "api" {
   name        = "${var.name_prefix}-api-host"
   description = "API host: API port from CloudFront VPC origins only; no port 22; egress to proxy, S3 endpoint and resolver"
   vpc_id      = var.vpc_id
-  tags        = { "shrincs:role" = "web" }
+  tags        = { "sphincs:role" = "web" }
 }
 
 resource "aws_vpc_security_group_ingress_rule" "api_from_cloudfront" {
@@ -735,7 +735,7 @@ resource "aws_vpc_security_group_egress_rule" "api_dns" {
 resource "aws_cloudwatch_log_group" "api" {
   name              = "/${var.name_prefix}/api-host"
   retention_in_days = var.log_retention_days
-  tags              = { "shrincs:role" = "web" }
+  tags              = { "sphincs:role" = "web" }
 }
 
 data "aws_iam_policy_document" "ec2_assume" {
@@ -751,7 +751,7 @@ data "aws_iam_policy_document" "ec2_assume" {
 resource "aws_iam_role" "api" {
   name               = "${var.name_prefix}-api-host"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
-  tags               = { "shrincs:role" = "web" }
+  tags               = { "sphincs:role" = "web" }
 }
 
 resource "aws_iam_role_policy" "api_ssm" {
@@ -914,10 +914,10 @@ resource "aws_instance" "api" {
     aws_iam_role_policy.api_ssm,
   ]
 
-  tags        = { Name = "${var.name_prefix}-api-host", "shrincs:role" = "web", "shrincs:backup" = "daily" }
-  volume_tags = { "shrincs:role" = "web", "shrincs:backup" = "daily" }
+  tags        = { Name = "${var.name_prefix}-api-host", "sphincs:role" = "web", "sphincs:backup" = "daily" }
+  volume_tags = { "sphincs:role" = "web", "sphincs:backup" = "daily" }
 
-  # Boot configuration runs once. Upgrades use `shrincs-install-release` over SSM Run Command, and a config
+  # Boot configuration runs once. Upgrades use `sphincs-install-release` over SSM Run Command, and a config
   # change (hostnames at launch) is applied with `tofu apply -replace=...aws_instance.api` (infra/README.md).
   lifecycle {
     ignore_changes = [ami, user_data, user_data_base64]
@@ -927,7 +927,7 @@ resource "aws_instance" "api" {
     }
     precondition {
       condition     = trimspace(var.github_login_client_id) != ""
-      error_message = "github_login_client_id is empty: register shrincs-review-login first (api.env needs GITHUB_CLIENT_ID)."
+      error_message = "github_login_client_id is empty: register sphincs-review-login first (api.env needs GITHUB_CLIENT_ID)."
     }
   }
 }
@@ -978,7 +978,7 @@ resource "aws_dlm_lifecycle_policy" "api" {
   state              = "ENABLED"
   policy_details {
     resource_types = ["VOLUME"]
-    target_tags    = { "shrincs:backup" = "daily" }
+    target_tags    = { "sphincs:backup" = "daily" }
     schedule {
       name = "daily"
       create_rule {
@@ -1011,7 +1011,7 @@ data "aws_iam_policy_document" "lambda_assume" {
 resource "aws_iam_role" "deployer" {
   name               = local.deployer_fn
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags               = { "shrincs:role" = "site-deployer" }
+  tags               = { "sphincs:role" = "site-deployer" }
 }
 
 resource "aws_cloudwatch_log_group" "deployer" {
@@ -1090,7 +1090,7 @@ resource "aws_lambda_function" "deployer" {
   }
 
   depends_on = [aws_cloudwatch_log_group.deployer]
-  tags       = { "shrincs:role" = "site-deployer" }
+  tags       = { "sphincs:role" = "site-deployer" }
 }
 
 resource "aws_cloudwatch_event_rule" "deployer" {
@@ -1135,7 +1135,7 @@ data "aws_iam_policy_document" "edge_assume" {
 resource "aws_iam_role" "edge_not_found" {
   name               = local.edge_nf_fn
   assume_role_policy = data.aws_iam_policy_document.edge_assume.json
-  tags               = { "shrincs:role" = "web" }
+  tags               = { "sphincs:role" = "web" }
 }
 
 data "aws_iam_policy_document" "edge_not_found" {
@@ -1169,7 +1169,7 @@ resource "aws_lambda_function" "edge_not_found" {
   timeout          = 10
   publish          = true # CloudFront needs a numbered version
 
-  tags = { "shrincs:role" = "web" }
+  tags = { "sphincs:role" = "web" }
 
   lifecycle {
     precondition {

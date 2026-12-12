@@ -1,5 +1,5 @@
 output "function_name" {
-  description = "Set AUTO_REVIEW_FUNCTION_NAME to this in /etc/shrincs/api.env."
+  description = "Set AUTO_REVIEW_FUNCTION_NAME to this in /etc/sphincs/api.env."
   value       = aws_lambda_function.auto_reviewer.function_name
 }
 

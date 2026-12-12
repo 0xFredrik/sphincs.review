@@ -21,7 +21,7 @@ function repoWith(follow: FollowUp[], extra: Partial<RepoContent> = {}, fid = "F
   return emptyRepo({
     pins: [pinRec()],
     nodes: [spcRec("root")],
-    findings: [bundle(findingData(fid, { created, follow_ups: follow, title: "Counter overflow in the stateful path" }))],
+    findings: [bundle(findingData(fid, { created, follow_ups: follow, title: "Counter overflow in the signing path" }))],
     ...extra,
   });
 }
@@ -142,11 +142,11 @@ describe("follow-up validator rules", () => {
     expect(rules(repoWith([], { tasks: [t as never] }))).toContain("follow-up.not-allowed");
   });
   it("dedupes against findings, open leads, tasks and earlier follow-ups (normalised + token Jaccard)", () => {
-    expect(normaliseText("  Counter-Overflow, in the STATEFUL path! ")).toBe("counter overflow in the stateful path");
-    expect(similar("Counter overflow in the stateful path", "counter overflow in stateful path")).toBe(true);
-    expect(similar("Counter overflow in the stateful path", "Leaf index reuse after restore")).toBe(false);
+    expect(normaliseText("  Counter-Overflow, in the SIGNING path! ")).toBe("counter overflow in the signing path");
+    expect(similar("Counter overflow in the signing path", "counter overflow in signing path")).toBe(true);
+    expect(similar("Counter overflow in the signing path", "Leaf index reuse after restore")).toBe(false);
     // Same as the finding's own title is fine (own source is excluded) ...
-    expect(rules(repoWith([fu(1, { title: "Counter overflow in the stateful path" })]))).not.toContain("follow-up.duplicate");
+    expect(rules(repoWith([fu(1, { title: "Counter overflow in the signing path" })]))).not.toContain("follow-up.duplicate");
     // ... but the same as another finding is a duplicate.
     const other = bundle(findingData("FND-000002", { created: "2026-11-30", title: "Leaf index reuse after a wallet restore" }));
     const r = repoWith([fu(1, { title: "Leaf index reuse after wallet restore" })]);

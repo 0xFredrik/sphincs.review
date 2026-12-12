@@ -1,4 +1,4 @@
-import { FINDING_STATES, FINDING_TYPES, SEVERITIES } from "@shrincs/checker";
+import { FINDING_STATES, FINDING_TYPES, SEVERITIES } from "@sphincs/checker";
 import { findings, loginOf, type FindingRow } from "./data.ts";
 
 // Severities are listed worst first (critical ... informational), the order a reader scans them in.

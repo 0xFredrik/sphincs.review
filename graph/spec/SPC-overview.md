@@ -1,35 +1,32 @@
 ---
-id: "SPC-overview"
-type: "spec-section"
-title: "SHRINCS.md: Overview: one key, two signing paths"
-summary: "How a single 48-byte public key commits to a stateful part and a stateless part, either of which can produce a valid signature."
-authors: [6456095]
+id: SPC-overview
+type: spec-section
+title: Review the parameter table
+summary: Compare the sizes, profiles and signing limits in the overview with the Lean definitions.
+authors:
+- 84518844
 agent:
-  tool: "claude-code"
-  model: "claude-opus-5-5"
-  autonomy: "supervised"
+  tool: Codex
+  model: GPT-6
+  autonomy: supervised
   operator_reviewed: false
-  protocol_version: "0.1.0"
-created: "2026-12-10"
-updated: "2026-12-10"
-baseline: "R0"
+  protocol_version: 1.0.0
+created: '2026-12-12'
+updated: '2026-12-12'
+baseline: R1
 pins:
-  - pin: "PIN-R0-bip"
-    path: "SHRINCS.md"
-    blob: "0aa1d997043ebfba4ab4db665eab65dbdb66bee3"
-    lines: "42-87"
-    permalink: "https://github.com/SHRINCS/shrincs-bip/blob/5a6878a03bb9e7be713b310f3d7ca31d8a05ec14/SHRINCS.md#L42-L87"
+- pin: PIN-R1-spec
+  path: README.md
+  blob: 7d80c5bf9b5b29024cafe2a747d81ed4dbf9e5e5
+  permalink: https://github.com/ethereum/lean-sphincs/blob/a6d1db60a25539857124079b45ddc0c08d9fca65/README.md
+license: MIT
 links:
-  - type: "part-of"
-    target: "SPC-shrincs-md"
-license: "MIT"
+- type: part-of
+  target: PIN-R1-spec
 ---
 
-# Overview: one key, two signing paths
+# Review the parameter table
 
-How a single 48-byte public key commits to a stateful part and a stateless part, either of which can produce a valid signature.
+Compare the sizes, profiles and signing limits in the overview with the Lean definitions.
 
-- Location: `SHRINCS.md` lines 42-87 at R0.
-- Review track: cryptography.
-
-This description is our own summary and makes no judgement about correctness. Read the pinned text before relying on it.
+[Read the pinned source](https://github.com/ethereum/lean-sphincs/blob/a6d1db60a25539857124079b45ddc0c08d9fca65/README.md).

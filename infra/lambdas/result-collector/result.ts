@@ -8,7 +8,7 @@
 // no directories outside the root, no other members), so nothing from the job is ever written to disk.
 import { zstdDecompressSync } from "node:zlib";
 
-export const MANIFEST_SCHEMA = "shrincs-result-1";
+export const MANIFEST_SCHEMA = "sphincs-result-1";
 export const RESULT_STATUSES = ["passed", "failed", "error"] as const;
 export type ResultStatus = (typeof RESULT_STATUSES)[number];
 

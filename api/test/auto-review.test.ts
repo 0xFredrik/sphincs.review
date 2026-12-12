@@ -1,7 +1,7 @@
 // ADR 0035: automatic AI review and designation.
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { deriveFinding, deriveNodeStatus, isProofRelated, loadRepo, parseAutoReviewOutput, type AutoReviewJob, type RecordFile, type ReviewFrontMatter } from "@shrincs/checker";
+import { deriveFinding, deriveNodeStatus, isProofRelated, loadRepo, parseAutoReviewOutput, type AutoReviewJob, type RecordFile, type ReviewFrontMatter } from "@sphincs/checker";
 import { applyResult, autoReviewStatus, backfill, confirmDesignation, dispatch, failedWithoutUsage, proverVerified, resettleForTest, retryFailed, spend, type AutoReviewRuntime } from "../src/autoreview.ts";
 import { allAudit } from "../src/audit.ts";
 import { all, get, openDb } from "../src/db.ts";
@@ -171,17 +171,17 @@ describe("auto-review designation", () => {
 describe("auto-review prover rule (owner decision 2026-12-11)", () => {
   it("detects proof-related findings from targets, links and pins", () => {
     expect(isProofRelated({ targets: ["SPC-budget", "PRF-wotsc-leaf"] })).toBe(true);
-    expect(isProofRelated({ links: [{ type: "about", target: "PIN-R1-sa-lean-2" }] })).toBe(true);
-    expect(isProofRelated({ pins: [{ pin: "PIN-R1-sa-lean-1", path: "Shrincs/Fors.lean" }] })).toBe(true);
-    expect(isProofRelated({ pins: [{ pin: "PIN-R1-libshrincs", path: "proof/theorem.v" }] })).toBe(true);
-    expect(isProofRelated({ pins: [{ pin: "PIN-R1-libshrincs", path: "src/wots.c" }] })).toBe(false);
-    expect(isProofRelated({ targets: ["SPC-budget", "IMP-bip-impl"], pins: [{ pin: "PIN-R1-bip", path: "SHRINCS.md" }] })).toBe(false);
+    expect(isProofRelated({ links: [{ type: "about", target: "PIN-R1-model" }] })).toBe(true);
+    expect(isProofRelated({ pins: [{ pin: "PIN-R1-proofs", path: "Sphincs/Fors.lean" }] })).toBe(true);
+    expect(isProofRelated({ pins: [{ pin: "PIN-R1-signer", path: "proof/theorem.v" }] })).toBe(true);
+    expect(isProofRelated({ pins: [{ pin: "PIN-R1-signer", path: "src/wots.c" }] })).toBe(false);
+    expect(isProofRelated({ targets: ["SPC-budget", "IMP-signer"], pins: [{ pin: "PIN-R1-spec", path: "formal/Scheme/Spec.lean" }] })).toBe(false);
   });
 
   it("a proof-related finding gets an advisory designation that decides nothing until a prover verification is recorded", async () => {
     const s = setup();
     const f = s.env.ctx.repo!.findings.find((b) => b.finding.data.id === "FND-000004")!.finding;
-    f.data = { ...f.data, targets: [...f.data.targets, "PIN-R1-sa-lean-1"] };
+    f.data = { ...f.data, targets: [...f.data.targets, "PIN-R1-proofs"] };
     const [job] = await queueAndDispatch(s, "finding");
     await runJob(s.env, job!, [verdict(job!, {})]); // valid + medium would decide, but not here
     const o = outcome(s.env);

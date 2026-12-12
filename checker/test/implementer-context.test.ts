@@ -6,7 +6,7 @@ import { resolve } from "node:path";
 const ROOT = resolve(import.meta.dirname, "..", "..");
 
 describe("review.implementer-context", () => {
-  const repo = loadRepo(ROOT);
+  const repo = loadRepo(resolve(ROOT, "tests/fixtures/content"));
   const rev = repo.findings.find((b) => b.reviews.length > 0)!;
   const r = rev.reviews[0]!;
   const fid = rev.finding.data.id;
@@ -44,7 +44,7 @@ describe("review.implementer-context", () => {
 
 describe("governance: implementers roster", () => {
   const base = { maintainers: [{ id: 1, login: "m", since: "2026-01-01", reason: "r", granted_by: "o" }], badges: [], exceptions: [], conflicts: [] };
-  const entry = { id: 7000001, login: "impl", scope: ["net-node"], affiliation: "Synthetic", granted_by: "m", granted_at: "2026-01-01", expires: "2027-01-01" };
+  const entry = { id: 7000001, login: "impl", scope: ["evm"], affiliation: "Synthetic", granted_by: "m", granted_at: "2026-01-01", expires: "2027-01-01" };
   it("accepts a valid entry; rejects duplicates, bad scope, bad expiry and deciding roles", async () => {
     const { validateGovernance } = await import("../src/index.ts");
     expect(validateGovernance({ ...base, implementers: [entry] })).toEqual([]);

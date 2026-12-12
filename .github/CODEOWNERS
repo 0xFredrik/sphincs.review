@@ -1,24 +1,19 @@
-# CODEOWNERS (01 REQ-701, REQ-753, REQ-755; 03 §2.3 D).
-# Root files, every platform path and baseline/ need a human maintainer.
-# tasks/** and leads/** are governed by shrincs-gate (maintainer OR 2 independent T3 approvals), not here.
-# All other paths are content paths merged by the merge queue without a CODEOWNERS approval.
-# Until a maintainers team exists in the shrincsnet org, the sole maintainer is named directly (ADR 0010).
-# Replace @Rob1Ham with @shrincsnet/maintainers once the team exists.
-/*                       @Rob1Ham
-/.github/**              @Rob1Ham
-/infra/**                @Rob1Ham
-/api/**                  @Rob1Ham
-/site/**                 @Rob1Ham
-/orchestrator/**         @Rob1Ham
-/checker/**              @Rob1Ham
-/scripts/**              @Rob1Ham
-/tests/**                @Rob1Ham
-/crosstest/harness/**    @Rob1Ham
-/proofs/**/lakefile*     @Rob1Ham
-/proofs/**/lean-toolchain @Rob1Ham
-/proofs/**/flake.*       @Rob1Ham
-/protocol/**             @Rob1Ham
-/policy/**               @Rob1Ham
-/governance/**           @Rob1Ham
-/baseline/**             @Rob1Ham
-/ops/**                  @Rob1Ham
+# Platform changes and upstream pins need maintainer review.
+/*                       @0xFredrik
+/.github/**              @0xFredrik
+/infra/**                @0xFredrik
+/api/**                  @0xFredrik
+/site/**                 @0xFredrik
+/orchestrator/**         @0xFredrik
+/checker/**              @0xFredrik
+/scripts/**              @0xFredrik
+/tests/**                @0xFredrik
+/crosstest/harness/**    @0xFredrik
+/proofs/**/lakefile*     @0xFredrik
+/proofs/**/lean-toolchain @0xFredrik
+/proofs/**/flake.*       @0xFredrik
+/protocol/**             @0xFredrik
+/policy/**               @0xFredrik
+/governance/**           @0xFredrik
+/baseline/**             @0xFredrik
+/ops/**                  @0xFredrik

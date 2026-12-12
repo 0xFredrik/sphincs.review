@@ -5,15 +5,15 @@
 #   scripts/maintainer/enqueue-pr.sh <pr-number> [--repo owner/name] [--sha <head-oid>] [--dry-run]
 #
 # Refuses unless: the PR is open, not a draft, based on the default branch; a reviewer other than the author approved
-# the CURRENT head commit and no review decision blocks it; the newest `shrincs-gate` check run on the head, from App
-# `shrincs-review-bot`, is completed/success; and (with --sha) the head is the commit you reviewed. Then it runs the
+# the CURRENT head commit and no review decision blocks it; the newest `sphincs-gate` check run on the head, from App
+# `sphincs-review-bot`, is completed/success; and (with --sha) the head is the commit you reviewed. Then it runs the
 # GraphQL `enqueuePullRequest(input: {pullRequestId, expectedHeadOid})`, so a push after the checks can't slip in.
 # Needs `gh` (logged in as a maintainer) and `jq`. docs/runbooks/creating-main.md "Maintainer merge path".
 set -euo pipefail
 
-REPO="${GH_REPO:-shrincsnet/shrincs.review}"
-CHECK="${SHRINCS_GATE_CHECK:-shrincs-gate}"
-CHECK_APP="${SHRINCS_GATE_APP:-shrincs-review-bot}"
+REPO="${GH_REPO:-0xFredrik/sphincs.review}"
+CHECK="${SPHINCS_GATE_CHECK:-sphincs-gate}"
+CHECK_APP="${SPHINCS_GATE_APP:-sphincs-review-bot}"
 PR=""
 WANT_SHA=""
 DRY=0
@@ -33,8 +33,8 @@ while [ $# -gt 0 ]; do
 done
 [[ "$PR" =~ ^[1-9][0-9]{0,9}$ ]] || usage
 [[ "$REPO" =~ ^[A-Za-z0-9-]{1,39}/[A-Za-z0-9._-]{1,100}$ ]] || die "bad --repo: $REPO"
-# Protocol F4 / ADR 0018: never write outside the shrincsnet organisation.
-[ "$(printf '%s' "${REPO%%/*}" | tr 'A-Z' 'a-z')" = shrincsnet ] || die "refusing --repo $REPO: outside the shrincsnet organisation (protocol F4)"
+# Protocol F4 / ADR 0018: never write outside the 0xfredrik/sphincs.review repository.
+[ "$(printf '%s' "$REPO" | tr 'A-Z' 'a-z')" = 0xfredrik/sphincs.review ] || die "refusing --repo $REPO: outside the 0xfredrik/sphincs.review repository (protocol F4)"
 [ -z "$WANT_SHA" ] || [[ "$WANT_SHA" =~ ^[0-9a-f]{40}$ ]] || die "--sha must be a full 40-hex commit id"
 command -v gh >/dev/null || die "gh not found"
 command -v jq >/dev/null || die "jq not found"
@@ -65,7 +65,7 @@ approvers=$(jq -r --arg head "$head" --arg author "$author" \
   '[.latestReviews[]? | select(.state == "APPROVED" and .author.login != $author and (.commit.oid // "") == $head) | .author.login] | unique | join(",")' <<<"$pr_json")
 [ -n "$approvers" ] || die "PR #$PR has no approval of head $head by someone other than $author"
 
-# Gate: the newest shrincs-gate run on the head, from the bot App, completed/success.
+# Gate: the newest sphincs-gate run on the head, from the bot App, completed/success.
 runs=$(gh api "repos/$REPO/commits/$head/check-runs?check_name=$CHECK&per_page=100") || die "cannot read check runs for $head"
 gate=$(jq -r --arg app "$CHECK_APP" --arg head "$head" \
   '[.check_runs[]? | select(.app.slug == $app and .head_sha == $head)] | sort_by(.started_at // "") | last | if . == null then "missing" else "\(.status)/\(.conclusion)" end' <<<"$runs")

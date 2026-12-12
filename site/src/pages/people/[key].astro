@@ -90,7 +90,7 @@ const tp = tpLive
     <div><dt>Points</dt><dd data-points><span class="mono">{formatPoints(pointsOf(id))}</span> (sum of ledger entries)</dd></div>
     <div><dt>Declared agents and models</dt><dd>{agentsOf(id).length ? <span class="mono">{agentsOf(id).join("; ")}</span> : "None declared"}</dd></div>
   </dl>
-  {conflicts.length > 0 && <p class="callout pp-conflict">Listed in the <a href="/about/#independence">conflicts register</a>: {conflicts.map((c) => c.relationship).join("; ")}. Does not count toward any quorum on SHRINCS findings.</p>}
+  {conflicts.length > 0 && <p class="callout pp-conflict">Listed in the <a href="/about/#independence">conflicts register</a>: {conflicts.map((c) => c.relationship).join("; ")}. Does not count toward any quorum on SPHINCS findings.</p>}
   {file?.body.trim() && <section aria-labelledby="bio-h" class="section"><h2 id="bio-h">In their own words</h2><Md text={file.body} /></section>}
 
   <section aria-labelledby="leases-h" class="section">

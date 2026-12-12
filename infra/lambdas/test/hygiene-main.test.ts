@@ -14,9 +14,9 @@ import { normalize, type NormalizedEvent } from "../webhook-ingest/core.ts";
 import type { HygieneResult } from "../hygiene/handler.ts";
 
 const ROOT = new URL("../../..", import.meta.url).pathname;
-const REPO = "shrincsnet/shrincs.review";
+const REPO = "0xFredrik/sphincs.review";
 const GH = "https://api.github.test";
-const API = "https://staging.shrincs.test";
+const API = "https://staging.sphincs.test";
 const HMAC = "hmac-test";
 const MAIN = "f".repeat(40);
 const HEAD = "b".repeat(40);
@@ -80,7 +80,7 @@ describe("tar extractor", () => {
 });
 
 // ---- hygiene end to end with fakes
-const FORM = "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000005\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `shrincsnet` organisation: neither I nor my agent created anything outside it.\n";
+const FORM = "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000005\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `0xFredrik/sphincs.review` repository: neither I nor my agent created anything outside it.\n";
 const MSG = "FND-000005 docs: claim\n\nbody\n\nAgent: claude-code/claude-opus-5-5\nTask: TASK-000001\nSigned-off-by: A <a@users.noreply.github.com>\n";
 const FIXTURE = join(ROOT, "tests/fixtures/content");
 
@@ -101,7 +101,7 @@ function github(opts: HeadOpts = {}) {
   const labels: { add?: string[]; remove?: string }[] = [];
   const closed: number[] = [];
   // The PR head tree: the checker's fixture content repo (valid on its own), which already holds FND-000005.
-  const top = `shrincsnet-shrincs.review-${HEAD.slice(0, 7)}`;
+  const top = `0xfredrik-sphincs.review-${HEAD.slice(0, 7)}`;
   const tar = tgz(...walk(FIXTURE).map((abs) => entry(`${top}/${relative(FIXTURE, abs)}`, readFileSync(abs))), ...(opts.extra ?? []).map((e) => entry(`${top}/${e.name}`, e.data, e.type)));
   const files = opts.files ?? [{ filename: "findings/FND-000005/finding.md", status: "added", additions: 7, deletions: 0, changes: 7 }];
   const dirFiles = (dir: string) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".yaml")).map((name) => ({ name, path: `${dir}/${name}`, type: "file", size: 1 }));
@@ -117,7 +117,7 @@ function github(opts: HeadOpts = {}) {
     const file = /^\/contents\/((?:policy|governance)\/[a-z0-9-]+\.yaml)$/.exec(p);
     if (file) return new Response(readFileSync(join(ROOT, file[1]!), "utf8"), { headers: { "content-type": "application/vnd.github.raw+json; charset=utf-8" } });
     if (p === "/pulls/5" && r.method === "GET") {
-      return jsonResponse({ number: 5, node_id: "PR_5", state: "open", title: "FND-000005 docs: explainer wording about tree height", body: FORM, user: { id: 42, login: "alice" }, changed_files: opts.changedFiles ?? files.length, head: { sha: HEAD, ref: "t/TASK-000001/7/FND-000005", repo: { full_name: "alice/shrincs.review" } }, base: { sha: MAIN, ref: "main" }, labels: [{ name: "triage:needs-info" }, { name: "hygiene:lease-unverified" }] });
+      return jsonResponse({ number: 5, node_id: "PR_5", state: "open", title: "FND-000005 docs: explainer wording about tree height", body: FORM, user: { id: 42, login: "alice" }, changed_files: opts.changedFiles ?? files.length, head: { sha: HEAD, ref: "t/TASK-000001/7/FND-000005", repo: { full_name: "alice/sphincs.review" } }, base: { sha: MAIN, ref: "main" }, labels: [{ name: "triage:needs-info" }, { name: "hygiene:lease-unverified" }] });
     }
     if (p === "/pulls/5/commits") return jsonResponse([{ sha: "c".repeat(40), commit: { message: MSG } }]);
     if (p === "/pulls/5/files") return jsonResponse(files);
@@ -150,7 +150,7 @@ function taskApi(leaseValid = true) {
   const route = (r: FakeRequest): Response | undefined => {
     if (r.url.origin !== API) return undefined;
     if (r.url.pathname === "/api/v1/snapshot") return jsonResponse({ people: [{ id: 42, login: "alice", tier: "T1" }] });
-    const v = verifyInternal(HMAC, { timestamp: r.headers["x-shrincs-timestamp"], delivery: r.headers["x-shrincs-delivery"], signature: r.headers["x-shrincs-signature-256"] }, r.method === "GET" ? "" : r.body, new Date());
+    const v = verifyInternal(HMAC, { timestamp: r.headers["x-sphincs-timestamp"], delivery: r.headers["x-sphincs-delivery"], signature: r.headers["x-sphincs-signature-256"] }, r.method === "GET" ? "" : r.body, new Date());
     if (!v.ok) return jsonResponse({ error: "unauthenticated", reason: v.reason }, 401);
     if (r.url.pathname === "/internal/leases/verify") return jsonResponse(leaseValid ? { lease: "7", valid: true, reason: "ok", in_grace: false, kind: "area-review", reserved_ids: ["FND-000005"] } : { lease: "7", valid: false, reason: "lease-expired", kind: "area-review" });
     if (r.url.pathname === "/internal/events") {
@@ -162,12 +162,12 @@ function taskApi(leaseValid = true) {
   return { route, events };
 }
 
-const env = { CONTENT_REPO: REPO, TASK_API_BASE: API, INTERNAL_HMAC_SECRET_ARN: "arn:hmac", BROKER_FUNCTION_NAME: "shrincs-review-broker-hygiene", AWS_REGION: "us-east-1", GITHUB_API_BASE: GH };
+const env = { CONTENT_REPO: REPO, TASK_API_BASE: API, INTERNAL_HMAC_SECRET_ARN: "arn:hmac", BROKER_FUNCTION_NAME: "sphincs-review-broker-hygiene", AWS_REGION: "us-east-1", GITHUB_API_BASE: GH };
 const quiet = { debug() {}, info() {}, warn() {}, error() {}, child() { return this; } };
 
 const prEvent = (kind = "pull_request.opened"): NormalizedEvent => ({
   kind, delivery: "4f6c1d7e-0000-1111-2222-333344445555", repo: REPO, sender: { id: 42, login: "alice" },
-  pr: { number: 5, head_sha: HEAD, base_ref: "main", head_ref: "t/TASK-000001/7/FND-000005", head_repo: "alice/shrincs.review", title: "x", author_id: 42, author_login: "alice", state: "open", merged: false, merge_commit_sha: null },
+  pr: { number: 5, head_sha: HEAD, base_ref: "main", head_ref: "t/TASK-000001/7/FND-000005", head_repo: "alice/sphincs.review", title: "x", author_id: 42, author_login: "alice", state: "open", merged: false, merge_commit_sha: null },
 });
 
 function setup(leaseValid = true, opts: HeadOpts = {}) {
@@ -175,7 +175,7 @@ function setup(leaseValid = true, opts: HeadOpts = {}) {
   const api = taskApi(leaseValid);
   const f = fakeFetch(gh.route, api.route);
   const scratchDir = mkdtempSync(join(tmpdir(), "hyg-"));
-  const broker = new FakeInvoker({ "shrincs-review-broker-hygiene": () => ({ token: "ghs_hygiene", expires_at: new Date(Date.now() + 3600_000).toISOString(), permissions: { contents: "read" } }) });
+  const broker = new FakeInvoker({ "sphincs-review-broker-hygiene": () => ({ token: "ghs_hygiene", expires_at: new Date(Date.now() + 3600_000).toISOString(), permissions: { contents: "read" } }) });
   const h = makeHygieneHandler(configFromEnv(env), { secrets: new StaticSecrets({ "arn:hmac": HMAC }), invoker: broker, fetch: f, sleep: async () => {}, scratchDir, logger: quiet });
   return { h, gh, api, f, scratchDir, broker };
 }
@@ -185,8 +185,8 @@ describe("hygiene with verified merge group CI", () => {
   const branch = `gh-readonly-queue/main/pr-5-${MAIN}`;
   const common = { delivery: "delivery", repo: REPO, sender: { id: null, login: null } };
   const request = { ...common, kind: "merge_group.checks_requested", merge_group: { head_sha: sha, head_ref: `refs/heads/${branch}` } };
-  const repo = { id: 1490990366, full_name: REPO };
-  const workflow = { id: 17, workflow_id: 448495780, run_number: 20, path: ".github/workflows/ci.yml", head_branch: branch, head_sha: sha, event: "merge_group" };
+  const repo = { id: 1494257570, full_name: REPO };
+  const workflow = { id: 17, workflow_id: 100002, run_number: 20, path: ".github/workflows/ci.yml", head_branch: branch, head_sha: sha, event: "merge_group" };
   function workflowEvent(attempt: number, action: "completed" | "in_progress", event = "merge_group") {
     return normalize("workflow_run", `delivery-${attempt}-${action}`, {
       action, repository: repo,
@@ -195,7 +195,7 @@ describe("hygiene with verified merge group CI", () => {
   }
   const completion = workflowEvent(1, "completed");
 
-  const maintainer = { id: 6456095, login: "Rob1Ham" };
+  const maintainer = { id: 84518844, login: "0xFredrik" };
   function queue(leaseValid = true, enabled = true, platform = false) {
     const filename = "infra/lambdas/hygiene/example.ts";
     const title = "infra: clarify queue checks";
@@ -268,15 +268,15 @@ describe("hygiene with verified merge group CI", () => {
           return jsonResponse(run);
         });
       }
-      if (path === "/actions/workflows/448495780/runs") {
+      if (path === "/actions/workflows/100002/runs") {
         state.beforeRunRead();
         if (state.missingRun) return jsonResponse({ total_count: 0, workflow_runs: [] });
       }
       const attempt = { ...workflow, status: state.status, conclusion: state.conclusion, run_attempt: state.attempt };
-      if (path === "/actions/workflows/448495780/runs") return jsonResponse({ total_count: 1, workflow_runs: [
+      if (path === "/actions/workflows/100002/runs") return jsonResponse({ total_count: 1, workflow_runs: [
         { ...attempt, repository: repo, head_repository: repo },
       ] });
-      if (path === `/contents/${workflow.path}`) return jsonResponse({ path: workflow.path, type: "file", sha: "7b69098b3a31735ae41de702c0167dd15b5e3e63" });
+      if (path === `/contents/${workflow.path}`) return jsonResponse({ path: workflow.path, type: "file", sha: "ccca7e7e4e4bee8f823f0da078a2296a2fd6648f" });
       if (path === `/actions/runs/17/attempts/${state.attempt}/jobs`) return jsonResponse({
         total_count: 1, jobs: [{ ...attempt, run_id: 17, name: "ci-merge-group" }],
       });
@@ -516,7 +516,7 @@ describe("hygiene with verified merge group CI", () => {
     state.reviewState = "APPROVED";
     state.actionsUnavailable = true;
     const start = fetch.requests.length;
-    const failure = { name: "shrincs-gate", status: "completed", conclusion: "failure" };
+    const failure = { name: "sphincs-gate", status: "completed", conclusion: "failure" };
     await h(wake);
     expect(groupChecks()).toMatchObject([failure, failure]);
     await h(wake);
@@ -574,7 +574,7 @@ describe("hygiene with verified merge group CI", () => {
       await h(completion);
       expect(checks[0]!.conclusion).not.toBe("success");
     }
-    const failure = { name: "shrincs-gate", status: "completed", conclusion: "failure" };
+    const failure = { name: "sphincs-gate", status: "completed", conclusion: "failure" };
     expect(checks.slice(1)).toMatchObject([
       { ...failure, head_sha: sha },
       { ...failure, head_sha: HEAD, output: { summary: expect.stringContaining("platform-approval-required") } },
@@ -692,8 +692,8 @@ describe("hygiene main", () => {
     const s = setup();
     const r = await s.h(prEvent());
     expect(r).toEqual({ evaluated: [5], closed: [], intake: ["FND-000005"] });
-    expect(s.broker.calls[0]).toMatchObject({ name: "shrincs-review-broker-hygiene", payload: { action: "token" } });
-    expect(s.gh.checks).toEqual([expect.objectContaining({ name: "shrincs-gate", head_sha: HEAD, status: "completed", conclusion: "success" })]);
+    expect(s.broker.calls[0]).toMatchObject({ name: "sphincs-review-broker-hygiene", payload: { action: "token" } });
+    expect(s.gh.checks).toEqual([expect.objectContaining({ name: "sphincs-gate", head_sha: HEAD, status: "completed", conclusion: "success" })]);
     // Differential labels: the stale hygiene label goes; triage:* is never touched.
     expect(s.gh.labels).toEqual([{ remove: "hygiene:lease-unverified" }]);
     expect(s.api.events).toHaveLength(1);

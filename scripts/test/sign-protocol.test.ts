@@ -34,15 +34,15 @@ let keyPath: string;
 let allowedPath: string;
 
 function protocolFiles(version = "0.3.0", currentVersion = version): Map<string, string> {
-  const text = `SHRINCS.REVIEW AGENT PROTOCOL\nVersion: ${version}\nDate: 2026-12-10\n\nbody\n`;
-  const cur = currentVersion === version ? text : `SHRINCS.REVIEW AGENT PROTOCOL\nVersion: ${currentVersion}\nDate: 2026-12-11\n\nnewer\n`;
+  const text = `SPHINCS.REVIEW AGENT PROTOCOL\nVersion: ${version}\nDate: 2026-12-10\n\nbody\n`;
+  const cur = currentVersion === version ? text : `SPHINCS.REVIEW AGENT PROTOCOL\nVersion: ${currentVersion}\nDate: 2026-12-11\n\nnewer\n`;
   return new Map([
     [`protocol/versions/protocol-v${version}.txt`, text],
     ["protocol/protocol.txt", cur],
     ["protocol/SHA256SUMS", `${sha(cur)}  protocol.txt\n${sha(text)}  versions/protocol-v${version}.txt\n`],
     ["README.md", `| SHA-256 | \`${sha(cur)}\` |\n`],
-    ["config/project.json", JSON.stringify({ contentRepo: "shrincsnet/shrincs.review", protocolVersion: currentVersion })],
-    ["protocol/shrincs-protocol.pub", "untrusted comment: minisign public key C1DA24EE77117EA2\nRWSifhF37iTawYJBp2Wcf8ipSbwUiKul+DwO5xPLLpl3JZg1Fw3dEDee\n"],
+    ["config/project.json", JSON.stringify({ contentRepo: "0xFredrik/sphincs.review", protocolVersion: currentVersion })],
+    ["protocol/sphincs-protocol.pub", "untrusted comment: minisign public key AABBCCDD11223344\nRWREMyIR3cy7qgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n"],
   ]);
 }
 
@@ -125,8 +125,8 @@ function deps(w: World, env: Record<string, string | undefined> = {}): Deps & { 
         if (args[0] === "auth") return w.gh === "ok" ? ok() : fail("not logged in");
         if (args[1] === "list") return ok(w.prs.join("\n"));
         if (args[1] === "create") {
-          w.prs.push("https://github.com/shrincsnet/shrincs.review/pull/99");
-          return ok("https://github.com/shrincsnet/shrincs.review/pull/99\n");
+          w.prs.push("https://github.com/0xFredrik/sphincs.review/pull/99");
+          return ok("https://github.com/0xFredrik/sphincs.review/pull/99\n");
         }
       }
       return fail(`unexpected ${line}`);
@@ -139,7 +139,7 @@ const mutating = (calls: string[]) => calls.filter((c) => MUTATING.some((r) => r
 
 beforeEach(() => {
   tmp = mkdtempSync(join(tmpdir(), "sign-protocol-test-"));
-  keyPath = join(tmp, "shrincs-protocol.key");
+  keyPath = join(tmp, "sphincs-protocol.key");
   writeFileSync(keyPath, SECRET);
   allowedPath = join(tmp, "allowed_signers");
   writeFileSync(allowedPath, "owner@example.invalid ssh-ed25519 AAAA\n");
@@ -178,7 +178,7 @@ describe("sign-protocol", () => {
 
   it("refuses when the version file does not match SHA256SUMS, before any tag or signature", () => {
     const w = world();
-    w.main.set("protocol/versions/protocol-v0.3.0.txt", "SHRINCS.REVIEW AGENT PROTOCOL\nVersion: 0.3.0\ntampered\n");
+    w.main.set("protocol/versions/protocol-v0.3.0.txt", "SPHINCS.REVIEW AGENT PROTOCOL\nVersion: 0.3.0\ntampered\n");
     const r = run(w, ["0.3.0", "--key", keyPath]);
     expect(r.code).toBe(EXIT.precondition);
     expect(r.err).toMatch(/refusing to sign: protocol\/versions\/protocol-v0\.3\.0\.txt .* SHA256SUMS records/);
@@ -187,7 +187,7 @@ describe("sign-protocol", () => {
 
   it("refuses when protocol.txt claims the version but differs from the versions/ copy", () => {
     const w = world();
-    w.main.set("protocol/protocol.txt", "SHRINCS.REVIEW AGENT PROTOCOL\nVersion: 0.3.0\nother\n");
+    w.main.set("protocol/protocol.txt", "SPHINCS.REVIEW AGENT PROTOCOL\nVersion: 0.3.0\nother\n");
     const r = run(w, ["0.3.0", "--key", keyPath]);
     expect(r.code).toBe(EXIT.precondition);
     expect(r.err).toMatch(/protocol\/protocol\.txt at .* SHA256SUMS records/);
@@ -280,7 +280,7 @@ describe("sign-protocol", () => {
 
   it("refuses when an existing tag is on an older commit whose version file differs from main's", () => {
     const old = protocolFiles();
-    const text = "SHRINCS.REVIEW AGENT PROTOCOL\nVersion: 0.3.0\nDate: 2026-12-09\n\nolder body\n";
+    const text = "SPHINCS.REVIEW AGENT PROTOCOL\nVersion: 0.3.0\nDate: 2026-12-09\n\nolder body\n";
     old.set("protocol/versions/protocol-v0.3.0.txt", text);
     old.set("protocol/protocol.txt", text);
     old.set("protocol/SHA256SUMS", `${sha(text)}  protocol.txt\n${sha(text)}  versions/protocol-v0.3.0.txt\n`);
@@ -316,7 +316,7 @@ describe("sign-protocol", () => {
       expect(w.calls.some((c) => c.startsWith("gh pr create"))).toBe(false);
       expect(r.out).toMatch(/gh is not on PATH or not authenticated/);
       expect(r.out).toMatch(/gh pr create --base main --head m\/protocol-sign-v0-3-0 --title 'protocol: minisign signature for v0\.3\.0' --body-file \S+pr-body\.md/);
-      expect(r.out).toContain("https://github.com/shrincsnet/shrincs.review/compare/main...m/protocol-sign-v0-3-0?expand=1");
+      expect(r.out).toContain("https://github.com/0xFredrik/sphincs.review/compare/main...m/protocol-sign-v0-3-0?expand=1");
     }
   });
 

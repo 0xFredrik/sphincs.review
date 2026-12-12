@@ -104,8 +104,8 @@ describe("quarantine-only grants and resources", () => {
     expect(t).toMatch(/key\s+= "durationBeforeInterruption"\s*\n\s*value = "PT2M"/);
     expect(t).toMatch(/resource_type\s+= "aws:ec2:spot-instance"/);
     expect(t).toMatch(/selection_mode = "ALL"/);
-    expect(t).toMatch(/key\s+= "shrincs:test-scenario"\s*\n\s*value = "spot-requeue"/);
-    expect(t).toMatch(/key\s+= "shrincs:test"\s*\n\s*value = "true"/);
+    expect(t).toMatch(/key\s+= "sphincs:test-scenario"\s*\n\s*value = "spot-requeue"/);
+    expect(t).toMatch(/key\s+= "sphincs:test"\s*\n\s*value = "true"/);
     expect(t).toMatch(/stop_condition \{\s*source = "none"\s*\}/);
     expect(t).not.toMatch(/resource_arns/);
   });
@@ -114,8 +114,8 @@ describe("quarantine-only grants and resources", () => {
     const p = block(RF, "aws_iam_role_policy", "fis_spot_test");
     expect([...p.matchAll(/Action\s+= "([^"]+)"/g)].map((m) => m[1]).sort()).toEqual(["ec2:DescribeInstances", "ec2:SendSpotInstanceInterruptions"]);
     const send = /Sid\s+= "InterruptTestSpotOnly"[\s\S]*?\} \}/.exec(p)?.[0] ?? "";
-    expect(send).toMatch(/"ec2:ResourceTag\/shrincs:test"\s+= "true"/);
-    expect(send).toMatch(/"ec2:ResourceTag\/shrincs:test-scenario" = "spot-requeue"/);
+    expect(send).toMatch(/"ec2:ResourceTag\/sphincs:test"\s+= "true"/);
+    expect(send).toMatch(/"ec2:ResourceTag\/sphincs:test-scenario" = "spot-requeue"/);
     expect(send).toMatch(/instance\/\*/);
   });
   it("outputs the template id (null in live)", () => {
@@ -134,7 +134,7 @@ describe("runner isolation unchanged by the mode work (03 §2.3 B, §3.3)", () =
     expect(block(RF, "aws_vpc_security_group_egress_rule", "runner_s3")).toMatch(/prefix_list_id\s+= data\.aws_ec2_managed_prefix_list\.s3\.id/);
     for (const n of ["runner_dns_tcp", "runner_dns_udp"]) expect(block(RF, "aws_vpc_security_group_egress_rule", n)).toMatch(/from_port\s+= 53\s*\n\s*to_port\s+= 53\s*\n\s*cidr_ipv4\s+= var\.runner_vpc_resolver_cidr/);
   });
-  it("shrincs-runner-io: per-VM keys via ${aws:userid}, never the undocumented ${ec2:InstanceId}", () => {
+  it("sphincs-runner-io: per-VM keys via ${aws:userid}, never the undocumented ${ec2:InstanceId}", () => {
     const p = block(RF, "aws_iam_role_policy", "runner_io");
     expect(p).toContain('"${aws_s3_bucket.staging.arn}/jobs/$${aws:userid}/*"');
     expect(p).toContain('"${aws_s3_bucket.results.arn}/results/$${aws:userid}/result.tar.zst"');

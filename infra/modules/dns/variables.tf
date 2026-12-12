@@ -5,7 +5,7 @@ variable "zone_id" {
 
 variable "apex_domain" {
   type    = string
-  default = "shrincs.review"
+  default = "sphincs.review"
 }
 
 variable "launch" {

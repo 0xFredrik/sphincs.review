@@ -68,13 +68,13 @@ locals {
 
 resource "aws_s3_bucket" "staging" {
   bucket = var.staging_bucket_name
-  tags   = { "shrincs:role" = "job" }
+  tags   = { "sphincs:role" = "job" }
 }
 
 # Unversioned on purpose: If-None-Match: * makes the result upload single-use (03 §2.3 B).
 resource "aws_s3_bucket" "results" {
   bucket = var.results_bucket_name
-  tags   = { "shrincs:role" = "job" }
+  tags   = { "sphincs:role" = "job" }
 }
 
 resource "aws_s3_bucket_public_access_block" "staging" {
@@ -179,7 +179,7 @@ resource "aws_security_group" "runner" {
   name        = "${var.name_prefix}-runner"
   description = "Job and checker VMs: zero inbound; egress only to S3 prefix list and VPC resolver"
   vpc_id      = var.runner_vpc_id
-  tags        = { "shrincs:role" = "job" }
+  tags        = { "sphincs:role" = "job" }
 }
 
 resource "aws_vpc_security_group_egress_rule" "runner_s3" {
@@ -209,7 +209,7 @@ resource "aws_vpc_security_group_egress_rule" "runner_dns_tcp" {
   description       = "Resolver; DNS Firewall allows bucket FQDNs only"
 }
 
-# ---------------------------------------------------------------- shrincs-runner-io instance profile
+# ---------------------------------------------------------------- sphincs-runner-io instance profile
 
 data "aws_iam_policy_document" "ec2_assume" {
   statement {
@@ -222,9 +222,9 @@ data "aws_iam_policy_document" "ec2_assume" {
 }
 
 resource "aws_iam_role" "runner_io" {
-  name               = "shrincs-runner-io"
+  name               = "sphincs-runner-io"
   assume_role_policy = data.aws_iam_policy_document.ec2_assume.json
-  tags               = { "shrincs:role" = "job" }
+  tags               = { "sphincs:role" = "job" }
 }
 
 # Only: read toolchains + its own input, write exactly one result key. Zero EC2/KMS/Secrets/SQS rights.
@@ -259,7 +259,7 @@ resource "aws_iam_role_policy" "runner_io" {
 }
 
 resource "aws_iam_instance_profile" "runner_io" {
-  name = "shrincs-runner-io"
+  name = "sphincs-runner-io"
   role = aws_iam_role.runner_io.name
 }
 
@@ -320,15 +320,15 @@ resource "aws_launch_template" "job" {
 
   tag_specifications {
     resource_type = "instance"
-    tags          = { "shrincs:role" = each.value.role, "shrincs:job-type" = each.key, project = "shrincs-review" }
+    tags          = { "sphincs:role" = each.value.role, "sphincs:job-type" = each.key, project = "sphincs-review" }
   }
 
   tag_specifications {
     resource_type = "volume"
-    tags          = { "shrincs:role" = each.value.role, "shrincs:job-type" = each.key, project = "shrincs-review" }
+    tags          = { "sphincs:role" = each.value.role, "sphincs:job-type" = each.key, project = "sphincs-review" }
   }
 
-  tags = { "shrincs:role" = each.value.role }
+  tags = { "sphincs:role" = each.value.role }
 }
 
 # ---------------------------------------------------------------- queue + jobs table
@@ -368,7 +368,7 @@ resource "aws_dynamodb_table" "jobs" {
   server_side_encryption {
     enabled = true
   }
-  tags = { "shrincs:role" = "job" }
+  tags = { "sphincs:role" = "job" }
 }
 
 # ---------------------------------------------------------------- Lambda roles
@@ -387,7 +387,7 @@ resource "aws_iam_role" "fn" {
   for_each           = local.lambda_names
   name               = "${var.name_prefix}-${each.key}"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags               = { "shrincs:role" = each.key }
+  tags               = { "sphincs:role" = each.key }
 }
 
 resource "aws_cloudwatch_log_group" "fn" {
@@ -422,13 +422,13 @@ resource "aws_iam_role_policy" "dispatcher" {
         Effect   = "Allow"
         Action   = "ec2:RunInstances"
         Resource = "arn:aws:ec2:${var.region}:${local.account_id}:instance/*"
-        # The dispatcher passes TagSpecifications (shrincs:role) explicitly in the RunInstances call, so the
+        # The dispatcher passes TagSpecifications (sphincs:role) explicitly in the RunInstances call, so the
         # request-tag condition holds regardless of the tags the launch template adds. The instance may
-        # carry only the shrincs-runner-io profile.
+        # carry only the sphincs-runner-io profile.
         # Instance type and IMDS settings are checked here too, so a request that overrides the template fails.
         Condition = {
           ArnLike       = { "ec2:LaunchTemplate" = local.template_arns }
-          StringLike    = { "aws:RequestTag/shrincs:role" = ["job", "checker"] }
+          StringLike    = { "aws:RequestTag/sphincs:role" = ["job", "checker"] }
           ArnEquals     = { "ec2:InstanceProfile" = aws_iam_instance_profile.runner_io.arn }
           StringEquals  = { "ec2:InstanceType" = local.instance_types, "ec2:MetadataHttpTokens" = "required" }
           NumericEquals = { "ec2:MetadataHttpPutResponseHopLimit" = "1" }
@@ -474,7 +474,7 @@ resource "aws_iam_role_policy" "dispatcher" {
         Effect    = "Allow"
         Action    = "ec2:TerminateInstances"
         Resource  = "arn:aws:ec2:${var.region}:${local.account_id}:instance/*"
-        Condition = { StringEquals = { "ec2:ResourceTag/shrincs:role" = "job" } }
+        Condition = { StringEquals = { "ec2:ResourceTag/sphincs:role" = "job" } }
       },
       {
         Sid      = "Describe"
@@ -483,7 +483,7 @@ resource "aws_iam_role_policy" "dispatcher" {
         Resource = "*"
       },
       {
-        # Owner decision: job VMs carry the shrincs-runner-io profile, so the dispatcher needs PassRole for
+        # Owner decision: job VMs carry the sphincs-runner-io profile, so the dispatcher needs PassRole for
         # exactly that one role, to EC2 only; the statements above tie it to our launch templates.
         Sid       = "PassRunnerIoOnly"
         Effect    = "Allow"
@@ -570,7 +570,7 @@ resource "aws_iam_role_policy" "reaper" {
         Effect    = "Allow"
         Action    = "ec2:TerminateInstances"
         Resource  = "arn:aws:ec2:${var.region}:${local.account_id}:instance/*"
-        Condition = { StringEquals = { "ec2:ResourceTag/shrincs:role" = ["job", "checker"] } }
+        Condition = { StringEquals = { "ec2:ResourceTag/sphincs:role" = ["job", "checker"] } }
       },
       { Sid = "JobsTable", Effect = "Allow", Action = ["dynamodb:GetItem", "dynamodb:UpdateItem", "dynamodb:Query", "dynamodb:Scan"], Resource = aws_dynamodb_table.jobs.arn },
       { Sid = "RequeueSpotOnce", Effect = "Allow", Action = "sqs:SendMessage", Resource = aws_sqs_queue.jobs.arn },
@@ -582,7 +582,7 @@ resource "aws_iam_role_policy" "reaper" {
         Effect    = "Allow"
         Action    = "cloudwatch:PutMetricData"
         Resource  = "*"
-        Condition = { StringEquals = { "cloudwatch:namespace" = "Shrincs/Runners" } }
+        Condition = { StringEquals = { "cloudwatch:namespace" = "Sphincs/Runners" } }
       }
     ]
   })
@@ -622,7 +622,7 @@ resource "aws_lambda_function" "fn" {
   }
 
   depends_on = [aws_cloudwatch_log_group.fn]
-  tags       = { "shrincs:role" = each.key }
+  tags       = { "sphincs:role" = each.key }
 }
 
 resource "aws_lambda_event_source_mapping" "dispatcher" {
@@ -700,7 +700,7 @@ resource "aws_lambda_permission" "reaper_events" {
 
 # ---------------------------------------------------------------- FIS Spot-interruption test (quarantine only, ADR 5094)
 # Phase 4 `spot-requeue`: the operator starts this template after inject.sh launched a Spot test VM. It interrupts only
-# Spot instances tagged shrincs:test-scenario=spot-requeue AND shrincs:test=true (FIS ANDs multiple resource tags:
+# Spot instances tagged sphincs:test-scenario=spot-requeue AND sphincs:test=true (FIS ANDs multiple resource tags:
 # UNVERIFIED against AWS), and the role it assumes can interrupt only instances carrying both tags.
 
 data "aws_iam_policy_document" "fis_assume" {
@@ -722,7 +722,7 @@ resource "aws_iam_role" "fis_spot_test" {
   count              = local.quarantine ? 1 : 0
   name               = "${var.name_prefix}-fis-spot-requeue-test"
   assume_role_policy = data.aws_iam_policy_document.fis_assume.json
-  tags               = { "shrincs:role" = "test" }
+  tags               = { "sphincs:role" = "test" }
 }
 
 resource "aws_iam_role_policy" "fis_spot_test" {
@@ -738,8 +738,8 @@ resource "aws_iam_role_policy" "fis_spot_test" {
         Action   = "ec2:SendSpotInstanceInterruptions"
         Resource = "arn:aws:ec2:${var.region}:${local.account_id}:instance/*"
         Condition = { StringEquals = {
-          "ec2:ResourceTag/shrincs:test"          = "true"
-          "ec2:ResourceTag/shrincs:test-scenario" = "spot-requeue"
+          "ec2:ResourceTag/sphincs:test"          = "true"
+          "ec2:ResourceTag/sphincs:test-scenario" = "spot-requeue"
         } }
       },
       {
@@ -777,11 +777,11 @@ resource "aws_fis_experiment_template" "spot_requeue" {
     resource_type  = "aws:ec2:spot-instance"
     selection_mode = "ALL"
     resource_tag {
-      key   = "shrincs:test-scenario"
+      key   = "sphincs:test-scenario"
       value = "spot-requeue"
     }
     resource_tag {
-      key   = "shrincs:test"
+      key   = "sphincs:test"
       value = "true"
     }
   }
@@ -790,7 +790,7 @@ resource "aws_fis_experiment_template" "spot_requeue" {
     source = "none"
   }
 
-  tags = { Name = "${var.name_prefix}-spot-requeue-test", "shrincs:role" = "test" }
+  tags = { Name = "${var.name_prefix}-spot-requeue-test", "sphincs:role" = "test" }
 }
 
 # ---------------------------------------------------------------- Budgets action: deny RunInstances at the hard ceiling

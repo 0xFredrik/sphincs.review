@@ -16,12 +16,12 @@ set -euo pipefail
 
 REGION=us-east-1
 CANONICAL_OWNER=099720109477
-PROJECT_TAG=shrincs-review
+PROJECT_TAG=sphincs-review
 MAX_ROOTFS_BYTES=3221225472 # 3 GiB (03 §2.3 B)
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 PINS="$HERE/pins.json"
-TOFU_BIN="${SHRINCS_BAKE_TOFU:-tofu}"
+TOFU_BIN="${SPHINCS_BAKE_TOFU:-tofu}"
 POLL="${BAKE_POLL_SECONDS:-15}"
 CONSOLE_ATTEMPTS="${BAKE_CONSOLE_ATTEMPTS:-20}"
 
@@ -38,9 +38,9 @@ DRY_RUN=0
 BUNDLE_FILES=(
   "infra/images/runner/provision.sh:provision.sh"
   "infra/images/runner/pins.json:pins.json"
-  "infra/images/runner/agent/shrincs-agent.py:agent/shrincs-agent.py"
+  "infra/images/runner/agent/sphincs-agent.py:agent/sphincs-agent.py"
   "infra/images/runner/agent/run-harness.sh:agent/run-harness.sh"
-  "infra/images/runner/agent/shrincs-agent.service:agent/shrincs-agent.service"
+  "infra/images/runner/agent/sphincs-agent.service:agent/sphincs-agent.service"
   "infra/images/runner/agent/nftables.conf:agent/nftables.conf"
   "infra/tests/isolation/check-isolation.sh:tests/check-isolation.sh"
 )
@@ -80,7 +80,7 @@ awsc() {
 # In dry-run, a value the API would have returned is replaced by a placeholder.
 dry() { if [ "$DRY_RUN" = 1 ] && { [ -z "$1" ] || [ "$1" = null ]; }; then echo "$2"; else echo "$1"; fi; }
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/shrincs-bake.XXXXXX")"
+WORK="$(mktemp -d "${TMPDIR:-/tmp}/sphincs-bake.XXXXXX")"
 INSTANCE_ID=""
 SG_ID=""
 BUNDLE_URI=""
@@ -88,14 +88,14 @@ BUCKET_KEY="" # bucket/key pair of the bundle, set before the upload
 BUNDLE_VERSION=""
 IMAGE_ID=""
 BAKE_ID=""
-DISCOVER=0 # set once a resource tagged shrincs:bake-id=$BAKE_ID may exist
+DISCOVER=0 # set once a resource tagged sphincs:bake-id=$BAKE_ID may exist
 SUCCESS=0
 CLEANED=0
 
-# Every resource is tagged shrincs:bake-id=$BAKE_ID at creation, so the trap finds what an interrupted call created
+# Every resource is tagged sphincs:bake-id=$BAKE_ID at creation, so the trap finds what an interrupted call created
 # even when its id never came back. Prints unique ids (the known one first).
 uniq_ids() { printf '%s\n' "$@" | awk 'NF && !seen[$0]++'; }
-by_tag() { printf 'Name=tag:shrincs:bake-id,Values=%s' "$BAKE_ID"; }
+by_tag() { printf 'Name=tag:sphincs:bake-id,Values=%s' "$BAKE_ID"; }
 
 cleanup() {
   local rc=$?
@@ -174,7 +174,7 @@ for v in AWS_REGION AWS_DEFAULT_REGION; do
   [ -z "$val" ] || [ "$val" = "$REGION" ] || die "$v=$val: the bake runs in $REGION only"
 done
 [[ "$TIMEOUT_MIN" =~ ^[0-9]+$ ]] || die "--timeout-minutes must be a number"
-jq -e '.schema == "shrincs-runner-pins-1"' "$PINS" >/dev/null || die "$PINS: not a shrincs-runner-pins-1 file"
+jq -e '.schema == "sphincs-runner-pins-1"' "$PINS" >/dev/null || die "$PINS: not a sphincs-runner-pins-1 file"
 [ "$(jq -r .base_ami.owner "$PINS")" = "$CANONICAL_OWNER" ] || die "pins.json base_ami.owner must be $CANONICAL_OWNER"
 NAME_PATTERN="$(jq -r .base_ami.name_pattern "$PINS")"
 ARCH="$(jq -r .base_ami.architecture "$PINS")"
@@ -207,33 +207,33 @@ tofu_out() {
   "$TOFU_BIN" -chdir="$REPO/infra/envs/prod" output -raw "$1" 2>/dev/null
 }
 
-# Subnet: --subnet, else `tofu output bake_subnet_id`, else the single subnet tagged shrincs:role=bake.
+# Subnet: --subnet, else `tofu output bake_subnet_id`, else the single subnet tagged sphincs:role=bake.
 if [ -z "$SUBNET" ]; then
   SUBNET="$(tofu_out bake_subnet_id || true)"
   [[ "$SUBNET" =~ ^subnet-[0-9a-f]+$ ]] || SUBNET=""
   [ -n "$SUBNET" ] && log "subnet $SUBNET (tofu output bake_subnet_id)"
 fi
 if [ -z "$SUBNET" ]; then
-  FOUND="$(awsc ec2 describe-subnets --filters Name=tag:shrincs:role,Values=bake | jq -r '[.Subnets[]?.SubnetId] | join(" ")')"
+  FOUND="$(awsc ec2 describe-subnets --filters Name=tag:sphincs:role,Values=bake | jq -r '[.Subnets[]?.SubnetId] | join(" ")')"
   read -r -a FOUND_ARR <<<"$FOUND"
   if [ "$DRY_RUN" = 1 ] && [ "${#FOUND_ARR[@]}" = 0 ]; then FOUND_ARR=(subnet-DRYRUN); fi
-  [ "${#FOUND_ARR[@]}" = 1 ] || die "expected exactly one subnet tagged shrincs:role=bake, found ${#FOUND_ARR[@]} (${FOUND:-none}); pass --subnet"
+  [ "${#FOUND_ARR[@]}" = 1 ] || die "expected exactly one subnet tagged sphincs:role=bake, found ${#FOUND_ARR[@]} (${FOUND:-none}); pass --subnet"
   SUBNET="${FOUND_ARR[0]}"
-  log "subnet $SUBNET (tag shrincs:role=bake)"
+  log "subnet $SUBNET (tag sphincs:role=bake)"
 fi
 [[ "$SUBNET" =~ ^subnet-[0-9a-zA-Z]+$ ]] || die "bad subnet id: $SUBNET"
 SUBNET_JSON="$(awsc ec2 describe-subnets --subnet-ids "$SUBNET")"
-SUBNET_ROLE="$(dry "$(jq -r '.Subnets[0].Tags[]? | select(.Key=="shrincs:role") | .Value' <<<"$SUBNET_JSON")" bake)"
+SUBNET_ROLE="$(dry "$(jq -r '.Subnets[0].Tags[]? | select(.Key=="sphincs:role") | .Value' <<<"$SUBNET_JSON")" bake)"
 VPC_ID="$(dry "$(jq -r '.Subnets[0].VpcId // empty' <<<"$SUBNET_JSON")" vpc-DRYRUN)"
-[ "$SUBNET_ROLE" = bake ] || die "subnet $SUBNET has shrincs:role=${SUBNET_ROLE:-<none>}; the bake only runs in the bake subnet (03 §3.1)"
+[ "$SUBNET_ROLE" = bake ] || die "subnet $SUBNET has sphincs:role=${SUBNET_ROLE:-<none>}; the bake only runs in the bake subnet (03 §3.1)"
 VPC_JSON="$(awsc ec2 describe-vpcs --vpc-ids "$VPC_ID")"
-VPC_ROLE="$(jq -r '.Vpcs[0].Tags[]? | select(.Key=="shrincs:role") | .Value' <<<"$VPC_JSON")"
+VPC_ROLE="$(jq -r '.Vpcs[0].Tags[]? | select(.Key=="sphincs:role") | .Value' <<<"$VPC_JSON")"
 VPC_NAME="$(jq -r '.Vpcs[0].Tags[]? | select(.Key=="Name") | .Value' <<<"$VPC_JSON")"
 VPC_CIDR="$(dry "$(jq -r '.Vpcs[0].CidrBlock // empty' <<<"$VPC_JSON")" 10.42.0.0/16)"
-if [ "$VPC_ROLE" = runner-network ] || [ "$VPC_NAME" = shrincs-runners ] || [ "$VPC_CIDR" = 10.43.0.0/16 ]; then
+if [ "$VPC_ROLE" = runner-network ] || [ "$VPC_NAME" = sphincs-runners ] || [ "$VPC_CIDR" = 10.43.0.0/16 ]; then
   die "subnet $SUBNET is in the runner VPC ($VPC_ID); the bake never runs there (03 §2.3 B, C4)"
 fi
-[ "$DRY_RUN" = 1 ] || [ "$VPC_ROLE" = network ] || die "VPC $VPC_ID is not the main VPC (shrincs:role=${VPC_ROLE:-<none>})"
+[ "$DRY_RUN" = 1 ] || [ "$VPC_ROLE" = network ] || die "VPC $VPC_ID is not the main VPC (sphincs:role=${VPC_ROLE:-<none>})"
 # Amazon DNS server = VPC base + 2 (e.g. 10.42.0.2).
 IFS=./ read -r o1 o2 o3 o4 _ <<<"$VPC_CIDR"
 RESOLVER="$o1.$o2.$o3.$((o4 + 2))"
@@ -276,7 +276,7 @@ awsc s3api head-bucket --bucket "$BUCKET" >/dev/null || die "bucket $BUCKET not 
 # ---------------------------------------------------------------- bundle
 
 BAKE_ID="$(date -u +%Y%m%dt%H%M%Sz)-$SHORT_SHA"
-AMI_NAME="shrincs-runner-$BAKE_ID"
+AMI_NAME="sphincs-runner-$BAKE_ID"
 STAGE="$WORK/bundle"
 mkdir -p "$STAGE"
 for f in "${BUNDLE_FILES[@]}"; do
@@ -309,21 +309,21 @@ URL="$(awsc s3 presign "$BUNDLE_URI" --expires-in 3600)"
 [[ "$URL" =~ ^https://[^\'[:space:]]+$ ]] || die "unexpected presigned URL"
 
 # User data: download by presigned URL, check the sha256, unpack, run provision.sh. Markers go to the serial
-# console; the full log stays in /run/shrincs-bake.log (tmpfs, not in the image).
+# console; the full log stays in /run/sphincs-bake.log (tmpfs, not in the image).
 cat >"$WORK/user-data.sh" <<EOF
 #!/bin/bash
-# shrincs runner bake $BAKE_ID (infra/images/runner/bake.sh). No credentials on this VM.
+# sphincs runner bake $BAKE_ID (infra/images/runner/bake.sh). No credentials on this VM.
 set -u
 con() { echo "\$*" >/dev/console 2>/dev/null; echo "\$*"; }
-fail() { con "SHRINCS-BAKE-FAILED \$1"; sync; poweroff; exit 1; }
-con "SHRINCS-BAKE-STEP bootstrap"
+fail() { con "SPHINCS-BAKE-FAILED \$1"; sync; poweroff; exit 1; }
+con "SPHINCS-BAKE-STEP bootstrap"
 mkdir -p /root/bake && chmod 700 /root/bake || fail bootstrap-mkdir
 curl -fsS --proto =https --retry 5 --retry-connrefused --max-time 300 -o /root/bake.tar.gz '$URL' || fail bootstrap-download
 echo '$BUNDLE_SHA  /root/bake.tar.gz' | sha256sum -c --quiet - || fail bootstrap-sha256
 tar -xzf /root/bake.tar.gz -C /root/bake --no-same-owner --no-same-permissions || fail bootstrap-unpack
 rm -f /root/bake.tar.gz
 (cd /root/bake && sha256sum -c --quiet FILES.sha256) || fail bootstrap-files
-bash /root/bake/provision.sh --bundle-sha256 '$BUNDLE_SHA' >>/run/shrincs-bake.log 2>&1
+bash /root/bake/provision.sh --bundle-sha256 '$BUNDLE_SHA' >>/run/sphincs-bake.log 2>&1
 rc=\$?
 [ "\$rc" = 0 ] || fail "provision-exit-\$rc"
 EOF
@@ -331,12 +331,12 @@ EOF
 # ---------------------------------------------------------------- temporary security group: no inbound
 
 TAGS_JSON() { jq -nc --arg t "$1" --arg n "$2" --arg id "$BAKE_ID" \
-  '{ResourceType:$t, Tags:[{Key:"Name",Value:$n},{Key:"shrincs:role",Value:"bake"},{Key:"project",Value:"shrincs-review"},{Key:"shrincs:bake-id",Value:$id}]}'; }
+  '{ResourceType:$t, Tags:[{Key:"Name",Value:$n},{Key:"sphincs:role",Value:"bake"},{Key:"project",Value:"sphincs-review"},{Key:"sphincs:bake-id",Value:$id}]}'; }
 
 DISCOVER=1
-SG_JSON="$(awsc ec2 create-security-group --group-name "shrincs-bake-$BAKE_ID" --vpc-id "$VPC_ID" \
-  --description "shrincs runner bake $BAKE_ID: no inbound, egress 80/443 and DNS only" \
-  --tag-specifications "$(TAGS_JSON security-group "shrincs-bake-$BAKE_ID")")"
+SG_JSON="$(awsc ec2 create-security-group --group-name "sphincs-bake-$BAKE_ID" --vpc-id "$VPC_ID" \
+  --description "sphincs runner bake $BAKE_ID: no inbound, egress 80/443 and DNS only" \
+  --tag-specifications "$(TAGS_JSON security-group "sphincs-bake-$BAKE_ID")")"
 SG_ID="$(dry "$(jq -r '.GroupId // empty' <<<"$SG_JSON")" sg-DRYRUN)"
 [ -n "$SG_ID" ] || die "create-security-group returned no GroupId"
 log "security group $SG_ID"
@@ -357,13 +357,13 @@ NIC="$(jq -nc --arg s "$SUBNET" --arg g "$SG_ID" '[{DeviceIndex:0,SubnetId:$s,Gr
 BDM="$(jq -nc --arg d "$ROOT_DEV" --argjson v "$BASE_VOL" '[{DeviceName:$d,Ebs:{VolumeSize:$v,VolumeType:"gp3",Encrypted:true,DeleteOnTermination:true}}]')"
 # --client-token: a retried call never starts a second VM; the tags let the trap find the VM if we never see its id.
 RUN_JSON="$(awsc ec2 run-instances --image-id "$BASE_AMI" --instance-type "$INSTANCE_TYPE" --count 1 \
-  --client-token "shrincs-bake-$BAKE_ID" \
+  --client-token "sphincs-bake-$BAKE_ID" \
   --network-interfaces "$NIC" \
   --metadata-options HttpEndpoint=enabled,HttpTokens=required,HttpPutResponseHopLimit=1,InstanceMetadataTags=disabled \
   --block-device-mappings "$BDM" \
   --instance-initiated-shutdown-behavior stop \
   --user-data "file://$WORK/user-data.sh" \
-  --tag-specifications "$(TAGS_JSON instance "shrincs-bake-$BAKE_ID")" "$(TAGS_JSON volume "shrincs-bake-$BAKE_ID")")"
+  --tag-specifications "$(TAGS_JSON instance "sphincs-bake-$BAKE_ID")" "$(TAGS_JSON volume "sphincs-bake-$BAKE_ID")")"
 INSTANCE_ID="$(dry "$(jq -r '.Instances[0].InstanceId // empty' <<<"$RUN_JSON")" i-DRYRUN)"
 [ -n "$INSTANCE_ID" ] || die "run-instances returned no InstanceId"
 log "bake VM $INSTANCE_ID ($INSTANCE_TYPE) launched"
@@ -398,19 +398,19 @@ CONSOLE=""
 for i in $(seq 1 "$CONSOLE_ATTEMPTS"); do
   OUT="$(awsc ec2 get-console-output --instance-id "$INSTANCE_ID" --latest | jq -r '.Output // empty')" || OUT=""
   # CLI v2 normally decodes Output; decode here if it is still base64.
-  if [ -n "$OUT" ] && ! grep -q 'SHRINCS-BAKE-' <<<"$OUT"; then
+  if [ -n "$OUT" ] && ! grep -q 'SPHINCS-BAKE-' <<<"$OUT"; then
     DEC="$(base64 -d 2>/dev/null <<<"$OUT" || true)"
-    grep -q 'SHRINCS-BAKE-' <<<"$DEC" && OUT="$DEC"
+    grep -q 'SPHINCS-BAKE-' <<<"$DEC" && OUT="$DEC"
   fi
   OUT="$(tr -d '\r' <<<"$OUT")"
-  if grep -Eq '^SHRINCS-BAKE-(OK|FAILED)' <<<"$OUT"; then CONSOLE="$OUT"; break; fi
+  if grep -Eq '^SPHINCS-BAKE-(OK|FAILED)' <<<"$OUT"; then CONSOLE="$OUT"; break; fi
   [ "$DRY_RUN" = 1 ] && break
   log "console: no result marker yet (try $i/$CONSOLE_ATTEMPTS)"
   nap "$POLL"
 done
 if [ "$DRY_RUN" = 1 ]; then
-  log "DRY-RUN: would parse SHRINCS-BAKE-OK and the manifest, then:"
-  awsc ec2 create-image --instance-id "$INSTANCE_ID" --name "$AMI_NAME" --description "shrincs runner $BAKE_ID" \
+  log "DRY-RUN: would parse SPHINCS-BAKE-OK and the manifest, then:"
+  awsc ec2 create-image --instance-id "$INSTANCE_ID" --name "$AMI_NAME" --description "sphincs runner $BAKE_ID" \
     --tag-specifications "$(TAGS_JSON image "$AMI_NAME")" "$(TAGS_JSON snapshot "$AMI_NAME")" >/dev/null
   awsc ec2 describe-images --image-ids ami-DRYRUN >/dev/null
   awsc ec2 describe-snapshots --snapshot-ids snap-DRYRUN >/dev/null
@@ -419,29 +419,29 @@ if [ "$DRY_RUN" = 1 ]; then
 fi
 if [ -z "$CONSOLE" ]; then
   tr -d '\r' <<<"$OUT" | tail -n 30 | sed 's/^/  console: /' >&2
-  die "no SHRINCS-BAKE-OK / SHRINCS-BAKE-FAILED on the serial console"
+  die "no SPHINCS-BAKE-OK / SPHINCS-BAKE-FAILED on the serial console"
 fi
-grep '^SHRINCS-BAKE-STEP ' <<<"$CONSOLE" | sed 's/^/  console: /' >&2 || true
-if grep -q '^SHRINCS-BAKE-FAILED' <<<"$CONSOLE"; then
-  STEP="$(grep '^SHRINCS-BAKE-FAILED' <<<"$CONSOLE" | head -n1 | cut -d' ' -f2-)"
-  grep '^SHRINCS-BAKE-LOG ' <<<"$CONSOLE" | sed 's/^SHRINCS-BAKE-LOG /  log: /' >&2 || true
+grep '^SPHINCS-BAKE-STEP ' <<<"$CONSOLE" | sed 's/^/  console: /' >&2 || true
+if grep -q '^SPHINCS-BAKE-FAILED' <<<"$CONSOLE"; then
+  STEP="$(grep '^SPHINCS-BAKE-FAILED' <<<"$CONSOLE" | head -n1 | cut -d' ' -f2-)"
+  grep '^SPHINCS-BAKE-LOG ' <<<"$CONSOLE" | sed 's/^SPHINCS-BAKE-LOG /  log: /' >&2 || true
   die "bake failed at step: $STEP"
 fi
 
 MANIFEST="$WORK/image-manifest.json"
-sed -n '/^SHRINCS-BAKE-MANIFEST-BEGIN/,/^SHRINCS-BAKE-MANIFEST-END/p' <<<"$CONSOLE" | sed '1d;$d' | tr -d ' \t' \
+sed -n '/^SPHINCS-BAKE-MANIFEST-BEGIN/,/^SPHINCS-BAKE-MANIFEST-END/p' <<<"$CONSOLE" | sed '1d;$d' | tr -d ' \t' \
   | base64 -d 2>/dev/null | gunzip -c >"$MANIFEST" 2>/dev/null || die "manifest missing or corrupt on the console"
 jq -e . "$MANIFEST" >/dev/null || die "manifest is not JSON"
 MANIFEST_SHA="$(sha256sum "$MANIFEST" | cut -d' ' -f1)"
 
 # The manifest must describe this bake.
 check() { jq -e "$1" "$MANIFEST" >/dev/null || die "manifest check failed: $2"; }
-check '.schema == "shrincs-runner-image-manifest-1"' "schema"
+check '.schema == "sphincs-runner-image-manifest-1"' "schema"
 jq -e --arg a "$BASE_AMI" '.base_ami.id == $a' "$MANIFEST" >/dev/null || die "manifest base AMI differs from $BASE_AMI"
 jq -e --arg s "$BUNDLE_SHA" '.bundle.sha256 == $s' "$MANIFEST" >/dev/null || die "manifest bundle sha256 differs"
 check '.cgroup.ok == true' "cgroup v2 delegation"
 jq -e --argjson m "$MAX_ROOTFS_BYTES" '.rootfs.used_bytes < $m' "$MANIFEST" >/dev/null || die "root fs used >= 3 GiB"
-check '.harness.tag | test("^localhost/shrincs-harness:[0-9a-f]{12}$")' "harness image tag"
+check '.harness.tag | test("^localhost/sphincs-harness:[0-9a-f]{12}$")' "harness image tag"
 while read -r sum path; do
   case "$path" in agent/*|tests/*)
     jq -e --arg p "$path" --arg s "$sum" '.agent_files[$p].sha256 == $s' "$MANIFEST" >/dev/null \
@@ -454,10 +454,10 @@ log "bake OK; manifest sha256 $MANIFEST_SHA"
 
 IMG_TAGS="$(TAGS_JSON image "$AMI_NAME" | jq -c --arg m "$MANIFEST_SHA" --arg b "$BASE_AMI" --arg s "$SOURCE_SHA" \
   --arg h "$(jq -r .harness.tag "$MANIFEST")" \
-  '.Tags = [.Tags[] | if .Key == "shrincs:role" then .Value = "runner-ami" else . end] + [{Key:"shrincs:manifest-sha256",Value:$m},{Key:"shrincs:base-ami",Value:$b},{Key:"shrincs:source-sha",Value:$s},{Key:"shrincs:harness-image",Value:$h}]')"
+  '.Tags = [.Tags[] | if .Key == "sphincs:role" then .Value = "runner-ami" else . end] + [{Key:"sphincs:manifest-sha256",Value:$m},{Key:"sphincs:base-ami",Value:$b},{Key:"sphincs:source-sha",Value:$s},{Key:"sphincs:harness-image",Value:$h}]')"
 SNAP_TAGS="$(jq -c '.ResourceType = "snapshot"' <<<"$IMG_TAGS")"
 IMAGE_ID="$(awsc ec2 create-image --instance-id "$INSTANCE_ID" --name "$AMI_NAME" \
-  --description "shrincs runner AMI $BAKE_ID (base $BASE_AMI, manifest $MANIFEST_SHA)" \
+  --description "sphincs runner AMI $BAKE_ID (base $BASE_AMI, manifest $MANIFEST_SHA)" \
   --tag-specifications "$IMG_TAGS" "$SNAP_TAGS" | jq -r '.ImageId // empty')"
 [ -n "$IMAGE_ID" ] || die "create-image returned no ImageId"
 log "AMI $IMAGE_ID ($AMI_NAME) pending"
@@ -490,7 +490,7 @@ jq --arg id "$IMAGE_ID" --arg name "$AMI_NAME" --arg region "$REGION" --arg snap
   --arg snapst "$SNAP_STATUS" --arg msha "$MANIFEST_SHA" --arg bake "$BAKE_ID" --arg sha "$SOURCE_SHA" \
   --argjson dirty "$SOURCE_DIRTY" --arg arn "${CALLER_ARN%/*}" --arg bsha "$BUNDLE_SHA" --arg subnet "$SUBNET" \
   --arg itype "$INSTANCE_TYPE" --arg bpin "$BASE_PIN_STATUS" \
-  '{schema:"shrincs-runner-bake-record-1",
+  '{schema:"sphincs-runner-bake-record-1",
     ami:{id:$id, name:$name, region:$region, snapshot_id:$snap,
          snapshot_full_size_bytes:(if $full == "" then null else ($full|tonumber) end), snapshot_size_status:$snapst},
     bake:{id:$bake, source_sha:$sha, source_dirty:$dirty, operator:$arn, bundle_sha256:$bsha, subnet:$subnet,

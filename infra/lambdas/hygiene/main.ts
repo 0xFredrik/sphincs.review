@@ -18,7 +18,7 @@ import { reconcileQueueEligibility, requireNativeQueueCi, reconcileQueueGate } f
 import { isQueueTip } from "./queue-identity.ts";
 
 export const REQUIRED_ENV = ["CONTENT_REPO", "TASK_API_BASE", "INTERNAL_HMAC_SECRET_ARN", "BROKER_FUNCTION_NAME", "AWS_REGION"] as const;
-export const OPTIONAL_ENV = ["DEFAULT_BRANCH", "GITHUB_API_BASE", "GITHUB_CALL_BUDGET", "DISCUSSION_QUEUE_URL", "VERIFY_MERGE_GROUP_CI", "QUEUE_CI_BUCKET"] as const;
+export const OPTIONAL_ENV = ["DEFAULT_BRANCH", "GITHUB_API_BASE", "GITHUB_CALL_BUDGET", "DISCUSSION_QUEUE_URL", "VERIFY_MERGE_GROUP_CI", "QUEUE_CI_BUCKET", "REVIEW_CI_WORKFLOW_ID"] as const;
 
 export type HygieneConfig = Record<(typeof REQUIRED_ENV)[number], string> & Partial<Record<(typeof OPTIONAL_ENV)[number], string>>;
 

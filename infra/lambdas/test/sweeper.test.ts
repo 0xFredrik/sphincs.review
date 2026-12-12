@@ -14,7 +14,7 @@ interface World {
 }
 
 function gate(n: number, conclusion: string, startedDaysAgo: number, now: number): SweepCheckRun {
-  return { id: n, head_sha: sha(n), status: "completed", conclusion, started_at: new Date(now - startedDaysAgo * DAY).toISOString(), app: { slug: "shrincs-review-bot" } };
+  return { id: n, head_sha: sha(n), status: "completed", conclusion, started_at: new Date(now - startedDaysAgo * DAY).toISOString(), app: { slug: "sphincs-review-bot" } };
 }
 
 function setup(w: World, over: Partial<SweeperDeps["config"]> = {}) {
@@ -24,7 +24,7 @@ function setup(w: World, over: Partial<SweeperDeps["config"]> = {}) {
   const repo = emptyRepo({ findings: [bundle(findingData("FND-000001", { claimed_severity: "high" }))] });
   const open = () => w.pulls.filter((p) => !p.closed);
   const deps: SweeperDeps = {
-    config: { gateCheckName: "shrincs-gate", gateAppSlug: "shrincs-review-bot", findingsCategory: "findings", staleWarnDays: 3, staleCloseDays: 7, conflictCloseDays: 3, pageSize: 2, maxApiCalls: 500, ...over },
+    config: { gateCheckName: "sphincs-gate", gateAppSlug: "sphincs-review-bot", findingsCategory: "findings", staleWarnDays: 3, staleCloseDays: 7, conflictCloseDays: 3, pageSize: 2, maxApiCalls: 500, ...over },
     github: {
       listPulls: async ({ page, per_page }) => open().slice((page - 1) * per_page, page * per_page).map((p) => structuredClone({ number: p.number, draft: p.draft, head: p.head, labels: p.labels })),
       getPull: async (n) => {

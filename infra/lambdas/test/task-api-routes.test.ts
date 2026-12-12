@@ -5,7 +5,7 @@ import { TaskApiClient } from "../lib/task-api.ts";
 
 function clientFor(env: TestEnv): TaskApiClient {
   return new TaskApiClient({
-    base: "https://api.shrincs.test",
+    base: "https://api.sphincs.test",
     secret: async () => env.hmacKey,
     now: () => env.clock.now(),
     sleep: async () => {},

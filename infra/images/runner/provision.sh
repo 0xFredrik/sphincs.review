@@ -2,17 +2,17 @@
 # provision.sh - runs as root on the temporary bake VM (started by bake.sh user data from /root/bake).
 # 03 §2.3 B "Image & SquashFS toolchains" / "Image supply chain"; CONTRACT.md §5 (AMI layout).
 #
-# Every step prints `SHRINCS-BAKE-STEP <step>` to the serial console. Any failure prints
-# `SHRINCS-BAKE-FAILED <step>` plus the last log lines (`SHRINCS-BAKE-LOG ...`) and powers off; bake.sh then makes
-# no AMI. Success prints the manifest (gzip+base64) between SHRINCS-BAKE-MANIFEST-BEGIN/END, then SHRINCS-BAKE-OK,
+# Every step prints `SPHINCS-BAKE-STEP <step>` to the serial console. Any failure prints
+# `SPHINCS-BAKE-FAILED <step>` plus the last log lines (`SPHINCS-BAKE-LOG ...`) and powers off; bake.sh then makes
+# no AMI. Success prints the manifest (gzip+base64) between SPHINCS-BAKE-MANIFEST-BEGIN/END, then SPHINCS-BAKE-OK,
 # then powers off (instance-initiated shutdown = stop, so bake.sh can image the stopped VM).
 #
 # The file can be sourced for tests: the helpers below have no side effects until main runs.
 set -Eeuo pipefail
 
 BAKE_DIR="${BAKE_DIR:-/root/bake}"
-STATE="${STATE:-/run/shrincs-bake-state}"
-LOG_FILE="${LOG_FILE:-/run/shrincs-bake.log}"
+STATE="${STATE:-/run/sphincs-bake-state}"
+LOG_FILE="${LOG_FILE:-/run/sphincs-bake.log}"
 CONSOLE="${CONSOLE:-/dev/console}"
 POWEROFF="${POWEROFF:-poweroff}"
 RUNNER_USER=runner
@@ -21,15 +21,15 @@ SUBID_START=100000
 SUBID_COUNT=65536
 MAX_ROOTFS_BYTES=3221225472 # 3 GiB
 DELEGATE_CONTROLLERS="cpu cpuset io memory pids"
-HARNESS_WORK=/var/tmp/shrincs-harness
+HARNESS_WORK=/var/tmp/sphincs-harness
 CURRENT_STEP=start
 
 # Agent files: bundle path -> installed path, mode (CONTRACT.md §5).
 AGENT_FILES=(
-  "agent/shrincs-agent.py:/opt/shrincs/agent/shrincs-agent.py:0755"
-  "agent/run-harness.sh:/opt/shrincs/harness/run-harness.sh:0755"
-  "tests/check-isolation.sh:/opt/shrincs/tests/check-isolation.sh:0755"
-  "agent/shrincs-agent.service:/etc/systemd/system/shrincs-agent.service:0644"
+  "agent/sphincs-agent.py:/opt/sphincs/agent/sphincs-agent.py:0755"
+  "agent/run-harness.sh:/opt/sphincs/harness/run-harness.sh:0755"
+  "tests/check-isolation.sh:/opt/sphincs/tests/check-isolation.sh:0755"
+  "agent/sphincs-agent.service:/etc/systemd/system/sphincs-agent.service:0644"
   "agent/nftables.conf:/etc/nftables.conf:0644"
 )
 
@@ -42,15 +42,15 @@ con() {
 
 step() {
   CURRENT_STEP="$1"
-  con "SHRINCS-BAKE-STEP $1"
+  con "SPHINCS-BAKE-STEP $1"
 }
 
 fail() {
   local why="${1:-$CURRENT_STEP}"
   trap - ERR
-  con "SHRINCS-BAKE-FAILED $why"
+  con "SPHINCS-BAKE-FAILED $why"
   if [ -f "$LOG_FILE" ]; then
-    tail -n 40 "$LOG_FILE" 2>/dev/null | while IFS= read -r l; do con "SHRINCS-BAKE-LOG $l"; done
+    tail -n 40 "$LOG_FILE" 2>/dev/null | while IFS= read -r l; do con "SPHINCS-BAKE-LOG $l"; done
   fi
   sync 2>/dev/null || true
   $POWEROFF
@@ -192,7 +192,7 @@ cg = json.loads(rd("cgroup.json", "{}"))
 used = int(facts.get("rootfs_used_bytes", "0"))
 pinned = kv("apt-pinned")
 m = {
-  "schema": "shrincs-runner-image-manifest-1",
+  "schema": "sphincs-runner-image-manifest-1",
   "bake_id": info.get("bake_id", ""),
   "source_sha": info.get("source_sha", ""),
   "source_dirty": info.get("source_dirty", False),
@@ -239,9 +239,9 @@ PY
 
 # print_manifest FILE -> gzip+base64 between markers on the console.
 print_manifest() {
-  con "SHRINCS-BAKE-MANIFEST-BEGIN $(sha256sum "$1" | cut -d' ' -f1)"
+  con "SPHINCS-BAKE-MANIFEST-BEGIN $(sha256sum "$1" | cut -d' ' -f1)"
   gzip -9n -c "$1" | base64 -w 76 | while IFS= read -r l; do con "$l"; done
-  con "SHRINCS-BAKE-MANIFEST-END"
+  con "SPHINCS-BAKE-MANIFEST-END"
 }
 
 fact() { printf '%s=%s\n' "$1" "$2" >>"$STATE/facts"; }
@@ -290,10 +290,10 @@ main() {
   fact os_pretty "$PRETTY_NAME"; fact os_version "$VERSION_ID"; fact os_codename "$VERSION_CODENAME"
   fact kernel "$(uname -r)"
   # The host agent must never run on the bake VM: its unit gets a condition on this file, removed last.
-  mkdir -p /etc/shrincs /etc/systemd/system/shrincs-agent.service.d
-  touch /etc/shrincs/baking
-  printf '[Unit]\n# Set by the runner bake (infra/images/runner/provision.sh): never start on the bake VM.\nConditionPathExists=!/etc/shrincs/baking\n' \
-    >/etc/systemd/system/shrincs-agent.service.d/10-not-during-bake.conf
+  mkdir -p /etc/sphincs /etc/systemd/system/sphincs-agent.service.d
+  touch /etc/sphincs/baking
+  printf '[Unit]\n# Set by the runner bake (infra/images/runner/provision.sh): never start on the bake VM.\nConditionPathExists=!/etc/sphincs/baking\n' \
+    >/etc/systemd/system/sphincs-agent.service.d/10-not-during-bake.conf
 
   step apt-config
   check_apt_config /etc/apt || die "insecure apt configuration"
@@ -389,7 +389,7 @@ main() {
   [ -s "$STATE/harness-packages" ] || die "harness package list empty"
   local rootfs_sha tag
   rootfs_sha="$(sha256sum "$HARNESS_WORK/rootfs.tar" | cut -d' ' -f1)"
-  tag="localhost/shrincs-harness:${rootfs_sha:0:12}"
+  tag="localhost/sphincs-harness:${rootfs_sha:0:12}"
   chmod 644 "$HARNESS_WORK/rootfs.tar"
   fact harness_rootfs_sha256 "$rootfs_sha"; fact harness_tag "$tag"
   fact harness_builder "mmdebstrap $(dpkg-query -W -f='${Version}' mmdebstrap)"
@@ -426,17 +426,17 @@ main() {
     install -D -o root -g root -m "$mode" "$BAKE_DIR/$rel" "$dst"
     echo "$rel $dst $(sha256sum "$dst" | cut -d' ' -f1)" >>"$STATE/agent-files"
   done
-  python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /opt/shrincs/agent/shrincs-agent.py
-  bash -n /opt/shrincs/harness/run-harness.sh
-  bash -n /opt/shrincs/tests/check-isolation.sh
+  python3 -I -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' /opt/sphincs/agent/sphincs-agent.py
+  bash -n /opt/sphincs/harness/run-harness.sh
+  bash -n /opt/sphincs/tests/check-isolation.sh
   nft -c -f /etc/nftables.conf || die "/etc/nftables.conf does not parse"
   systemctl daemon-reload
-  systemd-analyze verify /etc/systemd/system/shrincs-agent.service || echo "provision: WARNING systemd-analyze verify reported issues"
-  systemctl enable nftables.service shrincs-agent.service # enable only: started on the job VM's first boot
-  ! systemctl is-active --quiet shrincs-agent.service || die "shrincs-agent is running on the bake VM"
+  systemd-analyze verify /etc/systemd/system/sphincs-agent.service || echo "provision: WARNING systemd-analyze verify reported issues"
+  systemctl enable nftables.service sphincs-agent.service # enable only: started on the job VM's first boot
+  ! systemctl is-active --quiet sphincs-agent.service || die "sphincs-agent is running on the bake VM"
   {
     echo "nftables=enabled (not started during the bake)"
-    echo "shrincs-agent=enabled (not started during the bake; ConditionPathExists=!/etc/shrincs/baking)"
+    echo "sphincs-agent=enabled (not started during the bake; ConditionPathExists=!/etc/sphincs/baking)"
   } >>"$STATE/services"
 
   step purge-build-tools
@@ -447,7 +447,7 @@ main() {
   step harden
   mkdir -p /etc/cloud/cloud.cfg.d
   printf '# runner AMI (infra/images/runner/provision.sh): no default user, no ssh keys, no password logins.\nusers: []\ndisable_root: true\nssh_pwauth: false\nssh_genkeytypes: []\n' \
-    >/etc/cloud/cloud.cfg.d/99-shrincs-runner.cfg
+    >/etc/cloud/cloud.cfg.d/99-sphincs-runner.cfg
   if id -u ubuntu >/dev/null 2>&1; then userdel -r ubuntu 2>/dev/null || userdel ubuntu; fi
   ss -Htln >"$STATE/listeners" || true
   if [ -n "$(bad_listeners <"$STATE/listeners")" ]; then
@@ -476,12 +476,12 @@ main() {
   [ "$used" -lt "$MAX_ROOTFS_BYTES" ] || die "root fs uses $used bytes (>= 3 GiB)"
 
   step manifest
-  write_manifest /etc/shrincs/image-manifest.json
-  chmod 644 /etc/shrincs/image-manifest.json
-  print_manifest /etc/shrincs/image-manifest.json
-  rm -f /etc/shrincs/baking
+  write_manifest /etc/sphincs/image-manifest.json
+  chmod 644 /etc/sphincs/image-manifest.json
+  print_manifest /etc/sphincs/image-manifest.json
+  rm -f /etc/sphincs/baking
   sync
-  con "SHRINCS-BAKE-OK"
+  con "SPHINCS-BAKE-OK"
   $POWEROFF
 }
 

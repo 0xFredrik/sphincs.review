@@ -75,6 +75,7 @@ locals {
       BROKER_FUNCTION_NAME       = "${var.name_prefix}-broker-hygiene"
       VERIFY_MERGE_GROUP_CI      = tostring(var.verify_merge_group_ci)
       QUEUE_CI_BUCKET            = aws_s3_bucket.audit.id
+      REVIEW_CI_WORKFLOW_ID      = tostring(var.review_ci_workflow_id)
       DISCUSSION_QUEUE_URL       = aws_sqs_queue.discussions.url
       DISCUSSION_RATE_PER_MINUTE = tostring(var.discussion_rate_per_minute)
       DISCUSSION_RATE_PER_HOUR   = tostring(var.discussion_rate_per_hour)
@@ -152,7 +153,7 @@ resource "aws_kms_external_key" "app" {
       ],
     )
   })
-  tags = { "shrincs:role" = "broker", "shrincs:app" = each.value.app }
+  tags = { "sphincs:role" = "broker", "sphincs:app" = each.value.app }
 }
 
 resource "aws_kms_alias" "app" {
@@ -167,7 +168,7 @@ resource "aws_secretsmanager_secret" "webhook" {
   name                    = "${var.name_prefix}/github-webhook-secret"
   description             = "GitHub App webhook secret. Readable by webhook-ingest only. Value set from the admin box."
   recovery_window_in_days = 7
-  tags                    = { "shrincs:role" = "webhook-ingest" }
+  tags                    = { "sphincs:role" = "webhook-ingest" }
 }
 
 # The ONE internal HMAC key (checker/src/internal-hmac.ts) shared by the API host and the internal callers.
@@ -175,14 +176,14 @@ resource "aws_secretsmanager_secret" "internal_hmac" {
   name                    = "${var.name_prefix}/internal-hmac"
   description             = "Shared internal HMAC key for /internal/* (checker/src/internal-hmac.ts). Value set from the admin box."
   recovery_window_in_days = 7
-  tags                    = { "shrincs:role" = "internal-hmac" }
+  tags                    = { "sphincs:role" = "internal-hmac" }
 }
 
 # ---------------------------------------------------------------- audit bucket (webhook payloads, dedup)
 
 resource "aws_s3_bucket" "audit" {
   bucket = "${var.name_prefix}-webhook-audit-${local.account_id}"
-  tags   = { "shrincs:role" = "webhook-ingest" }
+  tags   = { "sphincs:role" = "webhook-ingest" }
 }
 
 resource "aws_s3_bucket_public_access_block" "audit" {
@@ -293,14 +294,14 @@ resource "aws_iam_role" "fn" {
   for_each           = local.fn_names
   name               = "${var.name_prefix}-${each.key}"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags               = { "shrincs:role" = each.key }
+  tags               = { "sphincs:role" = each.key }
 }
 
 resource "aws_iam_role" "broker" {
   for_each           = local.brokers
   name               = "${var.name_prefix}-broker-${each.key}"
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags               = { "shrincs:role" = "broker" }
+  tags               = { "sphincs:role" = "broker" }
 }
 
 resource "aws_cloudwatch_log_group" "fn" {
@@ -375,7 +376,7 @@ resource "aws_lambda_function" "broker" {
     }
   }
   depends_on = [aws_cloudwatch_log_group.broker]
-  tags       = { "shrincs:role" = "broker" }
+  tags       = { "sphincs:role" = "broker" }
 }
 
 # Each broker's resource policy allows exactly one caller role.
@@ -498,7 +499,7 @@ resource "aws_lambda_function" "fn" {
   }
 
   depends_on = [aws_cloudwatch_log_group.fn]
-  tags       = { "shrincs:role" = each.key }
+  tags       = { "sphincs:role" = each.key }
 }
 
 # Public, unauthenticated at the AWS layer; HMAC is verified in code before any write.

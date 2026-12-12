@@ -8,7 +8,7 @@ export const ERROR_CATEGORIES = ["unauthenticated", "not-eligible", "no-work", "
 export const KEY_PAGES = ["/join", "/findings", "/board", "/status", "/protocol.txt", "/swarm/protocol.txt", "/llms.txt"];
 /** MCP endpoint (ADR 0029) and the headers a Streamable HTTP client sends. */
 export const MCP_PATH = "/api/v1/mcp";
-const MCP_HEADERS = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", "user-agent": "shrincs-smoke/1" };
+const MCP_HEADERS = { "content-type": "application/json", accept: "application/json, text/event-stream", "mcp-protocol-version": "2025-06-18", "user-agent": "sphincs-smoke/1" };
 
 export interface CheckResult {
   name: string;
@@ -31,7 +31,7 @@ function getter(o: SmokeOptions): Get {
   return async (path, init = {}) => {
     const url = new URL(path, init.origin ?? o.base).toString();
     try {
-      const res = await f(url, { redirect: "follow", signal: AbortSignal.timeout(o.timeoutMs ?? 15_000), headers: { "user-agent": "shrincs-smoke/1" }, ...init });
+      const res = await f(url, { redirect: "follow", signal: AbortSignal.timeout(o.timeoutMs ?? 15_000), headers: { "user-agent": "sphincs-smoke/1" }, ...init });
       return { res, body: await res.text() };
     } catch (e) {
       const cause = (e as { cause?: { code?: string; message?: string } }).cause;
@@ -127,7 +127,7 @@ export async function apiChecks(o: SmokeOptions, get = getter(o)): Promise<Check
     out.push(q.res.status === 200 && json && ct.includes("json") ? pass("GET /api/v1/queue", "200 JSON") : fail("GET /api/v1/queue", `status ${q.res.status}, content-type ${ct}, json=${json}`));
   }
 
-  const ev = await get("/internal/events", { method: "POST", body: "{}", headers: { "content-type": "application/json", "user-agent": "shrincs-smoke/1" } });
+  const ev = await get("/internal/events", { method: "POST", body: "{}", headers: { "content-type": "application/json", "user-agent": "sphincs-smoke/1" } });
   if ("error" in ev) out.push(fail("POST /internal/events unsigned", ev.error));
   else {
     const shape = errorShapeProblem(ev.body);
@@ -156,11 +156,11 @@ export async function mcpChecks(o: SmokeOptions, get = getter(o)): Promise<Check
       return null;
     }
   };
-  const init = await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "shrincs-smoke", version: "1" } });
+  const init = await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "sphincs-smoke", version: "1" } });
   if ("error" in init) out.push(fail("MCP initialize", init.error));
   else {
     const r = parse(init.body)?.result as { serverInfo?: { name?: string }; protocolVersion?: string } | undefined;
-    out.push(init.res.status === 200 && r?.serverInfo?.name === "shrincs-review" && typeof r.protocolVersion === "string"
+    out.push(init.res.status === 200 && r?.serverInfo?.name === "sphincs-review" && typeof r.protocolVersion === "string"
       ? pass("MCP initialize", `200 ${r.serverInfo.name} protocol ${r.protocolVersion}`)
       : fail("MCP initialize", `status ${init.res.status}: ${init.body.slice(0, 200)}`));
   }
@@ -205,24 +205,24 @@ export interface ManualItem {
 
 export const PHASE_MANUAL: Record<1 | 2, ManualItem[]> = {
   1: [
-    { criterion: "Staging certificate is from ACM", evidence: "openssl s_client -connect staging.shrincs.review:443 -servername staging.shrincs.review </dev/null | openssl x509 -noout -issuer -dates   # issuer must be Amazon" },
-    { criterion: "CAA allows only amazon.com on the staging name (the apex stays unmanaged until launch)", evidence: "dig +short CAA staging.shrincs.review   # expect only: 0 issue \"amazon.com\" (plus iodef if set)" },
-    { criterion: "API host has no public IP and no port 22; reached only via the CloudFront VPC origin", evidence: "aws ec2 describe-instances --filters Name=tag:shrincs:role,Values=web --query 'Reservations[].Instances[].[InstanceId,PublicIpAddress,SecurityGroups]'  &&  aws ec2 describe-security-group-rules --filters Name=group-id,Values=<web sg>" },
-    { criterion: "No sshd listening on the API host or the egress proxy (ssh.socket + ssh.service masked)", evidence: "aws ssm send-command --document-name AWS-RunShellScript --targets Key=tag:shrincs:role,Values=web,proxy --parameters 'commands=[\"sudo /usr/local/sbin/shrincs-check-no-ssh\",\"ss -ltn\"]'   # then aws ssm list-command-invocations --details: every host PASS, no :22 in ss -ltn" },
-    { criterion: "SSM works", evidence: "aws ssm start-session --target <api host instance id>   # then: systemctl status shrincs-api litestream shrincs-snapshot.timer shrincs-export.timer" },
+    { criterion: "Staging certificate is from ACM", evidence: "openssl s_client -connect staging.sphincs.review:443 -servername staging.sphincs.review </dev/null | openssl x509 -noout -issuer -dates   # issuer must be Amazon" },
+    { criterion: "CAA allows only amazon.com on the staging name (the apex stays unmanaged until launch)", evidence: "dig +short CAA staging.sphincs.review   # expect only: 0 issue \"amazon.com\" (plus iodef if set)" },
+    { criterion: "API host has no public IP and no port 22; reached only via the CloudFront VPC origin", evidence: "aws ec2 describe-instances --filters Name=tag:sphincs:role,Values=web --query 'Reservations[].Instances[].[InstanceId,PublicIpAddress,SecurityGroups]'  &&  aws ec2 describe-security-group-rules --filters Name=group-id,Values=<web sg>" },
+    { criterion: "No sshd listening on the API host or the egress proxy (ssh.socket + ssh.service masked)", evidence: "aws ssm send-command --document-name AWS-RunShellScript --targets Key=tag:sphincs:role,Values=web,proxy --parameters 'commands=[\"sudo /usr/local/sbin/sphincs-check-no-ssh\",\"ss -ltn\"]'   # then aws ssm list-command-invocations --details: every host PASS, no :22 in ss -ltn" },
+    { criterion: "SSM works", evidence: "aws ssm start-session --target <api host instance id>   # then: systemctl status sphincs-api litestream sphincs-snapshot.timer sphincs-export.timer" },
     { criterion: "Host role denied ec2:*, sqs:*, kms:*", evidence: "aws iam simulate-principal-policy --policy-source-arn <web role arn> --action-names ec2:RunInstances ec2:DescribeInstances sqs:SendMessage kms:Decrypt kms:CreateGrant --query 'EvaluationResults[].[EvalActionName,EvalDecision]'   # all implicitDeny/explicitDeny" },
-    { criterion: "Litestream restore tested", evidence: "(on host via SSM) sudo -u shrincs /opt/shrincs/current/bin/litestream restore -config /etc/shrincs/litestream.yml -o /tmp/restore.sqlite /var/lib/shrincs/api.sqlite && sqlite3 /tmp/restore.sqlite 'PRAGMA integrity_check; SELECT COUNT(*) FROM audit;'" },
+    { criterion: "Litestream restore tested", evidence: "(on host via SSM) sudo -u sphincs /opt/sphincs/current/bin/litestream restore -config /etc/sphincs/litestream.yml -o /tmp/restore.sqlite /var/lib/sphincs/api.sqlite && sqlite3 /tmp/restore.sqlite 'PRAGMA integrity_check; SELECT COUNT(*) FROM audit;'" },
     { criterion: "15-min VACUUM INTO snapshot restore tested (and Object Lock present)", evidence: "aws s3 ls s3://<backup bucket>/backups/web-snapshots/ --recursive | tail -3; aws s3api get-object-retention --bucket <backup bucket> --key <key>; aws s3 cp s3://<backup bucket>/<key> - | zstd -d > /tmp/snap.sqlite && sqlite3 /tmp/snap.sqlite 'PRAGMA integrity_check'" },
     { criterion: "API-host proxy denies non-allow-listed hosts", evidence: "(on host) curl -sS -o /dev/null -w '%{http_code}\\n' -x \"$HTTPS_PROXY\" https://example.com/   # must fail (403 or CONNECT refused)" },
     { criterion: "API-host proxy allows github.com (OAuth), api.github.com and Secrets Manager", evidence: "(on host) for h in github.com api.github.com secretsmanager.us-east-1.amazonaws.com; do curl -sS -o /dev/null -w \"$h %{http_code}\\n\" -x \"$HTTPS_PROXY\" https://$h/; done   # each must connect (any HTTP status)" },
-    { criterion: "Data export lands every 15 minutes", evidence: "curl -s https://staging.shrincs.review/data/api-manifest.json | jq '.generated_at, .chain_ok'" },
+    { criterion: "Data export lands every 15 minutes", evidence: "curl -s https://staging.sphincs.review/data/api-manifest.json | jq '.generated_at, .chain_ok'" },
   ],
   2: [
     { criterion: "Device flow + refresh tokens work", evidence: "POST /api/v1/auth/device/start, approve at the verification URI, POST /api/v1/auth/device/poll, then POST /api/v1/auth/refresh with the refresh_token; capture the JSON (redact tokens)" },
-    { criterion: "Rulesets, Merge Queue enabled on shrincsnet/shrincs.review", evidence: "gh api repos/shrincsnet/shrincs.review/rulesets --jq '.[].name'; gh api repos/shrincsnet/shrincs.review/rulesets/<id> --jq '.rules[].type'" },
-    { criterion: "site-current Artifact Attestations verify", evidence: "gh release download site-current -R shrincsnet/shrincs.review -p site.tgz -D /dev/shm --clobber && gh attestation verify /dev/shm/site.tgz --repo shrincsnet/shrincs.review --signer-workflow shrincsnet/shrincs.review/.github/workflows/site.yml --source-ref refs/heads/main" },
-    { criterion: "T0 / no-lease PRs create no intake page", evidence: "open a test PR from a T0 account; after 5 min: curl -s -o /dev/null -w '%{http_code}' https://staging.shrincs.review/findings/<FND-id>   # 404" },
-    { criterion: "Valid T1+ leased PR renders at /findings/<FND-id> within 5 min", evidence: "time from PR open to 200 on https://staging.shrincs.review/findings/<FND-id> (noindex meta present, [UNVERIFIED CLAIM] title)" },
+    { criterion: "Rulesets, Merge Queue enabled on 0xFredrik/sphincs.review", evidence: "gh api repos/0xFredrik/sphincs.review/rulesets --jq '.[].name'; gh api repos/0xFredrik/sphincs.review/rulesets/<id> --jq '.rules[].type'" },
+    { criterion: "site-current Artifact Attestations verify", evidence: "gh release download site-current -R 0xFredrik/sphincs.review -p site.tgz -D /dev/shm --clobber && gh attestation verify /dev/shm/site.tgz --repo 0xFredrik/sphincs.review --signer-workflow 0xFredrik/sphincs.review/.github/workflows/site.yml --source-ref refs/heads/main" },
+    { criterion: "T0 / no-lease PRs create no intake page", evidence: "open a test PR from a T0 account; after 5 min: curl -s -o /dev/null -w '%{http_code}' https://staging.sphincs.review/findings/<FND-id>   # 404" },
+    { criterion: "Valid T1+ leased PR renders at /findings/<FND-id> within 5 min", evidence: "time from PR open to 200 on https://staging.sphincs.review/findings/<FND-id> (noindex meta present, [UNVERIFIED CLAIM] title)" },
     { criterion: "Single-commit squash merge keeps Agent:, Task:, Signed-off-by: trailers", evidence: "git fetch origin main && bun scripts/audit-main-trailers.ts origin/main~1..origin/main   # ok (accepts GitHub's split Signed-off-by paragraph, ADR 5093)" },
   ],
 };
@@ -233,14 +233,14 @@ export const PHASE_MANUAL: Record<1 | 2, ManualItem[]> = {
  */
 export const POST_MAIN_MANUAL: ManualItem[] = [
   { criterion: "main is the default branch and has the squash-only settings", evidence: "gh api repos/$REPO --jq '{default_branch, allow_squash_merge, allow_merge_commit, allow_rebase_merge, squash_merge_commit_title, squash_merge_commit_message}'   # \"main\", true, false, false, \"PR_TITLE\", \"COMMIT_MESSAGES\"" },
-  { criterion: "Ruleset M: bot-bound shrincs-gate and native ci-merge-group through validation, merge queue squash", evidence: "gh api repos/$REPO/rules/branches/main --jq '.[] | select(.type==\"required_status_checks\" or .type==\"merge_queue\") | .parameters'   # SQUASH, ALLGREEN; shrincs-gate (bot App ID) always; ci-merge-group (GitHub Actions 15368) until owner-approved ADR 0036 cutover with verification enabled. Restore and verify native enforcement before rollback." },
-  { criterion: "The bot holds Merge queues: Read and receives merge_group; verification also needs Actions: Read and workflow_run", evidence: "gh api /orgs/shrincsnet/installations --jq '.installations[] | select(.app_slug==\"shrincs-review-bot\") | {merge_queues: .permissions.merge_queues, actions: .permissions.actions, events}'" },
+  { criterion: "Ruleset M: bot-bound sphincs-gate and native ci-merge-group through validation, merge queue squash", evidence: "gh api repos/$REPO/rules/branches/main --jq '.[] | select(.type==\"required_status_checks\" or .type==\"merge_queue\") | .parameters'   # SQUASH, ALLGREEN; sphincs-gate (bot App ID) always; ci-merge-group (GitHub Actions 15368) until owner-approved ADR 0036 cutover with verification enabled. Restore and verify native enforcement before rollback." },
+  { criterion: "The bot holds Merge queues: Read and receives merge_group; verification also needs Actions: Read and workflow_run", evidence: "gh api /orgs/0xfredrik/installations --jq '.installations[] | select(.app_slug==\"sphincs-review-bot\") | {merge_queues: .permissions.merge_queues, actions: .permissions.actions, events}'" },
   { criterion: "First site run on main published an attested site-current", evidence: "gh run list -R $REPO -w site.yml -b main -L 1 --json conclusion,headSha,event   # success; then gh release download site-current -R $REPO -p site-current.json -O - | jq .   # sha = that headSha" },
-  { criterion: "site-deployer deployed it", evidence: "aws logs filter-log-events --log-group-name /aws/lambda/shrincs-review-site-deployer --filter-pattern '\"site-deployer.deployed\"' --start-time $(( ($(date +%s) - 3600) * 1000 )) --query 'events[].message'   # one line with the same sha" },
-  { criterion: "T0 test PR fails shrincs-gate with no-lease and gets no intake page", evidence: "gh api repos/$REPO/commits/<T0 PR head sha>/check-runs --jq '.check_runs[] | select(.name==\"shrincs-gate\") | {conclusion, title: .output.title, summary: .output.summary}'   # conclusion failure; summary \"reasons:\" includes no-lease (a T0 author also gets tier-t0, and the PR is closed); then curl -s -o /dev/null -w '%{http_code}' $BASE/findings/<its FND-id>   # 404" },
-  { criterion: "Leased test PR passes shrincs-gate on the PR and group, passes group CI and merges through the queue", evidence: "gh api repos/$REPO/commits/$SHA/check-runs --jq '.check_runs[] | select(.name==\"shrincs-gate\" or .name==\"ci-merge-group\") | [.name,.app.id,.conclusion]'   # Use PR head then synthetic group SHA: bot gate success on both, Actions job success on group. With verification enabled match the latest successful group workflow run and attempt. Confirm MERGED separately with gh pr view <n> -R $REPO --json state,mergedAt,mergeCommit" },
+  { criterion: "site-deployer deployed it", evidence: "aws logs filter-log-events --log-group-name /aws/lambda/sphincs-review-site-deployer --filter-pattern '\"site-deployer.deployed\"' --start-time $(( ($(date +%s) - 3600) * 1000 )) --query 'events[].message'   # one line with the same sha" },
+  { criterion: "T0 test PR fails sphincs-gate with no-lease and gets no intake page", evidence: "gh api repos/$REPO/commits/<T0 PR head sha>/check-runs --jq '.check_runs[] | select(.name==\"sphincs-gate\") | {conclusion, title: .output.title, summary: .output.summary}'   # conclusion failure; summary \"reasons:\" includes no-lease (a T0 author also gets tier-t0, and the PR is closed); then curl -s -o /dev/null -w '%{http_code}' $BASE/findings/<its FND-id>   # 404" },
+  { criterion: "Leased test PR passes sphincs-gate on the PR and group, passes group CI and merges through the queue", evidence: "gh api repos/$REPO/commits/$SHA/check-runs --jq '.check_runs[] | select(.name==\"sphincs-gate\" or .name==\"ci-merge-group\") | [.name,.app.id,.conclusion]'   # Use PR head then synthetic group SHA: bot gate success on both, Actions job success on group. With verification enabled match the latest successful group workflow run and attempt. Confirm MERGED separately with gh pr view <n> -R $REPO --json state,mergedAt,mergeCommit" },
   { criterion: "The squash commit on main is '<title> (#n)' and keeps Agent:, Task:, Signed-off-by:", evidence: "git fetch origin main && bun scripts/audit-main-trailers.ts <mergeCommit oid>~1..<mergeCommit oid>   # ok: 1 commit(s), 0 without the trailers (Agent:/Task: may be the paragraph before GitHub's Signed-off-by:, ADR 5093); git log -1 --format=%s <oid>   # ends with (#n)" },
-  { criterion: "hygiene no longer logs base-missing", evidence: "aws logs filter-log-events --log-group-name /aws/lambda/shrincs-review-hygiene --filter-pattern base-missing --start-time <time main was created, ms> --query 'length(events)'   # 0" },
+  { criterion: "hygiene no longer logs base-missing", evidence: "aws logs filter-log-events --log-group-name /aws/lambda/sphincs-review-hygiene --filter-pattern base-missing --start-time <time main was created, ms> --query 'length(events)'   # 0" },
 ];
 
 /** With `--finding FND-…`: the leased test PR's intake page renders (03 §5 phase 2: within 5 minutes of the PR). */
@@ -288,7 +288,7 @@ export async function phaseChecks(phase: 1 | 2, o: SmokeOptions & { allowHttp?: 
     out.push(fnd.res.status === 404 && noindex ? pass("unknown intake page", "404 noindex") : fail("unknown intake page", `status ${fnd.res.status}, noindex=${noindex}`));
   }
   if (o.deviceFlow) {
-    const d = await get("/api/v1/auth/device/start", { method: "POST", body: "{}", headers: { "content-type": "application/json", "user-agent": "shrincs-smoke/1" } });
+    const d = await get("/api/v1/auth/device/start", { method: "POST", body: "{}", headers: { "content-type": "application/json", "user-agent": "sphincs-smoke/1" } });
     if ("error" in d) out.push(fail("device flow start", d.error));
     else {
       let ok = false;

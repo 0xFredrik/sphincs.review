@@ -3,9 +3,9 @@
 // Signed string: `<timestamp>.<delivery>.<body>`; HMAC-SHA256, lowercase hex, header value `sha256=<hex>`.
 import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 
-export const HEADER_TIMESTAMP = "x-shrincs-timestamp";
-export const HEADER_DELIVERY = "x-shrincs-delivery";
-export const HEADER_SIGNATURE = "x-shrincs-signature-256";
+export const HEADER_TIMESTAMP = "x-sphincs-timestamp";
+export const HEADER_DELIVERY = "x-sphincs-delivery";
+export const HEADER_SIGNATURE = "x-sphincs-signature-256";
 
 /** Delivery IDs: letters, digits and `-` only, 1–100 characters. No dots, so the signed string is unambiguous. */
 export const DELIVERY_ID_RE = /^[A-Za-z0-9-]{1,100}$/;

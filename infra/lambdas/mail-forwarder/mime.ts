@@ -82,7 +82,7 @@ const DROP = new Set([
 ]);
 
 function dropped(name: string): boolean {
-  return DROP.has(name) || name.startsWith("x-ses-") || name.startsWith("x-shrincs-");
+  return DROP.has(name) || name.startsWith("x-ses-") || name.startsWith("x-sphincs-");
 }
 
 /** First address in a From/Reply-To value: `<a@b>` if present, else the first bare `a@b`. */
@@ -107,7 +107,7 @@ export function encodeWord(s: string): string {
 export interface RewriteOptions {
   /** The forwarder's own address (envelope sender and From address). */
   forwardFrom: string;
-  /** Display name suffix, e.g. "via shrincs.review". */
+  /** Display name suffix, e.g. "via sphincs.review". */
   via: string;
   /** Fallback Reply-To when the message has no From (the SES envelope sender). */
   envelopeSender?: string;
@@ -167,7 +167,7 @@ export function rfc5322Date(d: Date): string {
 export function noticeMessage(opts: { from: string; to: string; replyTo?: string; subject: string; text: string; date: Date }): Buffer {
   const body = Buffer.from(opts.text, "utf8").toString("base64").replace(/.{76}/g, "$&\r\n");
   const lines = [
-    `From: "shrincs.review mail forwarder" <${opts.from}>`,
+    `From: "sphincs.review mail forwarder" <${opts.from}>`,
     `To: <${opts.to}>`,
     ...(opts.replyTo ? [`Reply-To: ${opts.replyTo}`] : []),
     `Subject: ${encodeWord(opts.subject)}`,

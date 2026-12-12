@@ -132,7 +132,7 @@ export interface SnapshotOrchestratorRun {
 export type SnapshotFollowUp = FollowUpView;
 
 export interface ApiSnapshot {
-  schema: "shrincs-api-snapshot/1";
+  schema: "sphincs-api-snapshot/1";
   generated_at: string;
   status: SnapshotStatus;
   tasks: SnapshotTaskLive[];
@@ -194,7 +194,7 @@ export interface SnapshotImplementerEntry {
 
 export function emptySnapshot(now = new Date().toISOString()): ApiSnapshot {
   return {
-    schema: "shrincs-api-snapshot/1",
+    schema: "sphincs-api-snapshot/1",
     generated_at: now,
     status: {
       generated_at: now,

@@ -16,17 +16,17 @@ const bin = join(tmp, "bin");
 const BASE_AMI = "ami-0base0000000000001";
 
 const AGENT_FILES: Record<string, string> = {
-  "infra/images/runner/agent/shrincs-agent.py": "#!/usr/bin/env python3\nprint('agent stub')\n",
+  "infra/images/runner/agent/sphincs-agent.py": "#!/usr/bin/env python3\nprint('agent stub')\n",
   "infra/images/runner/agent/run-harness.sh": "#!/bin/sh\nexit 0\n",
-  "infra/images/runner/agent/shrincs-agent.service": "[Unit]\nDescription=stub\n[Service]\nExecStart=/opt/shrincs/agent/shrincs-agent.py\n",
+  "infra/images/runner/agent/sphincs-agent.service": "[Unit]\nDescription=stub\n[Service]\nExecStart=/opt/sphincs/agent/sphincs-agent.py\n",
   "infra/images/runner/agent/nftables.conf": "flush ruleset\n",
 };
 
 const sha256 = (b: Buffer | string): string => createHash("sha256").update(b).digest("hex");
 
 // System directories for the hermetic PATH (no real aws or tofu). Overridable so the suite can be proved on a host
-// whose /usr/bin has a node binary that CI lacks (SHRINCS_TEST_SYSTEM_PATH, see docs/runbooks or BUILD-LOG).
-const SYSTEM_PATH = process.env.SHRINCS_TEST_SYSTEM_PATH ?? "/usr/bin:/bin";
+// whose /usr/bin has a node binary that CI lacks (SPHINCS_TEST_SYSTEM_PATH, see docs/runbooks or BUILD-LOG).
+const SYSTEM_PATH = process.env.SPHINCS_TEST_SYSTEM_PATH ?? "/usr/bin:/bin";
 
 // The stub logs every call as a JSON argv line and answers from canned data. Scenario knobs come from env.
 // It is CommonJS run by the JS runtime that runs this suite (process.execPath: Bun in CI, which has no Node, or Node
@@ -46,13 +46,13 @@ const base = (id, owner, name) => ({ ImageId: id, OwnerId: owner, Name: name, Ar
   RootDeviceName: "/dev/sda1", CreationDate: "2026-12-01T00:00:00.000Z", BlockDeviceMappings: [{ DeviceName: "/dev/sda1", Ebs: { VolumeSize: 8 } }] });
 const NAME = "ubuntu/images/hvm-ssd-gp3/ubuntu-resolute-26.04-amd64-server-20261201";
 const subnets = { "subnet-bake1": ["vpc-main", "bake"], "subnet-job1": ["vpc-runner", "job"], "subnet-sneaky": ["vpc-runner", "bake"] };
-const vpcs = { "vpc-main": ["10.42.0.0/16", "network", "shrincs-review"], "vpc-runner": ["10.43.0.0/16", "runner-network", "shrincs-runners"] };
+const vpcs = { "vpc-main": ["10.42.0.0/16", "network", "sphincs-review"], "vpc-runner": ["10.43.0.0/16", "runner-network", "sphincs-runners"] };
 if (svc === "sts") out({ Account: "123456789012", Arn: "arn:aws:iam::123456789012:user/operator" });
 const tagOf = (k) => { for (let i = 0; i < a.length; i++) { if (a[i] !== "--tag-specifications") continue; for (let j = i + 1; j < a.length && !a[j].startsWith("--"); j++) { const t = (JSON.parse(a[j]).Tags || []).find((x) => x.Key === k); if (t) return t.Value; } } return undefined; };
 const mark = (name, v) => fs.writeFileSync(path.join(dir, name), v);
 const marked = (name) => fs.existsSync(path.join(dir, name)) ? fs.readFileSync(path.join(dir, name), "utf8") : undefined;
 // Discovery by tag answers only for the bake id the resource was tagged with at creation.
-const byTag = (name) => { const f = opt("--filters") || ""; const m = /^Name=tag:shrincs:bake-id,Values=(.+)$/.exec(f); return m && marked(name) === m[1]; };
+const byTag = (name) => { const f = opt("--filters") || ""; const m = /^Name=tag:sphincs:bake-id,Values=(.+)$/.exec(f); return m && marked(name) === m[1]; };
 if (svc === "s3api" && op === "put-object") {
   const f = opt("--body"); mark("bundle.sha256", crypto.createHash("sha256").update(fs.readFileSync(f)).digest("hex")); fs.copyFileSync(f, path.join(dir, "bundle.tar.gz"));
   if (process.env.STUB_PUT_HANG) { mark("put-started", "1"); setTimeout(() => process.exit(1), 30000); return; }
@@ -61,7 +61,7 @@ if (svc === "s3api" && op === "put-object") {
 if (svc === "s3api" && op === "head-object") out({ ETag: "x", VersionId: "v-head-1" });
 if (svc === "s3api" && op === "list-object-versions") out({ Versions: [{ Key: opt("--prefix"), VersionId: "v-list-1" }, { Key: opt("--prefix") + ".other", VersionId: "v-other" }] });
 if (svc === "s3api") out({});
-if (svc === "s3" && op === "presign") out("https://shrincs-review-artifacts-123456789012.s3.us-east-1.amazonaws.com/" + a[2].replace(/^s3:\/\/[^/]+\//, "") + "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=" + opt("--expires-in") + "&X-Amz-Signature=abc");
+if (svc === "s3" && op === "presign") out("https://sphincs-review-artifacts-123456789012.s3.us-east-1.amazonaws.com/" + a[2].replace(/^s3:\/\/[^/]+\//, "") + "?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Expires=" + opt("--expires-in") + "&X-Amz-Signature=abc");
 if (svc === "s3") out("");
 if (svc !== "ec2") { console.error("stub: unexpected " + svc); process.exit(2); }
 switch (op) {
@@ -69,9 +69,9 @@ switch (op) {
     if (opt("--filters")) out({ Subnets: [{ SubnetId: "subnet-bake1" }] });
     const id = opt("--subnet-ids"); const s = subnets[id];
     if (!s) { console.error("InvalidSubnetID.NotFound"); process.exit(254); }
-    out({ Subnets: [{ SubnetId: id, VpcId: s[0], Tags: [{ Key: "shrincs:role", Value: s[1] }] }] });
+    out({ Subnets: [{ SubnetId: id, VpcId: s[0], Tags: [{ Key: "sphincs:role", Value: s[1] }] }] });
   }
-  case "describe-vpcs": { const v = vpcs[opt("--vpc-ids")]; out({ Vpcs: [{ CidrBlock: v[0], Tags: [{ Key: "shrincs:role", Value: v[1] }, { Key: "Name", Value: v[2] }] }] }); }
+  case "describe-vpcs": { const v = vpcs[opt("--vpc-ids")]; out({ Vpcs: [{ CidrBlock: v[0], Tags: [{ Key: "sphincs:role", Value: v[1] }, { Key: "Name", Value: v[2] }] }] }); }
   case "describe-images": {
     const id = opt("--image-ids");
     if (opt("--owners") === "self") out({ Images: byTag("image-tag") ? [{ ImageId: "ami-0new0000000000001" }] : [] });
@@ -80,13 +80,13 @@ switch (op) {
     if (id) out({ Images: [base(id, OWNER, NAME)] });
     out({ Images: [base("ami-0old0000000000001", OWNER, NAME.replace("1201", "1101")), Object.assign(base("${BASE_AMI}", OWNER, NAME), { CreationDate: "2026-12-02T00:00:00.000Z" })] });
   }
-  case "create-security-group": mark("sg-tag", tagOf("shrincs:bake-id")); out({ GroupId: "sg-0bake1" });
+  case "create-security-group": mark("sg-tag", tagOf("sphincs:bake-id")); out({ GroupId: "sg-0bake1" });
   case "describe-security-groups":
     if (opt("--filters")) out({ SecurityGroups: byTag("sg-tag") ? [{ GroupId: "sg-0bake1" }] : [] });
     out({ SecurityGroups: [{ GroupId: "sg-0bake1", IpPermissions: [] }] });
   case "run-instances": {
     const ud = opt("--user-data"); fs.copyFileSync(ud.replace(/^file:\/\//, ""), path.join(dir, "user-data.sh"));
-    mark("instance-tag", tagOf("shrincs:bake-id"));
+    mark("instance-tag", tagOf("sphincs:bake-id"));
     // The VM exists but the response never arrives (the caller is interrupted while waiting).
     if (process.env.STUB_RUN_HANG) { setTimeout(() => process.exit(1), 30000); return; }
     out({ Instances: [{ InstanceId: "i-0bake1" }] });
@@ -105,7 +105,7 @@ switch (op) {
     }
     out({ InstanceId: "i-0bake1", Output: text.replace(/\n/g, "\r\n") });
   }
-  case "create-image": mark("image-tag", tagOf("shrincs:bake-id")); if (process.env.STUB_IMAGE_HANG) { setTimeout(() => process.exit(1), 30000); return; } out({ ImageId: "ami-0new0000000000001" });
+  case "create-image": mark("image-tag", tagOf("sphincs:bake-id")); if (process.env.STUB_IMAGE_HANG) { setTimeout(() => process.exit(1), 30000); return; } out({ ImageId: "ami-0new0000000000001" });
   case "describe-snapshots": out({ Snapshots: [{ SnapshotId: "snap-0new1", Encrypted: true, FullSnapshotSizeInBytes: Number(process.env.STUB_SNAP_BYTES || 1610612736) }] });
   default: out({});
 }
@@ -154,7 +154,7 @@ function bake(name: string, args: string[], opts: { console?: string; env?: Reco
     HOME: tmp,
     TMPDIR: tmp,
     STUB_DIR: d,
-    SHRINCS_BAKE_TOFU: "/nonexistent/tofu",
+    SPHINCS_BAKE_TOFU: "/nonexistent/tofu",
     BAKE_POLL_SECONDS: "0.2",
     BAKE_CONSOLE_ATTEMPTS: "2",
     ...opts.env,
@@ -194,13 +194,13 @@ function sh(script: string, env: Record<string, string> = {}): { code: number; o
 function okConsole(): string {
   return [
     "[    0.000000] Linux version 7.0.0-1001-aws",
-    "SHRINCS-BAKE-STEP bootstrap",
-    "SHRINCS-BAKE-STEP preflight",
-    "SHRINCS-BAKE-STEP manifest",
-    "SHRINCS-BAKE-MANIFEST-BEGIN x",
+    "SPHINCS-BAKE-STEP bootstrap",
+    "SPHINCS-BAKE-STEP preflight",
+    "SPHINCS-BAKE-STEP manifest",
+    "SPHINCS-BAKE-MANIFEST-BEGIN x",
     "@@MANIFEST@@",
-    "SHRINCS-BAKE-MANIFEST-END",
-    "SHRINCS-BAKE-OK",
+    "SPHINCS-BAKE-MANIFEST-END",
+    "SPHINCS-BAKE-OK",
     "[  612.1] reboot: Power down",
     "",
   ].join("\n");
@@ -237,20 +237,20 @@ beforeAll(() => {
   writeFileSync(join(st, "bake-info.json"), JSON.stringify({ bake_id: "x", source_sha: "0".repeat(40), source_dirty: false, base_ami: { id: BASE_AMI, name: "n", pin_status: "tofu-recorded" } }));
   writeFileSync(
     join(st, "facts"),
-    ["bundle_sha256=" + "a".repeat(64), "keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg", "keyring_sha256=" + "b".repeat(64), "keyring_status=tofu-recorded", "harness_tag=localhost/shrincs-harness:0123456789ab", "harness_rootfs_sha256=0123456789ab" + "c".repeat(52), "rootfs_used_bytes=2000000000", "kernel=7.0.0-1001-aws"].join("\n") + "\n",
+    ["bundle_sha256=" + "a".repeat(64), "keyring=/usr/share/keyrings/ubuntu-archive-keyring.gpg", "keyring_sha256=" + "b".repeat(64), "keyring_status=tofu-recorded", "harness_tag=localhost/sphincs-harness:0123456789ab", "harness_rootfs_sha256=0123456789ab" + "c".repeat(52), "rootfs_used_bytes=2000000000", "kernel=7.0.0-1001-aws"].join("\n") + "\n",
   );
   writeFileSync(join(st, "packages"), "podman=5.6.0-1\ncrun=1.21-1\n");
   writeFileSync(join(st, "debs.sha256"), `${"d".repeat(64)}  ./podman_5.6.0-1_amd64.deb\n`);
   writeFileSync(join(st, "harness-packages"), "bash=5.2-1\n");
   writeFileSync(join(st, "cgroup.json"), JSON.stringify({ ok: true, unified: true, controllers: ["cpu", "cpuset", "io", "memory", "pids"], memory_max: "67108864", pids_max: "64", cpu_max: "50000 100000" }));
   const bundlePath: Record<string, string> = {
-    "infra/images/runner/agent/shrincs-agent.py": "agent/shrincs-agent.py /opt/shrincs/agent/shrincs-agent.py",
-    "infra/images/runner/agent/run-harness.sh": "agent/run-harness.sh /opt/shrincs/harness/run-harness.sh",
-    "infra/images/runner/agent/shrincs-agent.service": "agent/shrincs-agent.service /etc/systemd/system/shrincs-agent.service",
+    "infra/images/runner/agent/sphincs-agent.py": "agent/sphincs-agent.py /opt/sphincs/agent/sphincs-agent.py",
+    "infra/images/runner/agent/run-harness.sh": "agent/run-harness.sh /opt/sphincs/harness/run-harness.sh",
+    "infra/images/runner/agent/sphincs-agent.service": "agent/sphincs-agent.service /etc/systemd/system/sphincs-agent.service",
     "infra/images/runner/agent/nftables.conf": "agent/nftables.conf /etc/nftables.conf",
   };
   const lines = Object.entries(AGENT_FILES).map(([rel, body]) => `${bundlePath[rel]} ${sha256(body)}`);
-  lines.push(`tests/check-isolation.sh /opt/shrincs/tests/check-isolation.sh ${sha256(readFileSync(join(repoRoot, "infra/tests/isolation/check-isolation.sh")))}`);
+  lines.push(`tests/check-isolation.sh /opt/sphincs/tests/check-isolation.sh ${sha256(readFileSync(join(repoRoot, "infra/tests/isolation/check-isolation.sh")))}`);
   writeFileSync(join(st, "agent-files"), lines.join("\n") + "\n");
   const r = sh(`write_manifest ${join(tmp, "manifest-template.json")}`, { STATE: st });
   expect(r.code, r.out).toBe(0);
@@ -297,13 +297,13 @@ describe("bake.sh against a stub aws", () => {
     expect(files).toHaveLength(1);
     const rec = JSON.parse(readFileSync(join(fake, "infra/images/runner/manifests", files[0] ?? ""), "utf8")) as { ami: { id: string; name: string }; image_manifest: { base_ami: { id: string } }; image_manifest_sha256: string };
     expect(rec.ami.id).toBe("ami-0new0000000000001");
-    expect(rec.ami.name).toMatch(/^shrincs-runner-\d{8}t\d{6}z-[0-9a-f]{7}$/);
+    expect(rec.ami.name).toMatch(/^sphincs-runner-\d{8}t\d{6}z-[0-9a-f]{7}$/);
     expect(rec.image_manifest.base_ami.id).toBe(BASE_AMI);
     expect(ok.out).toContain("TOFU values recorded");
   });
 
   it("uses the bake subnet found by tag and the newest Canonical image", () => {
-    expect(calls(ok, "ec2 describe-subnets")[0]).toContain("Name=tag:shrincs:role,Values=bake");
+    expect(calls(ok, "ec2 describe-subnets")[0]).toContain("Name=tag:sphincs:role,Values=bake");
     const img = calls(ok, "ec2 describe-images")[0] ?? [];
     expect(arg(img, "--owners")).toBe("099720109477");
     expect(arg(calls(ok, "ec2 run-instances")[0] ?? [], "--image-id")).toBe(BASE_AMI);
@@ -325,8 +325,8 @@ describe("bake.sh against a stub aws", () => {
     const nic = JSON.parse(arg(c, "--network-interfaces") ?? "[]") as { SubnetId: string; Groups: string[] }[];
     expect(nic[0]?.SubnetId).toBe("subnet-bake1");
     expect(nic[0]?.Groups).toEqual(["sg-0bake1"]);
-    expect(c.join(" ")).toContain('{"Key":"shrincs:role","Value":"bake"}');
-    expect(c.join(" ")).toContain('{"Key":"project","Value":"shrincs-review"}');
+    expect(c.join(" ")).toContain('{"Key":"sphincs:role","Value":"bake"}');
+    expect(c.join(" ")).toContain('{"Key":"project","Value":"sphincs-review"}');
   });
 
   it("temporary SG: no inbound rule, default egress revoked, egress 80/443 and DNS to the VPC resolver only", () => {
@@ -345,19 +345,19 @@ describe("bake.sh against a stub aws", () => {
     const bundleSha = readFileSync(join(tmp, "stub-ok", "bundle.sha256"), "utf8").trim();
     expect(ud).toContain(bundleSha);
     expect(ud).toMatch(/X-Amz-Expires=3600/);
-    expect(ud).toContain("SHRINCS-BAKE-FAILED");
+    expect(ud).toContain("SPHINCS-BAKE-FAILED");
     writeFileSync(join(tmp, "ud.sh"), ud);
     expect(spawnSync("bash", ["-n", join(tmp, "ud.sh")]).status).toBe(0);
     expect(arg(calls(ok, "s3 presign")[0] ?? [], "--expires-in")).toBe("3600");
     const put = calls(ok, "s3api put-object")[0] ?? [];
-    expect(arg(put, "--bucket")).toBe("shrincs-review-artifacts-123456789012");
+    expect(arg(put, "--bucket")).toBe("sphincs-review-artifacts-123456789012");
     expect(arg(put, "--key")).toMatch(/^bake\/\d{8}t\d{6}z-[0-9a-f]{7}\/bundle\.tar\.gz$/);
   });
 
   it("bundle holds provision.sh, pins.json, the agent files and the isolation script", () => {
     const r = spawnSync("tar", ["-tzf", join(tmp, "stub-ok", "bundle.tar.gz")], { encoding: "utf8" });
     const names = r.stdout.split("\n").map((n) => n.replace(/^\.\//, ""));
-    for (const n of ["provision.sh", "pins.json", "FILES.sha256", "bake-info.json", "agent/shrincs-agent.py", "agent/run-harness.sh", "agent/shrincs-agent.service", "agent/nftables.conf", "tests/check-isolation.sh"]) {
+    for (const n of ["provision.sh", "pins.json", "FILES.sha256", "bake-info.json", "agent/sphincs-agent.py", "agent/run-harness.sh", "agent/sphincs-agent.service", "agent/nftables.conf", "tests/check-isolation.sh"]) {
       expect(names).toContain(n);
     }
   });
@@ -382,9 +382,9 @@ describe("bake.sh against a stub aws", () => {
   it("tags every resource with the bake id at creation and launches with a client token", () => {
     const id = (/bake id (\S+);/.exec(ok.out) ?? [])[1] ?? "";
     expect(id).toMatch(/^\d{8}t\d{6}z-[0-9a-f]{7}$/);
-    const tag = `{"Key":"shrincs:bake-id","Value":"${id}"}`;
+    const tag = `{"Key":"sphincs:bake-id","Value":"${id}"}`;
     for (const name of ["ec2 create-security-group", "ec2 run-instances", "ec2 create-image"]) expect(calls(ok, name)[0]?.join(" ")).toContain(tag);
-    expect(arg(calls(ok, "ec2 run-instances")[0] ?? [], "--client-token")).toBe(`shrincs-bake-${id}`);
+    expect(arg(calls(ok, "ec2 run-instances")[0] ?? [], "--client-token")).toBe(`sphincs-bake-${id}`);
     // On success the discovery finds the kept AMI and does not deregister it.
     expect(calls(ok, "ec2 describe-images").some((c) => arg(c, "--owners") === "self")).toBe(true);
   });
@@ -400,7 +400,7 @@ describe("bake.sh against a stub aws", () => {
     expect(calls(ok, "s3 rm")).toHaveLength(0);
     expect(calls(ok, "ec2 deregister-image")).toHaveLength(0);
     const ci = calls(ok, "ec2 create-image")[0]?.join(" ") ?? "";
-    expect(ci).toContain("shrincs:manifest-sha256");
+    expect(ci).toContain("sphincs:manifest-sha256");
   });
 
   it("refuses a non-bake subnet and a bake-tagged subnet in the runner VPC", async () => {
@@ -420,8 +420,8 @@ describe("bake.sh against a stub aws", () => {
     expect(calls(r, "ec2 run-instances")).toHaveLength(0);
   });
 
-  it("on SHRINCS-BAKE-FAILED: no AMI, VM terminated, SG and bundle deleted", async () => {
-    const r = await bake("failed", [], { console: "SHRINCS-BAKE-STEP apt-update\nSHRINCS-BAKE-FAILED apt-update\nSHRINCS-BAKE-LOG W: GPG error\n" });
+  it("on SPHINCS-BAKE-FAILED: no AMI, VM terminated, SG and bundle deleted", async () => {
+    const r = await bake("failed", [], { console: "SPHINCS-BAKE-STEP apt-update\nSPHINCS-BAKE-FAILED apt-update\nSPHINCS-BAKE-LOG W: GPG error\n" });
     expect(r.code).not.toBe(0);
     expect(r.out).toContain("bake failed at step: apt-update");
     expect(r.out).toContain("log: W: GPG error");
@@ -461,7 +461,7 @@ describe("bake.sh against a stub aws", () => {
     });
     expect(r.code, r.out).not.toBe(0);
     expect(r.out).toContain("interrupted (TERM)");
-    const found = calls(r, "ec2 describe-instances").find((c) => arg(c, "--filters")?.startsWith("Name=tag:shrincs:bake-id,"));
+    const found = calls(r, "ec2 describe-instances").find((c) => arg(c, "--filters")?.startsWith("Name=tag:sphincs:bake-id,"));
     expect(found).toBeDefined();
     expect(found?.join(" ")).toContain("Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down");
     const term = calls(r, "ec2 terminate-instances");
@@ -622,13 +622,13 @@ describe("provision.sh helpers", () => {
 
   it("write_manifest records pin statuses and print_manifest round-trips through the console", () => {
     const m = JSON.parse(readFileSync(join(tmp, "manifest-template.json"), "utf8")) as Record<string, unknown> & { schema: string; pins: Record<string, { status: string }>; agent_files: Record<string, { path: string }>; harness: { tag: string } };
-    expect(m.schema).toBe("shrincs-runner-image-manifest-1");
+    expect(m.schema).toBe("sphincs-runner-image-manifest-1");
     expect(m.pins.base_ami?.status).toBe("tofu-recorded");
     expect(m.pins.apt_packages?.status).toBe("apt-signed");
     expect(m.pins.bundle?.status).toBe("verified");
     expect(m.pins.lean?.status).toBe("out-of-scope (phase 7)");
-    expect(m.agent_files["agent/shrincs-agent.py"]?.path).toBe("/opt/shrincs/agent/shrincs-agent.py");
-    expect(m.harness.tag).toBe("localhost/shrincs-harness:0123456789ab");
+    expect(m.agent_files["agent/sphincs-agent.py"]?.path).toBe("/opt/sphincs/agent/sphincs-agent.py");
+    expect(m.harness.tag).toBe("localhost/sphincs-harness:0123456789ab");
 
     const consoleFile = join(tmp, "console-rt.out");
     writeFileSync(consoleFile, "");
@@ -636,7 +636,7 @@ describe("provision.sh helpers", () => {
     expect(r.code, r.out).toBe(0);
     const text = readFileSync(consoleFile, "utf8");
     const b64 = text.split("\n").slice(1, -2).join("");
-    expect(text.split("\n").at(-2)).toBe("SHRINCS-BAKE-MANIFEST-END");
+    expect(text.split("\n").at(-2)).toBe("SPHINCS-BAKE-MANIFEST-END");
     const back = gunzipSync(Buffer.from(b64, "base64"));
     expect(sha256(back)).toBe(sha256(readFileSync(join(tmp, "manifest-template.json"))));
   });
@@ -650,7 +650,7 @@ describe("provision.sh helpers", () => {
     expect(r.code).toBe(1);
     expect(r.out).toContain("POWEROFF");
     const text = readFileSync(consoleFile, "utf8");
-    expect(text).toContain("SHRINCS-BAKE-FAILED cgroup-check");
-    expect(text).toContain("SHRINCS-BAKE-LOG E: something broke");
+    expect(text).toContain("SPHINCS-BAKE-FAILED cgroup-check");
+    expect(text).toContain("SPHINCS-BAKE-LOG E: something broke");
   });
 });

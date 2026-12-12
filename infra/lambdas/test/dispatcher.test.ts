@@ -14,8 +14,8 @@ const ROLE = "AROAEXAMPLEROLEID0001";
 
 function prEvent(sha = SHA1, kind = "pull_request.synchronize"): NormalizedEvent {
   return {
-    kind, delivery: "d-1", repo: "shrincsnet/shrincs.review", sender: { id: 42, login: "alice" },
-    pr: { number: 7, head_sha: sha, base_ref: "main", head_ref: "t/TASK-000001/3/FND-000010", head_repo: "alice/shrincs.review", title: "x", author_id: 42, author_login: "alice", state: "open", merged: false, merge_commit_sha: null },
+    kind, delivery: "d-1", repo: "0xFredrik/sphincs.review", sender: { id: 42, login: "alice" },
+    pr: { number: 7, head_sha: sha, base_ref: "main", head_ref: "t/TASK-000001/3/FND-000010", head_repo: "alice/sphincs.review", title: "x", author_id: 42, author_login: "alice", state: "open", merged: false, merge_commit_sha: null },
   };
 }
 
@@ -39,7 +39,7 @@ function setup(over: { files?: CompareFile[]; quota?: (b: QuotaConsumeRequest) =
   const deps: DispatcherDeps = {
     config: {
       mode: over.mode ?? "live", runnerRoleId: ROLE,
-      stagingBucket: "shrincs-review-staging", launchTemplates: { "harness-untrusted": "lt-0abc" }, subnets: ["subnet-1", "subnet-2"], securityGroupIds: ["sg-runner"],
+      stagingBucket: "sphincs-review-staging", launchTemplates: { "harness-untrusted": "lt-0abc" }, subnets: ["subnet-1", "subnet-2"], securityGroupIds: ["sg-runner"],
       maxRunningVms: 4, maxJobHoursPerDay: 40, debounceSeconds: 120, tarballMaxBytes: 1024 * 1024, enabledJobTypes: ["harness-untrusted"],
       baseRef: "main", capRetrySeconds: 300, maxDeferrals: 2, testPersonIds: over.testPersonIds ?? [77],
     },
@@ -144,13 +144,13 @@ describe("dispatcher", () => {
     expect(run).not.toHaveProperty("SubnetId");
     expect(run.NetworkInterfaces).toEqual([{ DeviceIndex: 0, SubnetId: expect.stringMatching(/^subnet-[12]$/), Groups: ["sg-runner"], AssociatePublicIpAddress: false, DeleteOnTermination: true }]);
     expect(run.ClientToken.length).toBeLessThanOrEqual(64);
-    expect(run.TagSpecifications[0]!.Tags).toContainEqual({ Key: "shrincs:role", Value: "job" });
+    expect(run.TagSpecifications[0]!.Tags).toContainEqual({ Key: "sphincs:role", Value: "job" });
     const iid = "i-00000000000000001";
     expect(calls.put).toMatchObject([{ Key: `jobs/${ROLE}:${iid}/input.tar.gz`, size: 1000 }]);
     // job.json is the ready marker: written after the input, with the touched evidence dirs (CONTRACT §3).
     expect(calls.order).toEqual([`jobs/${ROLE}:${iid}/input.tar.gz`, `jobs/${ROLE}:${iid}/job.json`]);
-    expect(JSON.parse(calls.text[0]!.Body)).toEqual({ schema: "shrincs-job-1", job_id: id, instance_id: iid, job_type: "harness-untrusted", timeout_minutes: 15, evidence_dirs: ["findings/FND-000010/evidence"], test: null });
-    expect(run.TagSpecifications[0]!.Tags.map((t) => t.Key)).not.toContain("shrincs:test");
+    expect(JSON.parse(calls.text[0]!.Body)).toEqual({ schema: "sphincs-job-1", job_id: id, instance_id: iid, job_type: "harness-untrusted", timeout_minutes: 15, evidence_dirs: ["findings/FND-000010/evidence"], test: null });
+    expect(run.TagSpecifications[0]!.Tags.map((t) => t.Key)).not.toContain("sphincs:test");
     expect(calls.collector).toEqual([{ type: "job-started", instance_id: iid }]);
     const j = jobs.job(id);
     expect(j).toMatchObject({ state: "RUNNING", instance_id: iid, market: "spot", day: "2026-12-10" });
@@ -395,17 +395,17 @@ describe("dispatcher test jobs (quarantine)", () => {
     const { d, calls, jobs } = setup({ mode: "quarantine", fixtures });
     expect(await d.handle(parsed({ selftest: ["second-put"], hold_seconds: 30 }))).toEqual(["launched:test-p4-ok-20261211t101500-ab12"]);
     expect(calls.quota).toEqual([]);
-    expect(calls.gets).toEqual([`shrincs-review-staging/test-fixtures/${FIX_SHA}.tar.gz`]);
+    expect(calls.gets).toEqual([`sphincs-review-staging/test-fixtures/${FIX_SHA}.tar.gz`]);
     const tags = calls.run[0]!.TagSpecifications[0]!.Tags;
-    expect(tags).toContainEqual({ Key: "shrincs:role", Value: "job" });
-    expect(tags).toContainEqual({ Key: "shrincs:test", Value: "true" });
-    expect(tags).toContainEqual({ Key: "shrincs:test-scenario", Value: "ok" });
-    expect(tags).toContainEqual({ Key: "shrincs:pr", Value: "0" });
+    expect(tags).toContainEqual({ Key: "sphincs:role", Value: "job" });
+    expect(tags).toContainEqual({ Key: "sphincs:test", Value: "true" });
+    expect(tags).toContainEqual({ Key: "sphincs:test-scenario", Value: "ok" });
+    expect(tags).toContainEqual({ Key: "sphincs:pr", Value: "0" });
     expect(calls.run[0]!.InstanceMarketOptions?.MarketType).toBe("spot");
     expect(calls.put).toEqual([{ Key: `jobs/${ROLE}:${IID1}/input.tar.gz`, size: FIXTURE.byteLength, sha256: FIX_SHA }]);
     expect(calls.order).toEqual([`jobs/${ROLE}:${IID1}/input.tar.gz`, `jobs/${ROLE}:${IID1}/job.json`]);
     expect(JSON.parse(calls.text[0]!.Body)).toEqual({
-      schema: "shrincs-job-1", job_id: "test-p4-ok-20261211t101500-ab12", instance_id: IID1, job_type: "harness-untrusted", timeout_minutes: 15,
+      schema: "sphincs-job-1", job_id: "test-p4-ok-20261211t101500-ab12", instance_id: IID1, job_type: "harness-untrusted", timeout_minutes: 15,
       evidence_dirs: ["findings/FND-999999/evidence"], test: { scenario: "ok", selftest: ["second-put"], hold_seconds: 30 },
     });
     const j = jobs.job("test-p4-ok-20261211t101500-ab12");
@@ -496,14 +496,14 @@ describe("dispatcher test jobs (quarantine)", () => {
   it("a Spot-interrupted test parent re-runs once on demand as -a2, keeping `test`; live mode ignores it", async () => {
     const { d, calls, jobs } = setup({ mode: "quarantine", fixtures });
     await d.handle(parsed({ scenario: "spot-requeue", test_id: "p4-spot-1" }));
-    expect(calls.run[0]!.TagSpecifications[0]!.Tags).toContainEqual({ Key: "shrincs:test-scenario", Value: "spot-requeue" });
+    expect(calls.run[0]!.TagSpecifications[0]!.Tags).toContainEqual({ Key: "sphincs:test-scenario", Value: "spot-requeue" });
     await jobs.updateItem("test-p4-spot-1", { state: "FAILED", requeued: true, reason: "spot-interrupted" });
     d["d"].config.mode = "live";
     expect(await d.handle({ type: "requeue", job_id: "test-p4-spot-1", market: "on-demand" })).toEqual(["ignored:test-disabled"]);
     d["d"].config.mode = "quarantine";
     expect(await d.handle({ type: "requeue", job_id: "test-p4-spot-1", market: "on-demand" })).toEqual(["launched:test-p4-spot-1-a2"]);
     expect(calls.run[1]!.InstanceMarketOptions).toBeUndefined();
-    expect(calls.run[1]!.TagSpecifications[0]!.Tags).toContainEqual({ Key: "shrincs:test", Value: "true" });
+    expect(calls.run[1]!.TagSpecifications[0]!.Tags).toContainEqual({ Key: "sphincs:test", Value: "true" });
     expect(jobs.job("test-p4-spot-1-a2")).toMatchObject({ attempt: 2, market: "on-demand", parent_job_id: "test-p4-spot-1", pr: 0, test: { scenario: "spot-requeue" } });
     expect(calls.put.at(-1)).toMatchObject({ Key: `jobs/${ROLE}:i-00000000000000002/input.tar.gz`, sha256: FIX_SHA });
     expect(calls.quota).toEqual([]);

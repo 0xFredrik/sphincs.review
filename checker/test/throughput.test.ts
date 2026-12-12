@@ -6,7 +6,7 @@ const ROOT = resolve(import.meta.dirname, "..", "..");
 const POLICY = loadPolicy(ROOT);
 
 const roster = (throughput: unknown[]): GovernanceRoster => ({ maintainers: [], badges: [], exceptions: [], conflicts: [], throughput: throughput as GovernanceRoster["throughput"] });
-const entry = (over: Record<string, unknown> = {}) => ({ id: 42, login: "pat", profile: "partner", reason: "partner lab", granted_by: "Rob1Ham", granted_at: "2026-12-10", expires: "2027-03-10", ...over });
+const entry = (over: Record<string, unknown> = {}) => ({ id: 42, login: "pat", profile: "partner", reason: "partner lab", granted_by: "0xFredrik", granted_at: "2026-12-10", expires: "2027-03-10", ...over });
 const rules = (policy: Policy, g: GovernanceRoster) => validateThroughput(policy, g).map((i) => i.rule);
 const withProfiles = (profiles: Record<string, unknown>): Policy => ({ ...POLICY, throughput: { version: "throughput-test", profiles } as Policy["throughput"] });
 

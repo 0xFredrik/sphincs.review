@@ -6,7 +6,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import {
   deriveAll, deriveFollowUps, defaultContext, tokens, type DerivedLead, type FindingOutcome, type Link, type PinRef, type RepoContent,
-} from "@shrincs/checker";
+} from "@sphincs/checker";
 import type { Ctx } from "../context.ts";
 import { get } from "../db.ts";
 

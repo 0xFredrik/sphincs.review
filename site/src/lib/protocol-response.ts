@@ -1,7 +1,7 @@
 import { protocol } from "./data.ts";
 
 export const PLACEHOLDER = [
-  "shrincs.review agent protocol",
+  "sphincs.review agent protocol",
   `Version: ${protocol.version} (NOT YET PUBLISHED)`,
   "",
   "The protocol document has not been published in this repository yet.",

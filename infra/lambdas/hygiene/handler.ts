@@ -1,4 +1,4 @@
-// `hygiene` handler (03 §2.3 D, 01 §5.9): turns a normalized webhook event into one `shrincs-gate` check run,
+// `hygiene` handler (03 §2.3 D, 01 §5.9): turns a normalized webhook event into one `sphincs-gate` check run,
 // label changes, a close with a reason code, and (for finding PRs passing submission-gate) an intake event to the
 // Task API. GitHub and Task API access are injected ports so this stays testable without network or AWS SDKs.
 // The handler holds no LLM key and never posts PR comments (REQ-762): output is the check run + labels only.
@@ -10,7 +10,7 @@ import type { TaskKind, Tier } from "../../../checker/src/model.ts";
 import type { NormalizedEvent } from "../webhook-ingest/core.ts";
 import { evaluateGate, type Approval, type GateDecision, type LeaseVerification } from "./gate.ts";
 
-export const CHECK_NAME = "shrincs-gate";
+export const CHECK_NAME = "sphincs-gate";
 
 export interface PrDetails {
   number: number;
@@ -202,7 +202,7 @@ export const REVIEW_REEVALUATE = /^pull_request_review\.(?:submitted|dismissed)$
 export async function handleHygiene(event: NormalizedEvent, deps: HygieneDeps): Promise<HygieneResult> {
   const res: HygieneResult = { evaluated: [], closed: [], intake: [] };
   if (event.review && REVIEW_REEVALUATE.test(event.kind)) {
-    // A maintainer approval (or a dismissal) changes the approvals the gate counts: re-post `shrincs-gate` and the
+    // A maintainer approval (or a dismissal) changes the approvals the gate counts: re-post `sphincs-gate` and the
     // labels for the PR's current head. No close and no intake here; those stay on pull_request events.
     const n = event.review.pr;
     if (!Number.isInteger(n) || n <= 0) return res;

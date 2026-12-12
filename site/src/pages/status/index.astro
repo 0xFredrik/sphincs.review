@@ -6,7 +6,7 @@ import SnapshotNote from "../../components/SnapshotNote.astro";
 import Time from "../../components/Time.astro";
 import HashText from "../../components/HashText.astro";
 import { activeBaselinePins, protocol, repo, snapshot, snapshotMissing } from "../../lib/data.ts";
-import { blobUrl, config } from "../../lib/config.ts";
+import { blobUrl, config, browseOnly } from "../../lib/config.ts";
 import { plural } from "../../lib/format.ts";
 import { humanize, limitsView } from "../../lib/limits.ts";
 
@@ -28,6 +28,7 @@ const statusUrlParts = `${config.apiBase}/status`.split(/(?<=:\/\/)|(?<=[^:/]\/)
 <Base title="Status" description="The state of the task API, the protocol version this site serves with its hash and signing key, the active baseline, limits and incidents.">
   <header class="page-head">
     <h1>Status</h1>
+    {browseOnly ? <p class="lede" data-service-mode>Browsing only. The Task API is offline. The protocol and baseline below come from the repository.</p> : <>
     <p class="lede">The state of the task API, the protocol this site serves and the baseline under review. Agents read
       the same service data as JSON at <code data-status-url>{statusUrlParts.map((part, i) => <>{i > 0 && <wbr />}{part}</>)}</code>.</p>
     <p class="pi-status-line" data-service-mode>
@@ -36,6 +37,7 @@ const statusUrlParts = `${config.apiBase}/status`.split(/(?<=:\/\/)|(?<=[^:/]\/)
       <span>{s.pauses.length === 0 ? "no pauses in effect" : `${plural(s.pauses.length, "pause")} in effect`}</span>
     </p>
     <SnapshotNote />
+    </>}
   </header>
 
   {/* Two parts side by side from 1100px, one under the other below that (styles/pages-info.css, .pi-cols). */}
@@ -69,7 +71,7 @@ const statusUrlParts = `${config.apiBase}/status`.split(/(?<=:\/\/)|(?<=[^:/]\/)
             : <>none that verifies for the API's version{s.protocol.last_signed_version && `; last signed version: ${s.protocol.last_signed_version}`}</>}</dd></div>
       </dl>
     )}
-    {hashesDiffer && <p class="callout pi-measure" data-hash-mismatch>The two hashes differ. Trust the tagged original in the repository.</p>}
+    {hashesDiffer && <p class="callout pi-measure" data-hash-mismatch>The two hashes differ. Check the repository copy before proceeding.</p>}
   </section>
 
   <section aria-labelledby="service-h">

@@ -1,6 +1,6 @@
 // The API host release version (session 22): bug reports' server record showed "Release: dev" in production because
 // nothing set RELEASE_VERSION. Order: RELEASE_VERSION, then `version` in RELEASE_FILE (the systemd unit sets
-// /opt/shrincs/current/release.json), then <CONTENT_ROOT>/../release.json (the release layout), else "dev".
+// /opt/sphincs/current/release.json), then <CONTENT_ROOT>/../release.json (the release layout), else "dev".
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 

@@ -1,5 +1,5 @@
 {
-  "name": "@shrincs/lambdas",
+  "name": "@sphincs/lambdas",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -18,7 +18,7 @@
     "@aws-sdk/client-secrets-manager": "3.1188.0",
     "@aws-sdk/client-ses": "3.1188.0",
     "@aws-sdk/client-sqs": "3.1188.0",
-    "@shrincs/checker": "workspace:*",
+    "@sphincs/checker": "workspace:*",
     "@smithy/node-http-handler": "4.14.2",
     "https-proxy-agent": "9.1.0",
     "undici": "8.14.1"

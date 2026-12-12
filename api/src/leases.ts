@@ -2,7 +2,7 @@
 // release, expiry sweep, submissions and ID reservation. Every mutation runs in BEGIN IMMEDIATE with its audit entry.
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { MAX_SUBAGENTS, envelope, newBoundary, type AgentDeclaration, type Envelope, type SubagentDeclaration } from "@shrincs/checker";
+import { MAX_SUBAGENTS, envelope, newBoundary, type AgentDeclaration, type Envelope, type SubagentDeclaration } from "@sphincs/checker";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { clusters, isPaused, mode } from "./controls.ts";
@@ -324,7 +324,7 @@ export const ORG_ADMIN_REFUSAL =
   "Sign in with a separate non-admin GitHub account and declare it in governance/conflicts.yaml (relationship: second account of this login) before claiming tasks.";
 
 function preflight(ctx: Ctx, p: PersonRow, wantResearch: boolean): void {
-  // Behind policy leases.refuse_org_admin_claims, default off (owner decision 2026-12-11; protocol 0.3.3 draft).
+  // Behind policy leases.refuse_org_admin_claims, default off.
   if (ctx.policy.leases.refuse_org_admin_claims === true && orgAdminEntry(ctx, p)) throw new ApiError("not-eligible", ORG_ADMIN_REFUSAL);
   const m = mode(ctx);
   if (m === "paused") throw new ApiError("paused", "global-pause");

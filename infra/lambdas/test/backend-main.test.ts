@@ -20,9 +20,9 @@ import { writeTar } from "../result-collector/result.ts";
 import { instanceKey, jobId, type JobRecord } from "../dispatcher/jobs.ts";
 import { sideRoutesFor } from "../webhook-ingest/core.ts";
 
-const REPO = "shrincsnet/shrincs.review";
+const REPO = "0xFredrik/sphincs.review";
 const GH = "https://api.github.test";
-const API = "https://staging.shrincs.test";
+const API = "https://staging.sphincs.test";
 const HMAC = "hmac-test";
 const ROLE = "AROAEXAMPLEROLEID0001";
 const SHA = "a".repeat(40);
@@ -34,7 +34,7 @@ const gh = (method: string, path: string | RegExp, reply: (r: FakeRequest) => Re
   r.url.origin === GH && r.method === method && (typeof path === "string" ? r.url.pathname === path : path.test(r.url.pathname)) ? reply(r) : undefined;
 const api = (method: string, path: string, reply: (r: FakeRequest) => Response) => (r: FakeRequest) =>
   r.url.origin === API && r.method === method && r.url.pathname === path ? reply(r) : undefined;
-const signed = (r: FakeRequest) => verifyInternal(HMAC, { timestamp: r.headers["x-shrincs-timestamp"], delivery: r.headers["x-shrincs-delivery"], signature: r.headers["x-shrincs-signature-256"] }, r.body, NOW).ok;
+const signed = (r: FakeRequest) => verifyInternal(HMAC, { timestamp: r.headers["x-sphincs-timestamp"], delivery: r.headers["x-sphincs-delivery"], signature: r.headers["x-sphincs-signature-256"] }, r.body, NOW).ok;
 
 describe("dispatcher main", () => {
   it("debounces via SQS, then launches a Spot VM through EC2, streams the tarball to S3 and asks the collector", async () => {
@@ -63,7 +63,7 @@ describe("dispatcher main", () => {
     expect(JSON.parse(delayed!.body)).toMatchObject({ type: "debounced" });
     expect(await h({ Records: [{ messageId: "m2", body: delayed!.body }] })).toEqual({ batchItemFailures: [] });
     const [inst] = [...compute.instances.values()];
-    expect(inst!.input).toMatchObject({ launchTemplate: { id: "lt-1" }, market: "spot", tags: { "shrincs:role": "job", "shrincs:pr": "7" } });
+    expect(inst!.input).toMatchObject({ launchTemplate: { id: "lt-1" }, market: "spot", tags: { "sphincs:role": "job", "sphincs:pr": "7" } });
     expect(inst!.input.networkInterface).toEqual({ subnetId: "subnet-1", securityGroupIds: ["sg-runner"] });
     expect(inst!.input.subnetId).toBeUndefined();
     expect((await store.get("staging", `jobs/${ROLE}:${inst!.id}/input.tar.gz`))?.length).toBe(4096);
@@ -71,7 +71,7 @@ describe("dispatcher main", () => {
     expect(await table.get("jobs", { job_id: jobId(7, "harness-untrusted", SHA) })).toMatchObject({ state: "RUNNING", instance_id: inst!.id });
     expect(quota).toEqual([true]);
     const jobJson = JSON.parse((await store.get("staging", `jobs/${ROLE}:${inst!.id}/job.json`))!.toString());
-    expect(jobJson).toEqual({ schema: "shrincs-job-1", job_id: jobId(7, "harness-untrusted", SHA), instance_id: inst!.id, job_type: "harness-untrusted", timeout_minutes: 15, evidence_dirs: ["findings/FND-000010/evidence"], test: null });
+    expect(jobJson).toEqual({ schema: "sphincs-job-1", job_id: jobId(7, "harness-untrusted", SHA), instance_id: inst!.id, job_type: "harness-untrusted", timeout_minutes: 15, evidence_dirs: ["findings/FND-000010/evidence"], test: null });
   });
 
   it("quarantine: a test message streams the fixture from S3 (no GitHub, no Task API) and writes job.json", async () => {
@@ -91,7 +91,7 @@ describe("dispatcher main", () => {
     const body = JSON.stringify({ type: "test", test_id: "p4-wiring", scenario: "isolation", job_type: "harness-untrusted", fixture_sha256: sha, selftest: ["host-isolation"] });
     expect(await h({ Records: [{ messageId: "t1", body }] })).toEqual({ batchItemFailures: [] });
     const [inst] = [...compute.instances.values()];
-    expect(inst!.input.tags).toMatchObject({ "shrincs:test": "true", "shrincs:test-scenario": "isolation", "shrincs:role": "job" });
+    expect(inst!.input.tags).toMatchObject({ "sphincs:test": "true", "sphincs:test-scenario": "isolation", "sphincs:role": "job" });
     expect((await store.get("staging", `jobs/${ROLE}:${inst!.id}/input.tar.gz`))?.equals(fixture)).toBe(true);
     expect(JSON.parse((await store.get("staging", `jobs/${ROLE}:${inst!.id}/job.json`))!.toString())).toMatchObject({ job_id: "test-p4-wiring", instance_id: inst!.id, test: { scenario: "isolation", selftest: ["host-isolation"], hold_seconds: 0 } });
     expect(await table.get("jobs", { job_id: "test-p4-wiring" })).toMatchObject({ state: "RUNNING", pr: 0, test: { scenario: "isolation" } });
@@ -113,17 +113,17 @@ describe("result-collector main", () => {
     await table.put("jobs", { ...job({ instance_id: iid, check_run_id: 55 }) });
     await table.put("jobs", { kind: "instance", job_id: instanceKey(iid), target: "j1", expires_at: 0 });
     const store = new MemoryObjectStore();
-    const manifest = { schema: "shrincs-result-1", instance_id: iid, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 3 };
+    const manifest = { schema: "sphincs-result-1", instance_id: iid, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 3 };
     await store.put("results", `results/${ROLE}:${iid}/result.tar.zst`, zstdCompressSync(writeTar([["manifest.json", Buffer.from(JSON.stringify(manifest))], ["log.txt", Buffer.from("ok\x1b[31m\n")]])));
     const patches: unknown[] = [];
     const f = fakeFetch(gh("PATCH", `/repos/${REPO}/check-runs/55`, (r) => (patches.push(JSON.parse(r.body)), jsonResponse({ id: 55 }))));
-    const h = makeCollectorHandler({ ...base, BROKER_FUNCTION_NAME: "broker-collector", JOBS_TABLE: "jobs", RESULTS_BUCKET: "results", ARTIFACTS_BUCKET: "artifacts", ARTIFACTS_BASE_URL: "https://artifacts.shrincs.review", RUNNER_ROLE_ID: ROLE, RESULT_MAX_MIB: "100" },
+    const h = makeCollectorHandler({ ...base, BROKER_FUNCTION_NAME: "broker-collector", JOBS_TABLE: "jobs", RESULTS_BUCKET: "results", ARTIFACTS_BUCKET: "artifacts", ARTIFACTS_BASE_URL: "https://artifacts.sphincs.review", RUNNER_ROLE_ID: ROLE, RESULT_MAX_MIB: "100" },
       { invoker: new FakeInvoker({ "broker-collector": brokerToken }), table, store, fetch: f, sleep: async () => {}, now, logger: silentLogger });
     expect(await h({ Records: [{ s3: { bucket: { name: "results" }, object: { key: `results/${ROLE}:${iid}/result.tar.zst`, size: 100 } } }] })).toEqual({ out: ["collected:j1"] });
     const log = store.objects.get(`artifacts/logs/j1/${iid}.txt`)!;
     expect(log.contentType).toBe("text/plain; charset=utf-8");
     expect(log.body.toString()).not.toContain("\x1b");
-    expect(patches[0]).toMatchObject({ status: "completed", conclusion: "success", details_url: `https://artifacts.shrincs.review/logs/j1/${iid}.txt` });
+    expect(patches[0]).toMatchObject({ status: "completed", conclusion: "success", details_url: `https://artifacts.sphincs.review/logs/j1/${iid}.txt` });
     expect(await table.get("jobs", { job_id: "j1" })).toMatchObject({ state: "DONE" });
   });
 
@@ -137,7 +137,7 @@ describe("result-collector main", () => {
     store.gets = 0;
     const patches: unknown[] = [];
     const f = fakeFetch(gh("PATCH", `/repos/${REPO}/check-runs/55`, (r) => (patches.push(JSON.parse(r.body)), jsonResponse({ id: 55 }))));
-    const h = makeCollectorHandler({ ...base, BROKER_FUNCTION_NAME: "broker-collector", JOBS_TABLE: "jobs", RESULTS_BUCKET: "results", ARTIFACTS_BUCKET: "artifacts", ARTIFACTS_BASE_URL: "https://artifacts.shrincs.review", RUNNER_ROLE_ID: ROLE, RESULT_MAX_MIB: "1" },
+    const h = makeCollectorHandler({ ...base, BROKER_FUNCTION_NAME: "broker-collector", JOBS_TABLE: "jobs", RESULTS_BUCKET: "results", ARTIFACTS_BUCKET: "artifacts", ARTIFACTS_BASE_URL: "https://artifacts.sphincs.review", RUNNER_ROLE_ID: ROLE, RESULT_MAX_MIB: "1" },
       { invoker: new FakeInvoker({ "broker-collector": brokerToken }), table, store, fetch: f, sleep: async () => {}, now, logger: silentLogger });
     // The event claims a small size; only HeadObject reveals the real one.
     expect(await h({ Records: [{ s3: { bucket: { name: "results" }, object: { key: `results/${ROLE}:${iid}/result.tar.zst`, size: 10 } } }] })).toEqual({ out: ["result-too-large:j1"] });
@@ -150,7 +150,7 @@ describe("result-collector main", () => {
 describe("reaper main", () => {
   it("terminates an overdue job VM via EC2, asks the collector, and emits the RunningVMs EMF metric", async () => {
     const compute = new FakeCompute();
-    const iid = await compute.runInstance({ launchTemplate: { id: "lt-1" }, tags: { "shrincs:role": "job" } });
+    const iid = await compute.runInstance({ launchTemplate: { id: "lt-1" }, tags: { "sphincs:role": "job" } });
     compute.instances.get(iid)!.state = "running";
     const table = new MemoryTable({ jobs: ["job_id"] });
     await table.put("jobs", { ...job({ instance_id: iid, deadline_at: "2026-12-10T11:59:00Z", check_run_id: 1 }) });
@@ -163,7 +163,7 @@ describe("reaper main", () => {
     expect(compute.instances.get(iid)!.state).toBe("terminated");
     expect(invoker.calls).toEqual([{ name: "result-collector", payload: { instance_id: iid, outcome: "timed_out", reason: "timeout" }, async: true }]);
     const emf = JSON.parse(lines[0]!);
-    expect(emf._aws.CloudWatchMetrics[0].Namespace).toBe("Shrincs/Runners");
+    expect(emf._aws.CloudWatchMetrics[0].Namespace).toBe("Sphincs/Runners");
     expect(emf.RunningVMs).toBe(1); // DescribeInstances ran before the termination
   });
 });
@@ -173,7 +173,7 @@ describe("merge-queue main", () => {
     const f = fakeFetch();
     const h = makeMergeQueueHandler({ ...base, BROKER_FUNCTION_NAME: "broker-merge", GITHUB_API_BASE: GH },
       { invoker: new FakeInvoker(), fetch: f, logger: silentLogger });
-    const check = { head_sha: SHA, pull_requests: [], conclusion: "failure", app_slug: "shrincs-review-bot" };
+    const check = { head_sha: SHA, pull_requests: [], conclusion: "failure", app_slug: "sphincs-review-bot" };
     await h({ kind: "check_run.completed", check });
     await h({ kind: "check_run.completed", check: { ...check, conclusion: "success", app_slug: "other" } });
     await h({ kind: "merge_group.destroyed" });
@@ -196,7 +196,7 @@ describe("merge-queue main", () => {
         gh("GET", `/repos/${REPO}/pulls/${p.number}`, () => jsonResponse(p)),
         gh("GET", `/repos/${REPO}/pulls/${p.number}/files`, () => jsonResponse([{ filename: "reviews/REV-000001.md" }])),
         gh("GET", `/repos/${REPO}/commits/${p.head.sha}/check-runs`, () => jsonResponse({ check_runs: [
-          { id: 9, name: "shrincs-gate", head_sha: p.head.sha, status: "completed", conclusion: "success", app: { slug: "shrincs-review-bot" } },
+          { id: 9, name: "sphincs-gate", head_sha: p.head.sha, status: "completed", conclusion: "success", app: { slug: "sphincs-review-bot" } },
         ] })),
       ]),
       gh("POST", "/graphql", (r) => {
@@ -231,7 +231,7 @@ describe("merge-queue main", () => {
       gh("GET", `/repos/${REPO}/pulls`, () => jsonResponse([pr])),
       gh("GET", `/repos/${REPO}/pulls/1`, () => jsonResponse(pr)),
       gh("GET", `/repos/${REPO}/pulls/1/files`, () => jsonResponse([{ filename: "findings/FND-000010/finding.md", status: "added", additions: 1, deletions: 0, changes: 1 }])),
-      gh("GET", `/repos/${REPO}/commits/${SHA}/check-runs`, () => jsonResponse({ check_runs: [{ id: 9, name: "shrincs-gate", head_sha: SHA, status: "completed", conclusion: "success", app: { slug: "shrincs-review-bot" } }] })),
+      gh("GET", `/repos/${REPO}/commits/${SHA}/check-runs`, () => jsonResponse({ check_runs: [{ id: 9, name: "sphincs-gate", head_sha: SHA, status: "completed", conclusion: "success", app: { slug: "sphincs-review-bot" } }] })),
       gh("POST", "/graphql", (r) => {
         const q = JSON.parse(r.body).query as string;
         gql.push(q.includes("enqueuePullRequest") ? "enqueue" : "entry");
@@ -370,10 +370,10 @@ describe("sweeper main", () => {
 
 describe("webhook-ingest merge-queue routing", () => {
   const cfg = { platformRepo: REPO, siteWorkflowPath: ".github/workflows/site.yml" };
-  it("routes only shrincs-gate check_run completions (and check_suite completions) to merge-queue", () => {
-    expect(sideRoutesFor("check_run", "completed", { check_run: { name: "shrincs-gate" } }, cfg)).toContain("merge-queue");
-    expect(sideRoutesFor("check_run", "completed", { check_run: { name: "shrincs-job/harness-untrusted" } }, cfg)).not.toContain("merge-queue");
-    expect(sideRoutesFor("check_run", "created", { check_run: { name: "shrincs-gate" } }, cfg)).not.toContain("merge-queue");
+  it("routes only sphincs-gate check_run completions (and check_suite completions) to merge-queue", () => {
+    expect(sideRoutesFor("check_run", "completed", { check_run: { name: "sphincs-gate" } }, cfg)).toContain("merge-queue");
+    expect(sideRoutesFor("check_run", "completed", { check_run: { name: "sphincs-job/harness-untrusted" } }, cfg)).not.toContain("merge-queue");
+    expect(sideRoutesFor("check_run", "created", { check_run: { name: "sphincs-gate" } }, cfg)).not.toContain("merge-queue");
     expect(sideRoutesFor("check_suite", "completed", {}, cfg)).toContain("merge-queue");
   });
 });

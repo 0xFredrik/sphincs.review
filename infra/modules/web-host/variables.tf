@@ -106,7 +106,7 @@ variable "api_apt_packages" {
 }
 
 variable "github_login_client_id" {
-  description = "OAuth client ID of shrincs-review-login (not secret; known after the App is registered)."
+  description = "OAuth client ID of sphincs-review-login (not secret; known after the App is registered)."
   type        = string
   default     = ""
 }

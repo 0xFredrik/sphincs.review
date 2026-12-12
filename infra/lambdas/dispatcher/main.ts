@@ -34,7 +34,7 @@ export const REQUIRED_ENV = [
   "PUSH_DEBOUNCE_SECONDS",
   "TARBALL_MAX_MIB",
   "DISPATCH_MODE", // quarantine | live (CONTRACT §1, ADR 5094)
-  "RUNNER_ROLE_ID", // unique ID of shrincs-runner-io: per-VM keys are jobs/<id>:<instance-id>/ (CONTRACT §0)
+  "RUNNER_ROLE_ID", // unique ID of sphincs-runner-io: per-VM keys are jobs/<id>:<instance-id>/ (CONTRACT §0)
 ] as const;
 
 export const RUNNER_ROLE_ID_RE = /^AROA[A-Z0-9]{12,}$/;

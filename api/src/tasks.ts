@@ -3,7 +3,7 @@ import { designationLookup, enqueueFromImport } from "./autoreview.ts";
 import { settleLedger } from "./settle.ts";
 import {
   FOLLOW_UP_SUBJECT_PREFIX, autoTaskFollowUps, deriveFinding, deriveFollowUps, deriveNodeStatus, followUpPolicy, loadGovernance, loadRepo, type DeriveContext, type RepoContent, type Severity, type Tier,
-} from "@shrincs/checker";
+} from "@sphincs/checker";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { all, get, run, tx } from "./db.ts";

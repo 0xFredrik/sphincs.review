@@ -20,7 +20,7 @@ function job(extra: Partial<JobRecord> = {}): JobRecord {
   };
 }
 
-const manifest = (extra: Record<string, unknown> = {}) => Buffer.from(JSON.stringify({ schema: "shrincs-result-1", instance_id: IID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 42.4, tests: { passed: 3, failed: 0, skipped: 1 }, ...extra }));
+const manifest = (extra: Record<string, unknown> = {}) => Buffer.from(JSON.stringify({ schema: "sphincs-result-1", instance_id: IID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 42.4, tests: { passed: 3, failed: 0, skipped: 1 }, ...extra }));
 const archive = (members: [string, Buffer][]) => new Uint8Array(zstdCompressSync(writeTar(members)));
 
 async function setup(j: JobRecord = job(), obj?: Uint8Array) {
@@ -30,7 +30,7 @@ async function setup(j: JobRecord = job(), obj?: Uint8Array) {
   const calls = { created: [] as CreateCheckRunParams[], updated: [] as [number, UpdateCheckRunParams][], put: [] as { Key: string; Body: string; ContentType: string }[] };
   let next = 500;
   const deps: CollectorDeps = {
-    config: { runnerRoleId: ROLE, resultsBucket: "results-b", artifactsBucket: "artifacts-b", artifactsBaseUrl: "https://artifacts.shrincs.review", repo: "shrincsnet/shrincs.review", resultMaxBytes: 1024 * 1024, unpackedMaxBytes: 4 * 1024 * 1024, logMaxBytes: 64 * 1024 },
+    config: { runnerRoleId: ROLE, resultsBucket: "results-b", artifactsBucket: "artifacts-b", artifactsBaseUrl: "https://artifacts.sphincs.review", repo: "0xFredrik/sphincs.review", resultMaxBytes: 1024 * 1024, unpackedMaxBytes: 4 * 1024 * 1024, logMaxBytes: 64 * 1024 },
     jobs,
     s3: {
       getObject: async () => obj ?? archive([["manifest.json", manifest()], ["log.txt", Buffer.from("ok\n")]]),
@@ -109,7 +109,7 @@ describe("result-collector", () => {
   it("opens the in_progress check run from the job row and stores its ID", async () => {
     const { c, calls, jobs, j } = await setup();
     expect(await c.handle({ type: "job-started", instance_id: IID })).toEqual(["check-created:501"]);
-    expect(calls.created[0]).toMatchObject({ name: "shrincs-job/harness-untrusted", head_sha: SHA, status: "in_progress", external_id: j.job_id });
+    expect(calls.created[0]).toMatchObject({ name: "sphincs-job/harness-untrusted", head_sha: SHA, status: "in_progress", external_id: j.job_id });
     expect(jobs.job(j.job_id).check_run_id).toBe(501);
     expect(await c.handle({ type: "job-started", instance_id: IID })).toEqual(["check-exists"]);
   });
@@ -125,7 +125,7 @@ describe("result-collector", () => {
     expect(put.Body).not.toContain("\x1b");
     const [id, upd] = calls.updated[0]!;
     expect(id).toBe(77);
-    expect(upd).toMatchObject({ status: "completed", conclusion: "success", details_url: `https://artifacts.shrincs.review/logs/${j.job_id}/${IID}.txt` });
+    expect(upd).toMatchObject({ status: "completed", conclusion: "success", details_url: `https://artifacts.sphincs.review/logs/${j.job_id}/${IID}.txt` });
     // REQ-577: nothing from the job's free text reaches the check run.
     expect(JSON.stringify(upd)).not.toMatch(/Ignore previous|PASS/);
     expect(upd.output.summary).toContain("tests: passed=3 failed=0 skipped=1");
@@ -263,8 +263,8 @@ describe("result-collector", () => {
   });
 
   it("check output carries structured fields only", () => {
-    const o = checkOutput(job({ reason: "timeout", log_url: "https://artifacts.shrincs.review/logs/x.txt" }), "timed_out");
-    expect(o.title).toBe("shrincs-job/harness-untrusted: timed_out");
+    const o = checkOutput(job({ reason: "timeout", log_url: "https://artifacts.sphincs.review/logs/x.txt" }), "timed_out");
+    expect(o.title).toBe("sphincs-job/harness-untrusted: timed_out");
     expect(o.summary).toContain("reason: timeout");
   });
 });
@@ -272,8 +272,8 @@ describe("result-collector", () => {
 describe("result-collector main", () => {
   it("parses configuration", async () => {
     const env: Record<string, string> = Object.fromEntries(REQUIRED_ENV.map((k) => [k, "x"]));
-    Object.assign(env, { ARTIFACTS_BASE_URL: "https://artifacts.shrincs.review/", RESULT_MAX_MIB: "100", RUNNER_ROLE_ID: ROLE });
-    expect(configFromEnv(env)).toMatchObject({ runnerRoleId: ROLE, artifactsBaseUrl: "https://artifacts.shrincs.review", resultMaxBytes: 100 * 1024 * 1024 });
+    Object.assign(env, { ARTIFACTS_BASE_URL: "https://artifacts.sphincs.review/", RESULT_MAX_MIB: "100", RUNNER_ROLE_ID: ROLE });
+    expect(configFromEnv(env)).toMatchObject({ runnerRoleId: ROLE, artifactsBaseUrl: "https://artifacts.sphincs.review", resultMaxBytes: 100 * 1024 * 1024 });
     expect(() => configFromEnv({ ...env, RUNNER_ROLE_ID: "x" })).toThrow(/RUNNER_ROLE_ID/);
     expect(() => configFromEnv({ ...env, ARTIFACTS_BASE_URL: "http://x" })).toThrow();
   });

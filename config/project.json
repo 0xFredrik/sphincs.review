@@ -1,13 +1,12 @@
 {
-  "$comment": "Repository coordinates are configuration (C31, REQ-1322). Override with the CONTENT_REPO / PLATFORM_REPO / SITE_ORIGIN environment variables. See docs/adr/0001-repository-slug-as-configuration.md.",
-  "contentRepo": "shrincsnet/shrincs.review",
-  "platformRepo": "shrincsnet/shrincs.review",
-  "siteOrigin": "https://shrincs.review",
-  "artifactsOrigin": "https://artifacts.shrincs.review",
-  "apiBase": "https://shrincs.review/api/v1",
-  "protocolVersion": "0.3.2",
-  "minisignPubkey": "RWTmg4hI1YGU61INNVeTddrJw4xkY7NXezQqohluZhCKppkdgSXlOmbX",
-  "minisignKeyId": "EB9481D5488883E6",
-  "githubAppName": "shrincs-review-login",
+  "contentRepo": "0xFredrik/sphincs.review",
+  "platformRepo": "0xFredrik/sphincs.review",
+  "siteOrigin": "https://sphincs.review",
+  "artifactsOrigin": "https://artifacts.sphincs.review",
+  "apiBase": "https://sphincs.review/api/v1",
+  "protocolVersion": "1.0.0",
+  "minisignPubkey": null,
+  "minisignKeyId": null,
+  "githubAppName": "sphincs-review-login",
   "exceptionTemplate": "eligibility-exception.yml"
 }

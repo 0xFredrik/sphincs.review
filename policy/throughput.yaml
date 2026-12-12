@@ -1,4 +1,4 @@
-# Throughput profiles (ADR 0020). A profile raises per-person capacity limits for a high-volume contributor.
+# Throughput profiles. A profile raises per-person capacity limits for a high-volume contributor.
 # It is assigned only by an entry in governance/throughput.yaml (maintainer-approved platform PR) and always expires.
 #
 # Throughput only: a profile never changes review quorum, independence or conflict rules, who may review whom,

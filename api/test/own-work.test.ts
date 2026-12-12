@@ -2,7 +2,7 @@
 // authors after the node's object-review task was made; the next import must carry that into the task.
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { loadRepo, type RepoContent } from "@shrincs/checker";
+import { loadRepo, type RepoContent } from "@sphincs/checker";
 import { all } from "../src/db.ts";
 import { eligibleFor } from "../src/leases.ts";
 import { importRepo, taskRow } from "../src/tasks.ts";

@@ -1,5 +1,5 @@
 {
-  "name": "@shrincs/checker",
+  "name": "@sphincs/checker",
   "version": "0.1.0",
   "private": true,
   "license": "MIT",
@@ -9,7 +9,7 @@
     "./*": "./src/*.ts"
   },
   "bin": {
-    "shrincs-check": "./src/cli.ts"
+    "sphincs-check": "./src/cli.ts"
   },
   "dependencies": {
     "yaml": "2.9.1",

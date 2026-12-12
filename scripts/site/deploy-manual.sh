@@ -16,9 +16,9 @@
 # `<prefix>_deploy/state.json`. The next site-deployer run deploys `site-current` over this if it is newer.
 #
 # Usage:
-#   scripts/site/deploy-manual.sh --bucket <bucket> --distribution <id> --origin https://staging.shrincs.review \
+#   scripts/site/deploy-manual.sh --bucket <bucket> --distribution <id> --origin https://staging.sphincs.review \
 #     [--prefix site/] [--dist <dir> --no-build] [--jobs 8] [--dry-run] [--yes]
-# Env: CONTENT_REPO / PLATFORM_REPO (default shrincsnet/shrincs.review), API_SNAPSHOT (optional), AWS_* as usual.
+# Env: CONTENT_REPO / PLATFORM_REPO (default 0xFredrik/sphincs.review), API_SNAPSHOT (optional), AWS_* as usual.
 set -euo pipefail
 
 die() { echo "deploy-manual: $*" >&2; exit 2; }
@@ -51,7 +51,7 @@ case "/$PREFIX" in */../*|*/./*) die "--prefix may not contain . or .." ;; esac
 case "$PREFIX" in data/*) die "--prefix may not be inside data/" ;; esac
 [[ "$JOBS" =~ ^[0-9]+$ ]] && [ "$JOBS" -ge 1 ] || die "--jobs must be a positive integer"
 if [ "$BUILD" = 1 ]; then
-  [[ "$ORIGIN" =~ ^https://[a-z0-9.-]+$ ]] || die "--origin must be an https origin such as https://staging.shrincs.review"
+  [[ "$ORIGIN" =~ ^https://[a-z0-9.-]+$ ]] || die "--origin must be an https origin such as https://staging.sphincs.review"
 fi
 command -v aws > /dev/null || die "aws cli not found"
 
@@ -70,7 +70,7 @@ fi
 # 1. Build.
 if [ "$BUILD" = 1 ]; then
   echo "== build (SITE_ORIGIN=$ORIGIN)" >&2
-  ( cd "$ROOT" && SITE_ORIGIN="$ORIGIN" CONTENT_REPO="${CONTENT_REPO:-shrincsnet/shrincs.review}" PLATFORM_REPO="${PLATFORM_REPO:-shrincsnet/shrincs.review}" bun run build )
+  ( cd "$ROOT" && SITE_ORIGIN="$ORIGIN" CONTENT_REPO="${CONTENT_REPO:-0xFredrik/sphincs.review}" PLATFORM_REPO="${PLATFORM_REPO:-0xFredrik/sphincs.review}" bun run build )
   DIST="$ROOT/site/dist"
 fi
 [ -n "$DIST" ] && [ -d "$DIST" ] || die "no build output (use --dist <dir> with --no-build)"

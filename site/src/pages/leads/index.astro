@@ -16,7 +16,7 @@ const leads = [...repo.leads].sort((a, b) => b.data.id.localeCompare(a.data.id))
 const proposed = followUps.filter((f) => f.state === "proposed").length;
 const none = "none";
 ---
-<Base title="Leads" description="Leads of the open SHRINCS security review: plausible ideas for reviewers to test, each ending in a finding or in a recorded null result.">
+<Base title="Leads" description="Leads of the open SPHINCS security review: plausible ideas for reviewers to test, each ending in a finding or in a recorded null result.">
   <header class="page-head">
     <h1>Leads</h1>
     <p class="lede">A lead is a plausible idea for reviewers, usually derived from questions people asked. Leads become

@@ -67,7 +67,7 @@ export class TaskApiClient {
     const url = new URL(`${this.base}${path}`);
     for (const [k, v] of Object.entries(o.query ?? {})) if (v !== undefined) url.searchParams.set(k, String(v));
     const body = method === "GET" ? "" : JSON.stringify(o.body ?? {});
-    const headers: Record<string, string> = { accept: "application/json", "user-agent": "shrincs-review-lambda" };
+    const headers: Record<string, string> = { accept: "application/json", "user-agent": "sphincs-review-lambda" };
     if (method !== "GET") headers["content-type"] = "application/json";
     if (o.signed !== false) {
       const secret = await this.o.secret();

@@ -13,7 +13,7 @@ body:
     id: username
     attributes:
       label: GitHub username
-      description: The account you sign in to shrincs.review with.
+      description: The account you sign in to sphincs.review with.
     validations:
       required: true
   - type: textarea

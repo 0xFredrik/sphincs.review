@@ -12,11 +12,10 @@ describe("site MCP context", () => {
     const names = [...block.matchAll(/^\s*\["([a-z_]+)",/gm)].map((m) => m[1]);
     expect(names).toEqual(TOOLS.map((t) => t.name));
   });
-  it("AGENTS.md and README.md carry the one-line setup for both servers", () => {
+  it("AGENTS.md and README.md carry the one-line setup for the review server", () => {
     for (const f of ["AGENTS.md", "README.md"]) {
       const t = readFileSync(join(REAL_ROOT, f), "utf8");
-      expect(t, f).toContain("claude mcp add --transport http shrincs-review https://shrincs.review/api/v1/mcp");
-      expect(t, f).toContain("claude mcp add --transport http shrincsnet https://mcp.shrincsnet.com/mcp");
+      expect(t, f).toContain("claude mcp add --transport http sphincs-review https://sphincs.review/api/v1/mcp");
     }
   });
 });

@@ -18,10 +18,7 @@ const BANNED = new RegExp(`${WORD}|\\b${ABBREVIATION}\\b`, "i");
 
 // Identifiers of pinned sources that contain the abbreviation. They are names this site does not author (a GitHub
 // repository and a baseline pin key), printed exactly as the baseline records them. Nothing else is exempt.
-const PINNED_IDENTIFIERS = [
-  `${ABBREVIATION.toLowerCase()}-workgroup/CHECKSIGMUX`, // the repository of the pinned integration draft (baseline pin "csm")
-  `impl-applied${ABBREVIATION.toLowerCase()}`, // a baseline pin key, in the licence table of /about/ and /about/licenses/
-];
+const PINNED_IDENTIFIERS: string[] = [];
 
 // Record text, as the pages mark it: contributor Markdown, untrusted envelopes, verbatim values, record titles in
 // lists and tables, the page title of a record page, and the protocol text shown on /join/.
@@ -48,7 +45,7 @@ test("the route list of site.spec.ts is found", () => {
 test("the check itself works: it finds the word and the abbreviation, and passes the pinned identifiers", () => {
   expect(firstMatch(`a ${WORD} computer`)).not.toBeNull();
   expect(firstMatch(`Post-${WORD.toUpperCase()} signatures`)).not.toBeNull();
-  expect(firstMatch(`leaf version 0xc2 (${ABBREVIATION})`)).not.toBeNull();
+  expect(firstMatch(`signature type (${ABBREVIATION})`)).not.toBeNull();
   expect(firstMatch(`a ${ABBREVIATION.toLowerCase()} leaf`)).not.toBeNull();
   expect(firstMatch("post elliptic curve cryptography")).toBeNull();
   for (const id of PINNED_IDENTIFIERS) expect(firstMatch(`pin ${id} at a commit`)).toBeNull();

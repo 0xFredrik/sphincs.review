@@ -6,7 +6,7 @@ import { sweep } from "../src/leases.ts";
 import { HOUR } from "../src/util.ts";
 import { makeEnv, type TestEnv } from "./helpers.ts";
 
-const EXCEPTION_URL = "https://github.com/shrincsnet/shrincs.review/issues/new?template=eligibility-exception.yml";
+const EXCEPTION_URL = "https://github.com/0xFredrik/sphincs.review/issues/new?template=eligibility-exception.yml";
 
 async function poll(env: TestEnv, id: number, login: string, o: { ageDays?: number; contributions?: number } = {}): Promise<Record<string, any>> {
   env.gh.next = env.gh.addUser(id, login, o);
@@ -27,7 +27,7 @@ describe("sign-in standing (ADR 0019)", () => {
     expect(r.status).toBe("ok");
     expect(r).toMatchObject({
       tier: "T0", eligible: false, tier_source: "computed", recheck_after: null,
-      next_action: { code: "request-exception", url: EXCEPTION_URL, questions_url: "https://shrincs.review/questions/" },
+      next_action: { code: "request-exception", url: EXCEPTION_URL, questions_url: "https://sphincs.review/questions/" },
       person: { login: "newbie" },
     });
     expect(r.missing_requirements).toEqual([
@@ -39,7 +39,7 @@ describe("sign-in standing (ADR 0019)", () => {
     for (const k of ["tier", "eligible", "tier_source", "missing_requirements", "recheck_after", "next_action"]) expect(m[k]).toEqual(r[k]);
     expect(m).not.toHaveProperty("employers");
     expect(m).not.toHaveProperty("funders");
-    expect(m).not.toHaveProperty("shrincs_author_ties");
+    expect(m).not.toHaveProperty("sphincs_author_ties");
   });
 
   it("lists only the unmet requirement", async () => {
@@ -62,7 +62,7 @@ describe("sign-in standing (ADR 0019)", () => {
     const env = makeEnv();
     const r = await poll(env, 7004, "ready");
     expect(r).toMatchObject({ tier: "T1", eligible: true, tier_source: "computed", missing_requirements: [] });
-    expect(r.next_action).toEqual({ code: "first-task", url: "https://shrincs.review/node/TASK-000002/", task: "TASK-000002", kind: "graph-curation" });
+    expect(r.next_action).toEqual({ code: "first-task", url: "https://sphincs.review/node/TASK-000002/", task: "TASK-000002", kind: "graph-curation" });
     expect(all(env.ctx.db, "SELECT id FROM leases WHERE holder = 7004")).toEqual([]);
     expect((await me(env, r.access_token)).next_action.code).toBe("first-task");
   });
@@ -71,7 +71,7 @@ describe("sign-in standing (ADR 0019)", () => {
     const env = makeEnv();
     env.ctx.db.prepare("UPDATE tasks SET base_state = 'paused'").run();
     const r = await poll(env, 7005, "idle");
-    expect(r.next_action).toEqual({ code: "next-task", url: "https://shrincs.review/board/" });
+    expect(r.next_action).toEqual({ code: "next-task", url: "https://sphincs.review/board/" });
   });
 
   it("pending and expired poll statuses are unchanged", async () => {
@@ -93,7 +93,7 @@ describe("sign-in standing (ADR 0019)", () => {
 
 describe("eligibility exceptions (governance/exceptions.yaml)", () => {
   const grant = (env: TestEnv, id: number, expires: string) => {
-    env.ctx.governance.exceptions = [{ id, login: "excepted", tier: "T1", reason: "known reviewer", issue: 12, granted_by: "Rob1Ham", granted_at: "2026-12-01", expires }];
+    env.ctx.governance.exceptions = [{ id, login: "excepted", tier: "T1", reason: "known reviewer", issue: 12, granted_by: "0xFredrik", granted_at: "2026-12-01", expires }];
   };
 
   it("applies at sign-in, shows tier by exception, audits apply and expiry, falls back to the computed tier", async () => {
@@ -128,7 +128,7 @@ describe("eligibility exceptions (governance/exceptions.yaml)", () => {
 
 describe("eligibility exceptions expire without GET /me (review fix)", () => {
   const grant = (env: TestEnv, id: number, expires: string) => {
-    env.ctx.governance.exceptions = [{ id, login: "x", tier: "T1", reason: "r", issue: 12, granted_by: "Rob1Ham", granted_at: "2026-12-01", expires }];
+    env.ctx.governance.exceptions = [{ id, login: "x", tier: "T1", reason: "r", issue: 12, granted_by: "0xFredrik", granted_at: "2026-12-01", expires }];
   };
   const tierOf = (env: TestEnv, id: number) => all<{ tier: string }>(env.ctx.db, "SELECT tier FROM people WHERE id = ?", id)[0]?.tier;
 

@@ -1,7 +1,7 @@
 // The task board's view model (site/src/lib/board.ts): the column cap, the "Show all" target and the empty stub
 // (UX audit: the board was about 48,500px tall; KICKOFF19 section 5).
 import { describe, expect, it } from "vitest";
-import { TASK_STATES } from "@shrincs/checker";
+import { TASK_STATES } from "@sphincs/checker";
 import { COLUMN_CAP, boardColumns, boardTotals, columnCap, facetHref, facetRows, slotText } from "../src/lib/board.ts";
 
 type Row = { id: string; state: (typeof TASK_STATES)[number]; kind: string; track: string; slots: number; active: number; fulfilled: number };

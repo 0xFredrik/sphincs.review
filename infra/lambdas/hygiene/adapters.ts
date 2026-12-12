@@ -221,7 +221,7 @@ export function makeGithubPort(gh: GitHubClient, trees: HeadTrees, trusted: Trus
       for (const l of change.remove) if (appLabel(l) && current.has(l)) await gh.removeLabel(n, l);
     },
     async close(n) {
-      // The reason code is in the shrincs-gate check-run output (REQ-742); no comment is posted (REQ-762).
+      // The reason code is in the sphincs-gate check-run output (REQ-742); no comment is posted (REQ-762).
       await gh.closePr(n);
     },
   };

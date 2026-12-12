@@ -1,4 +1,4 @@
-// `shrincs-gate` core for the `hygiene` handler (01 §5.9, REQ-212, 541, 563, 564, 576, 577, 581, 711, 721, 742, 754,
+// `sphincs-gate` core for the `hygiene` handler (01 §5.9, REQ-212, 541, 563, 564, 576, 577, 581, 711, 721, 742, 754,
 // 755, 1211, 1218; 03 §2.3 D–E). Pure decision logic: GitHub and Task API access are injected by the handler.
 // The check-run output carries only structured fields generated here (REQ-577) — never free text from the PR.
 import { checkPr, type CommitInput, type PrFile, type PrForm } from "../../../checker/src/pr.ts";

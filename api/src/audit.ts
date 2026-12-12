@@ -1,5 +1,5 @@
 // Hash-chained append-only audit log (REQ-611, REQ-612, REQ-614).
-import type { SnapshotAuditEntry } from "@shrincs/checker";
+import type { SnapshotAuditEntry } from "@sphincs/checker";
 import { all, get, run, type Db } from "./db.ts";
 import { canonical, sha256 } from "./util.ts";
 

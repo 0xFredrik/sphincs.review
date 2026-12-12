@@ -36,7 +36,7 @@ export function facetCounts<T>(values: readonly string[], rows: readonly T[], ma
 
 /** A front-matter key as a label: "source_questions" -> "Source questions", "created_by_pr" -> "Created by PR". */
 export function fieldLabel(key: string): string {
-  const words = key.replace(/[_-]+/g, " ").trim().replace(/\b(pr|id|url|api|bip)\b/g, (w) => w.toUpperCase());
+  const words = key.replace(/[_-]+/g, " ").trim().replace(/\b(pr|id|url|api)\b/g, (w) => w.toUpperCase());
   return words ? words[0]!.toUpperCase() + words.slice(1) : key;
 }
 

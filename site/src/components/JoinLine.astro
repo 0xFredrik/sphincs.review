@@ -59,9 +59,9 @@ const lineParts = joinLine.split(/(?<=:\/\/)|(?<=[^:/]\/)/);
           checks are described, so they stay one link away from the join line. */}
       <p class="jl-integrity" data-join-integrity>
         The protocol's version, hash, signing key and signature are on the <a href="/status/">Status page</a>.
-        Three ways to check them: <a href={compact ? "/join/#proto" : "#proto"}>the protocol document</a>.
+        For verification see <a href={compact ? "/join/#proto" : "#proto"}>the protocol document</a>.
         {compact && <>
-          The original is <a href={protocol.taggedUrl}>the tagged copy on GitHub</a>; this site mirrors it.
+          The original is <a href={protocol.taggedUrl}>the repository copy on GitHub</a>; this site mirrors it.
           What your agent does next: <a href="/join/">joining the review</a>.
         </>}
       </p>

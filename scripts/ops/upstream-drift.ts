@@ -54,7 +54,7 @@ export interface Pin {
 }
 
 /** Normative files whose change makes a re-pin candidate (02 §7.3). Matched against the repository path. */
-const NORMATIVE = [/^SHRINCS\.md$/, /^impl\/shrincs\.py$/, /^docs\/state\.md$/, /^vectors\/[^/]+\.fp$/, /\.mediawiki$/, /^bip-[^/]+\.md$/, /^bip-[^/]+\/(impl|docs)\//];
+const NORMATIVE = [/^formal\/Scheme\/.*\.lean$/, /^formal\/SECURITYMODEL\.md$/, /^formal\/Statements\/.*\.lean$/];
 const FINGERPRINT = /\.fp$/;
 
 export interface PrState {

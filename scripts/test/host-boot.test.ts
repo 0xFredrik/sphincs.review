@@ -34,7 +34,7 @@ function stubDir(name: string, stubs: Record<string, string>): string {
 }
 
 // A fake squid: `mode.status` answers both plain-HTTP proxy requests and CONNECT (squid's default config answers
-// 403 to every client until the shrincs allow-list is loaded).
+// 403 to every client until the sphincs allow-list is loaded).
 const mode = { status: 403 };
 let proxy: Server;
 let proxyUrl = "";
@@ -143,15 +143,15 @@ describe("first-boot.sh", () => {
     const calls = join(tmp, "calls.log");
     const rec = (n: string, rc: number) => `echo "${n} $*" >> ${calls}; exit ${rc}`;
     const sbin = stubDir("sbin", {
-      "shrincs-check-no-ssh": rec("check-no-ssh", 0),
-      "shrincs-wait-egress": rec("wait-egress", 1),
-      "shrincs-ensure-packages": rec("ensure-packages", 0),
-      "shrincs-install-release": rec("install-release", 0),
+      "sphincs-check-no-ssh": rec("check-no-ssh", 0),
+      "sphincs-wait-egress": rec("wait-egress", 1),
+      "sphincs-ensure-packages": rec("ensure-packages", 0),
+      "sphincs-install-release": rec("install-release", 0),
     });
     const bin = stubDir("bin-systemctl", { systemctl: rec("systemctl", 0) });
     const conf = join(tmp, "boot.conf");
     writeFileSync(conf, `proxy=http://10.42.0.10:3128\ntarget=${APT}\ntarget=${SM}\npackage=sqlite3=3.45.1-1ubuntu2.12\npackage=zstd=1.5.5+dfsg2-2ubuntu0.1\n`);
-    const r = await run("bash", [join(boot, "first-boot.sh"), "0.1.0", "a".repeat(64)], { PATH: `${bin}:${process.env.PATH}`, SHRINCS_BOOT_CONF: conf, SHRINCS_SBIN: sbin });
+    const r = await run("bash", [join(boot, "first-boot.sh"), "0.1.0", "a".repeat(64)], { PATH: `${bin}:${process.env.PATH}`, SPHINCS_BOOT_CONF: conf, SPHINCS_SBIN: sbin });
     expect(r.code).toBe(1);
     expect(r.out).toContain("FAILED steps: wait-egress");
     const log = readFileSync(calls, "utf8");
@@ -187,15 +187,15 @@ describe("cloud-init and install.sh wiring", () => {
 
   it("the API host no longer treats any HTTP answer from the proxy as ready", () => {
     expect(webCi).not.toMatch(/curl -s -o \/dev\/null[^\n]*-x/);
-    expect(webCi).toMatch(/bootcmd:[\s\S]*shrincs-wait-egress", "--proxy", proxy_url\], egress_targets\)/);
-    expect(webCi).toMatch(/runcmd:\n\s+- \[\/usr\/local\/sbin\/shrincs-first-boot, /);
+    expect(webCi).toMatch(/bootcmd:[\s\S]*sphincs-wait-egress", "--proxy", proxy_url\], egress_targets\)/);
+    expect(webCi).toMatch(/runcmd:\n\s+- \[\/usr\/local\/sbin\/sphincs-first-boot, /);
     for (const t of ["proxy:http://ports.ubuntu.com/ubuntu-ports/dists/noble-updates/InRelease", "proxy:https://secretsmanager.${var.region}.amazonaws.com/", "direct:https://${aws_s3_bucket.artifacts.bucket}.s3.${var.region}.amazonaws.com/"]) expect(webMain).toContain(t);
     expect(webMain).toMatch(/user_data_base64 = base64gzip\(local\.user_data\)/);
     expect(webMain).toMatch(/ignore_changes = \[ami, user_data, user_data_base64\]/);
   });
 
   it("squid cannot answer with Ubuntu's default config: policy-rc.d blocks the package start until runcmd", () => {
-    expect(proxyCi).toMatch(/bootcmd:[\s\S]*cloud-init-per, instance, shrincs-policy-rc[\s\S]*exit 101[\s\S]*policy-rc\.d/);
+    expect(proxyCi).toMatch(/bootcmd:[\s\S]*cloud-init-per, instance, sphincs-policy-rc[\s\S]*exit 101[\s\S]*policy-rc\.d/);
     const run = proxyCi.slice(proxyCi.indexOf("runcmd:"));
     expect(run.indexOf("rm, -f, /usr/sbin/policy-rc.d")).toBeGreaterThan(0);
     expect(run.indexOf("squid -k parse")).toBeLessThan(run.indexOf("systemctl restart squid"));
@@ -204,15 +204,15 @@ describe("cloud-init and install.sh wiring", () => {
 
   it.each([["web-host", webCi], ["egress-proxy", proxyCi]])("%s masks ssh.socket and ssh.service at boot", (_n, ci) => {
     expect(ci).toMatch(/bootcmd:\n(?:#.*\n|\s+#.*\n)*\s+- \[sh, -c, "systemctl disable --now ssh\.socket ssh\.service; systemctl mask ssh\.socket ssh\.service; true"\]/);
-    expect(ci).toContain("/usr/local/sbin/shrincs-check-no-ssh");
+    expect(ci).toContain("/usr/local/sbin/sphincs-check-no-ssh");
   });
 
   it("install.sh starts Litestream and the timers before the API, and a failed API start is not fatal", () => {
-    const timers = install.indexOf("systemctl start shrincs-snapshot.timer shrincs-export.timer");
-    const api = install.indexOf("systemctl restart shrincs-api.service");
+    const timers = install.indexOf("systemctl start sphincs-snapshot.timer sphincs-export.timer");
+    const api = install.indexOf("systemctl restart sphincs-api.service");
     expect(timers).toBeGreaterThan(0);
     expect(api).toBeGreaterThan(timers);
-    expect(install).toMatch(/systemctl restart shrincs-api\.service \|\| log /);
-    expect(install).not.toMatch(/systemctl restart litestream\.service shrincs-api\.service/);
+    expect(install).toMatch(/systemctl restart sphincs-api\.service \|\| log /);
+    expect(install).not.toMatch(/systemctl restart litestream\.service sphincs-api\.service/);
   });
 });

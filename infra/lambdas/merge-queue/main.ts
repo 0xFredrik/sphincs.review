@@ -24,8 +24,8 @@ export function configFromEnv(env: Record<string, string | undefined>): MergeQue
   };
   return {
     baseRef: env.BASE_REF ?? "main",
-    gateCheckName: env.GATE_CHECK_NAME ?? "shrincs-gate",
-    gateAppSlug: env.GATE_APP_SLUG ?? "shrincs-review-bot",
+    gateCheckName: env.GATE_CHECK_NAME ?? "sphincs-gate",
+    gateAppSlug: env.GATE_APP_SLUG ?? "sphincs-review-bot",
     maxEnqueuePerRun: int("MAX_ENQUEUE_PER_RUN", 50),
     maxApiCalls: int("MAX_API_CALLS_PER_RUN", 120),
     pageSize: int("PAGE_SIZE", 100),

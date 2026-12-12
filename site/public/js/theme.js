@@ -2,7 +2,7 @@
 // Loaded synchronously from <head>, so the stored theme is applied before the first paint (the CSP allows no
 // inline script). Without JavaScript the page stays dark and the button stays hidden.
 (function () {
-  var KEY = "shrincs-theme";
+  var KEY = "sphincs-theme";
   var root = document.documentElement;
 
   // "dark" or "light". The old three-way control could store "system": that now means dark, unless the

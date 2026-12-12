@@ -6,7 +6,7 @@
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
-import { loadPolicy, loadRepo } from "@shrincs/checker";
+import { loadPolicy, loadRepo } from "@sphincs/checker";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { importRepo, type ImportResult } from "./tasks.ts";
@@ -35,7 +35,7 @@ export class GitHubContentFetcher implements ContentFetcher {
   private etag: string | null = null;
   constructor(private readonly repo: string, private readonly token: string | null = null, private readonly timeoutMs = 30_000) {}
   private headers(extra: Record<string, string> = {}): Record<string, string> {
-    return { Accept: "application/vnd.github+json", "User-Agent": "shrincs-review-api", ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}), ...extra };
+    return { Accept: "application/vnd.github+json", "User-Agent": "sphincs-review-api", ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}), ...extra };
   }
   private async commitAt(ref: string, conditional: boolean): Promise<CommitInfo | null> {
     const h = this.headers(conditional && this.etag ? { "If-None-Match": this.etag } : {});

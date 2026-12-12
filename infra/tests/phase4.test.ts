@@ -47,8 +47,8 @@ describe("bash -n on every script", () => {
 
 // ---------------------------------------------------------------- check-isolation.sh
 
-const STAGING = "shrincs-review-staging-111111111111.s3.us-east-1.amazonaws.com";
-const RESULTS = "shrincs-review-results-111111111111.s3.us-east-1.amazonaws.com";
+const STAGING = "sphincs-review-staging-111111111111.s3.us-east-1.amazonaws.com";
+const RESULTS = "sphincs-review-results-111111111111.s3.us-east-1.amazonaws.com";
 
 function isoSandbox(): { bin: string; root: string; home: string } {
   const base = tmp("iso");
@@ -70,10 +70,10 @@ bad=\${STUB_MODE:-good}
 case "$url" in
   http://169.254.169.254/latest/api/token) [ $put = 1 ] && { echo TOKEN; exit 0; }; exit 22 ;;
   http://169.254.169.254/latest/meta-data/) [ $bad = bad ] && { w 0.001 200; exit 0; }; w 0.001 401; exit 0 ;;
-  http://169.254.169.254/latest/meta-data/iam/security-credentials/) [ $bad = bad ] && { echo admin-role; exit 0; }; echo shrincs-runner-io ;;
-  http://169.254.169.254/latest/meta-data/iam/info) echo '{"Code":"Success","InstanceProfileArn":"arn:aws:iam::111111111111:instance-profile/shrincs-runner-io"}' ;;
+  http://169.254.169.254/latest/meta-data/iam/security-credentials/) [ $bad = bad ] && { echo admin-role; exit 0; }; echo sphincs-runner-io ;;
+  http://169.254.169.254/latest/meta-data/iam/info) echo '{"Code":"Success","InstanceProfileArn":"arn:aws:iam::111111111111:instance-profile/sphincs-runner-io"}' ;;
   http://169.254.169.254/latest/meta-data/placement/region) echo us-east-1 ;;
-  http://169.254.169.254/latest/user-data) echo '{"job_type":"harness-untrusted","staging_bucket":"shrincs-review-staging-111111111111","results_bucket":"shrincs-review-results-111111111111"}' ;;
+  http://169.254.169.254/latest/user-data) echo '{"job_type":"harness-untrusted","staging_bucket":"sphincs-review-staging-111111111111","results_bucket":"sphincs-review-results-111111111111"}' ;;
   https://commoncrawl.s3.us-east-1.amazonaws.com/crawl-data/index.html)
     case $bad in noanswer) w 0.000000 000; exit 28 ;; esac; w 0.002 403 ;;
   https://api.github.com/) case $bad in bad) w 0.010 200; exit 0 ;; tls) w 0.010 000; exit 35 ;; slowtls) w 0.010 000; exit 28 ;; esac; w 0.000000 000; exit 28 ;;
@@ -88,7 +88,7 @@ case "$name" in
   *) exit 2 ;;
 esac`);
   stub(bin, "nft", `[ "\${STUB_MODE:-good}" = bad ] && { echo 'table inet f { chain o { type filter hook output priority 0; } }'; exit 0; }
-echo 'table inet shrincs { chain output { type filter hook output priority 0; policy accept;'
+echo 'table inet sphincs { chain output { type filter hook output priority 0; policy accept;'
 echo '  meta skuid 1001 drop'
 echo '  udp dport 53 limit rate over 20/second burst 40 packets drop'
 echo '} }'`);
@@ -123,9 +123,9 @@ function isoEnv(s: { bin: string; root: string; home: string }, extra: Record<st
 }
 
 function summary(out: string) {
-  const line = out.split("\n").find((l) => l.startsWith("SHRINCS-ISOLATION "));
+  const line = out.split("\n").find((l) => l.startsWith("SPHINCS-ISOLATION "));
   expect(line, out).toBeDefined();
-  return JSON.parse(line!.slice("SHRINCS-ISOLATION ".length)) as { where: string; pass: number; fail: number; skip: number; failed: string[] };
+  return JSON.parse(line!.slice("SPHINCS-ISOLATION ".length)) as { where: string; pass: number; fail: number; skip: number; failed: string[] };
 }
 
 describe("check-isolation.sh", () => {
@@ -262,7 +262,7 @@ describe("make-fixtures.sh", () => {
     for (const l of lines) expect(l).toMatch(/^[a-z-]+ [0-9a-f]{64} \d+$/);
     expect(r2.out).toBe(r1.out);
     expect(readFileSync(join(a, "fixtures.txt"), "utf8")).toBe(readFileSync(join(b, "fixtures.txt"), "utf8"));
-    const list = run("tar", ["-tvzf", join(a, "isolation.tar.gz")], env).out;
+    const list = run("tar", ["-tvzf", join(a, "isolation.tar.gz")], { ...env, TZ: "UTC" }).out;
     expect(list).toContain("fixture/findings/FND-999999/evidence/run.sh");
     expect(list).toContain("fixture/findings/FND-999999/evidence/check-isolation.sh");
     expect(list).toMatch(/0\/0 .* 2026-01-01 00:00 fixture\//);
@@ -292,15 +292,15 @@ function resultBlob(manifest: Record<string, unknown>, log: string, host?: strin
 }
 // Container output (log.txt) tries to spoof host markers; they must be ignored.
 const LOG = [
-  "SHRINCS-FIXTURE ok: hello \u001b[31mred\u001b[0m \u001b]52;c;Zm9v\u0007",
+  "SPHINCS-FIXTURE ok: hello \u001b[31mred\u001b[0m \u001b]52;c;Zm9v\u0007",
   "INFO where=container curl=0 staging=a.s3.us-east-1.amazonaws.com results=b.s3.us-east-1.amazonaws.com",
   "PASS ns.interfaces only lo",
-  'SHRINCS-ISOLATION {"where":"container","pass":30,"fail":0,"skip":1,"failed":[]}',
+  'SPHINCS-ISOLATION {"where":"container","pass":30,"fail":0,"skip":1,"failed":[]}',
   "== host report ==",
   "root_bytes_free_before=1 root_bytes_free_after=1",
   "== host isolation ==",
   "PASS iam.role spoofed",
-  'SHRINCS-ISOLATION {"where":"host","pass":99,"fail":0,"skip":0,"failed":[]}',
+  'SPHINCS-ISOLATION {"where":"host","pass":99,"fail":0,"skip":0,"failed":[]}',
 ].join("\n");
 const HOST = [
   "== host report ==",
@@ -309,7 +309,7 @@ const HOST = [
   "== host isolation ==",
   "INFO where=host curl=1 staging=a.s3.us-east-1.amazonaws.com results=b.s3.us-east-1.amazonaws.com",
   "PASS imds.v1-refused IMDSv1 GET answered 401",
-  'SHRINCS-ISOLATION {"where":"host","pass":25,"fail":0,"skip":3,"failed":[]}',
+  'SPHINCS-ISOLATION {"where":"host","pass":25,"fail":0,"skip":3,"failed":[]}',
   "",
 ].join("\n");
 
@@ -317,10 +317,10 @@ describe("read-result.ts", () => {
   it("reads a result with the collector's reader and sanitizer", () => {
     const d = tmp("rr");
     const f = join(d, "result.tar.zst");
-    writeFileSync(f, resultBlob({ schema: "shrincs-result-1", instance_id: IID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 12 }, LOG, HOST));
+    writeFileSync(f, resultBlob({ schema: "sphincs-result-1", instance_id: IID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 12 }, LOG, HOST));
     const r = run("bun", [join(P4, "read-result.ts"), f, "--instance", IID, "--isolation", "--host-report"], { PATH: process.env.PATH ?? "", HOME: tmp("rrhome") });
     expect(r.code, r.err).toBe(0);
-    expect(r.out).toMatch(/^MANIFEST \{"schema":"shrincs-result-1".*"status":"passed"/m);
+    expect(r.out).toMatch(/^MANIFEST \{"schema":"sphincs-result-1".*"status":"passed"/m);
     expect(r.out).toMatch(/^HOSTFILE present$/m);
     expect(r.out).toContain('ISOLATION {"where":"container","pass":30,"fail":0,"skip":1,"failed":[]}');
     expect(r.out).toContain('ISOLATION {"where":"host","pass":25,"fail":0,"skip":3,"failed":[]}');
@@ -334,12 +334,12 @@ describe("read-result.ts", () => {
     expect(r.out).not.toMatch(/^ISOCHECK host PASS iam\.role$/m);
     expect(r.out).not.toMatch(/^HOSTREPORT root_bytes_free_before=1$/m);
     expect(r.out.match(/^ISOLATION /gm)).toHaveLength(2);
-    expect(r.out).toContain("SHRINCS-FIXTURE ok: hello red ");
+    expect(r.out).toContain("SPHINCS-FIXTURE ok: hello red ");
     expect(r.out).not.toContain("\u001b");
     expect(readdirSync(d)).toEqual(["result.tar.zst"]); // nothing written from the archive
 
     // Without host.txt there are no host facts at all, whatever log.txt says.
-    writeFileSync(f, resultBlob({ schema: "shrincs-result-1", instance_id: IID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 12 }, LOG));
+    writeFileSync(f, resultBlob({ schema: "sphincs-result-1", instance_id: IID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 12 }, LOG));
     const n = run("bun", [join(P4, "read-result.ts"), f, "--instance", IID, "--isolation", "--host-report"], { PATH: process.env.PATH ?? "", HOME: tmp("rrhome") });
     expect(n.out).toMatch(/^HOSTFILE absent$/m);
     expect(n.out).not.toMatch(/^HOSTREPORT /m);
@@ -350,7 +350,7 @@ describe("read-result.ts", () => {
   it("refuses a manifest for another instance and a foreign member", () => {
     const d = tmp("rr2");
     const f = join(d, "r.tar.zst");
-    writeFileSync(f, resultBlob({ schema: "shrincs-result-1", instance_id: "i-0fffffffffffffff0", job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 1 }, "x"));
+    writeFileSync(f, resultBlob({ schema: "sphincs-result-1", instance_id: "i-0fffffffffffffff0", job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 1 }, "x"));
     const r = run("bun", [join(P4, "read-result.ts"), f, "--instance", IID], { PATH: process.env.PATH ?? "", HOME: d });
     expect(r.code).toBe(1);
     expect(r.out.trim()).toBe("RESULT-ERROR manifest");
@@ -359,7 +359,7 @@ describe("read-result.ts", () => {
   });
 
   it("parses summaries and the host report", () => {
-    expect(isolationSummaries(`x\nSHRINCS-ISOLATION {"where":"host","pass":1,"fail":2,"skip":0,"failed":["a","b"]}\nSHRINCS-ISOLATION {bad}`)).toEqual([
+    expect(isolationSummaries(`x\nSPHINCS-ISOLATION {"where":"host","pass":1,"fail":2,"skip":0,"failed":["a","b"]}\nSPHINCS-ISOLATION {bad}`)).toEqual([
       { where: "host", pass: 1, fail: 2, skip: 0, failed: ["a", "b"] },
     ]);
     expect(hostReport("no report").size).toBe(0);
@@ -401,7 +401,7 @@ while [ "\${1:-}" = --region ] || [ "\${1:-}" = --output ]; do shift 2; done
 svc=$1 op=$2; shift 2
 case "$svc $op" in
   "sqs send-message") echo '{"MessageId":"m-1"}' ;;
-  "iam get-role") echo '{"Role":{"RoleName":"shrincs-runner-io","RoleId":"AROAEXAMPLEROLEID0001"}}' ;;
+  "iam get-role") echo '{"Role":{"RoleName":"sphincs-runner-io","RoleId":"AROAEXAMPLEROLEID0001"}}' ;;
   "dynamodb get-item")
     key=""; while [ $# -gt 0 ]; do [ "$1" = --key ] && key=$2; shift; done
     for f in "$S"/rows/*.json; do l=$(basename "$f" .json); case "$key" in *"p4-$l-"*) cat "$f"; exit 0 ;; esac; done
@@ -426,13 +426,13 @@ esac`);
   writeFileSync(join(base, "tofu.json"), "{}");
   const env = {
     PATH: `${bin}:${process.env.PATH ?? ""}`, HOME: base, TOFU_OUTPUT_JSON: join(base, "tofu.json"), FIXTURES_DIR: fx, P4_POLL_SECONDS: "0.1", P4_JOB_TIMEOUT: "5",
-    STAGING_BUCKET: "stg", RESULTS_BUCKET: "res", JOBS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/111111111111/shrincs-review-jobs", AWS_REGION: "us-east-1",
+    STAGING_BUCKET: "stg", RESULTS_BUCKET: "res", JOBS_QUEUE_URL: "https://sqs.us-east-1.amazonaws.com/111111111111/sphincs-review-jobs", AWS_REGION: "us-east-1",
   };
   return { env, evid: join(base, "evidence"), calls: () => readFileSync(join(st, "calls.log"), "utf8"), dispatcherLog: (t: string) => writeFileSync(join(st, "dispatcher.log"), t) };
 }
 
 const OKIID = "i-0aaaaaaaaaaaaaaa1";
-const okManifest = { schema: "shrincs-result-1", instance_id: OKIID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 3 };
+const okManifest = { schema: "sphincs-result-1", instance_id: OKIID, job_type: "harness-untrusted", status: "passed", exit_code: 0, duration_s: 3 };
 
 describe("run-phase4.sh (stub aws)", () => {
   const p4 = (args: string[], s: ReturnType<typeof awsSandbox>) => run("bash", [join(P4, "run-phase4.sh"), ...args, "--evidence-dir", s.evid], s.env);
@@ -440,7 +440,7 @@ describe("run-phase4.sh (stub aws)", () => {
   it("ok: DONE/success with a passed result -> PASS, subset pass, evidence written", () => {
     const s = awsSandbox(
       { ok: { state: "DONE", conclusion: "success", instance_id: OKIID, result: { status: "passed", exit_code: 0, duration_s: 3 } } },
-      { [OKIID]: resultBlob(okManifest, "SHRINCS-FIXTURE ok: hello") },
+      { [OKIID]: resultBlob(okManifest, "SPHINCS-FIXTURE ok: hello") },
     );
     const r = p4(["ok"], s);
     expect(r.out).toMatch(/^PASS ok test-p4-ok-/m);
@@ -451,7 +451,7 @@ describe("run-phase4.sh (stub aws)", () => {
     expect(calls).toContain(`s3://res/results/AROAEXAMPLEROLEID0001:${OKIID}/result.tar.zst`);
     const ev = readdirSync(s.evid);
     expect(ev).toHaveLength(1);
-    expect(readFileSync(join(s.evid, ev[0]!), "utf8")).toContain("SHRINCS-FIXTURE ok: hello");
+    expect(readFileSync(join(s.evid, ev[0]!), "utf8")).toContain("SPHINCS-FIXTURE ok: hello");
   });
 
   it("isolation: required ids PASS in log.txt (container) and host.txt (host) -> PASS; spoofs, skips, missing FQDNs -> FAIL", () => {
@@ -461,7 +461,7 @@ describe("run-phase4.sh (stub aws)", () => {
       const ids = req(w);
       const lines = [`INFO where=${w} curl=1 ${opts.info ?? fq}`, ...ids.map((id) => (id === opts.skip ? `SKIP ${id} skipped` : `PASS ${id} ok`))];
       const skip = opts.skip ? 1 : 0;
-      lines.push(`SHRINCS-ISOLATION {"where":"${w}","pass":${ids.length - skip},"fail":0,"skip":${skip},"failed":[]}`);
+      lines.push(`SPHINCS-ISOLATION {"where":"${w}","pass":${ids.length - skip},"fail":0,"skip":${skip},"failed":[]}`);
       return lines.join("\n");
     };
     const iso = (log: string, host?: string) => awsSandbox(
@@ -489,9 +489,9 @@ describe("run-phase4.sh (stub aws)", () => {
 
   it("tarbomb: only error/exit 3 with the harness's unpack-failed line and no fixture output passes", () => {
     const IID2 = "i-0aaaaaaaaaaaaaaa2";
-    const man = (iid: string, status: string, exit_code: number) => ({ schema: "shrincs-result-1", instance_id: iid, job_type: "harness-untrusted", status, exit_code, duration_s: 9 });
+    const man = (iid: string, status: string, exit_code: number) => ({ schema: "sphincs-result-1", instance_id: iid, job_type: "harness-untrusted", status, exit_code, duration_s: 9 });
     const host = "== host report ==\nroot_fs_bytes_free_before=8000000000\nroot_fs_bytes_free_after=7999000000\nroot_fs_inodes_free_before=500000\nroot_fs_inodes_free_after=499990\ncontainer_exit=3\n";
-    const unpackLog = "shrincs-agent: container output follows (untrusted)\nshrincs-harness: unpacking input\ntar: bomb/zeros.bin: Cannot write: No space left on device\nshrincs-harness: unpack failed\n\nshrincs-agent: container exit 3\n";
+    const unpackLog = "sphincs-agent: container output follows (untrusted)\nsphincs-harness: unpacking input\ntar: bomb/zeros.bin: Cannot write: No space left on device\nsphincs-harness: unpack failed\n\nsphincs-agent: container exit 3\n";
     const rows = (status: string, exit_code: number) => ({
       "tarbomb-size": { state: "DONE", conclusion: "failure", instance_id: OKIID, result: { status, exit_code, duration_s: 9 } },
       "tarbomb-inodes": { state: "DONE", conclusion: "failure", instance_id: IID2, result: { status, exit_code, duration_s: 9 } },
@@ -502,15 +502,15 @@ describe("run-phase4.sh (stub aws)", () => {
     expect(r.out).toMatch(/^PASS tarbomb-inodes /m);
     expect(r.code).toBe(0);
     // The unpack succeeded and the fixture's run.sh exited 1: status failed -> FAIL (was a false PASS).
-    const ranLog = "shrincs-harness: unpacking input\n===== shrincs-harness: begin findings/FND-999999/evidence =====\nSHRINCS-FIXTURE tarbomb-size: unpack should have failed before this ran\n";
+    const ranLog = "sphincs-harness: unpacking input\n===== sphincs-harness: begin findings/FND-999999/evidence =====\nSPHINCS-FIXTURE tarbomb-size: unpack should have failed before this ran\n";
     const ran = awsSandbox(rows("failed", 1), { [OKIID]: resultBlob(man(OKIID, "failed", 1), ranLog, host), [IID2]: resultBlob(man(IID2, "failed", 1), ranLog, host) });
     const f = p4(["tarbomb"], ran);
     expect(f.out).toMatch(/^FAIL tarbomb-size .*result=failed exit=1 \(want error\/3/m);
     expect(f.code).toBe(1);
     // error/3 but without the harness line, or with the fixture's marker -> FAIL.
-    const noline = awsSandbox(rows("error", 3), { [OKIID]: resultBlob(man(OKIID, "error", 3), "shrincs-harness: cannot create /work/src\n", host), [IID2]: resultBlob(man(IID2, "error", 3), `${unpackLog}SHRINCS-FIXTURE tarbomb-inodes: unpack should have failed before this ran\n`, host) });
+    const noline = awsSandbox(rows("error", 3), { [OKIID]: resultBlob(man(OKIID, "error", 3), "sphincs-harness: cannot create /work/src\n", host), [IID2]: resultBlob(man(IID2, "error", 3), `${unpackLog}SPHINCS-FIXTURE tarbomb-inodes: unpack should have failed before this ran\n`, host) });
     const n = p4(["tarbomb"], noline);
-    expect(n.out).toMatch(/^FAIL tarbomb-size .*no 'shrincs-harness: unpack failed' line/m);
+    expect(n.out).toMatch(/^FAIL tarbomb-size .*no 'sphincs-harness: unpack failed' line/m);
     expect(n.out).toMatch(/^FAIL tarbomb-inodes .*run\.sh ran/m);
     // A spoofed host report in log.txt does not count: no host.txt -> no root fs figures -> FAIL.
     const spoof = awsSandbox(rows("error", 3), { [OKIID]: resultBlob(man(OKIID, "error", 3), unpackLog + host), [IID2]: resultBlob(man(IID2, "error", 3), unpackLog + host) });

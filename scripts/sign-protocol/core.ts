@@ -218,7 +218,7 @@ export function signProtocol(args: SignArgs, deps: Deps): number {
     if (ro("git", ["verify-tag", tag]).code !== 0) throw new SignError(EXIT.failed, `${tag} exists but does not verify against ${allowed}; fix the allowed signers file, or delete the tag (git tag -d ${tag}) if it was never pushed`);
     log(`skip: ${tag} already exists on ${tagCommit.slice(0, 12)} and verifies`);
   } else if (!remoteTag) {
-    const msg = `SHRINCS.REVIEW agent protocol v${v}\n\n${versionPath} sha256 ${sha}`;
+    const msg = `SPHINCS.REVIEW agent protocol v${v}\n\n${versionPath} sha256 ${sha}`;
     mut("git", ["tag", "-s", "-m", msg, tag, head], { interactive: true });
     tagCreated = true;
   }
@@ -234,10 +234,10 @@ export function signProtocol(args: SignArgs, deps: Deps): number {
     mkdirSync(scratch, { recursive: true, mode: 0o700 });
     const msgPath = join(scratch, `protocol-v${v}.txt`);
     const sigPath = `${msgPath}.minisig`;
-    const pubPath = join(scratch, "shrincs-protocol.pub");
+    const pubPath = join(scratch, "sphincs-protocol.pub");
     writeFileSync(msgPath, file);
-    const pub = show(head, "protocol/shrincs-protocol.pub");
-    if (!pub) throw new SignError(EXIT.precondition, `protocol/shrincs-protocol.pub does not exist at ${head}`);
+    const pub = show(head, "protocol/sphincs-protocol.pub");
+    if (!pub) throw new SignError(EXIT.precondition, `protocol/sphincs-protocol.pub does not exist at ${head}`);
     writeFileSync(pubPath, pub);
     const verifySig = () => ro("minisign", ["-V", "-p", pubPath, "-m", msgPath, "-x", sigPath]).code === 0;
     const mainSig = show(head, `${versionPath}.minisig`);
@@ -252,8 +252,8 @@ export function signProtocol(args: SignArgs, deps: Deps): number {
       const a = ["-S", "-s", keyPath, "-m", msgPath, "-x", sigPath, "-t", trusted];
       mut("minisign", a, { interactive: true, shown: ["-S", "-s", keyShown, "-m", msgPath, "-x", sigPath, "-t", trusted] });
       if (!dry) {
-        if (!existsSync(sigPath) || !verifySig()) throw new SignError(EXIT.failed, `the new minisign signature does not verify with protocol/shrincs-protocol.pub (is ${keyShown} the key for that public key?). The tag was not pushed.`);
-        log("ok: minisign -V with protocol/shrincs-protocol.pub");
+        if (!existsSync(sigPath) || !verifySig()) throw new SignError(EXIT.failed, `the new minisign signature does not verify with protocol/sphincs-protocol.pub (is ${keyShown} the key for that public key?). The tag was not pushed.`);
+        log("ok: minisign -V with protocol/sphincs-protocol.pub");
       } else log(`[dry-run] would run: minisign -V -p ${pubPath} -m ${msgPath} -x ${sigPath}`);
     }
 
@@ -316,7 +316,7 @@ export function signProtocol(args: SignArgs, deps: Deps): number {
         } catch {
           return undefined;
         }
-      })() ?? "shrincsnet/shrincs.review";
+      })() ?? "0xFredrik/sphincs.review";
       log(`gh is not on PATH or not authenticated; open the PR yourself (the body file is kept until you do):`);
       log(`  ${display("gh", ghArgs)}`);
       log(`  or in a browser: https://github.com/${repo}/compare/${base}...${branch}?expand=1 (paste ${bodyPath} as the body)`);
@@ -352,7 +352,7 @@ subagents: none
 
 ## Hard rule (required)
 
-- [x] No writes outside the \`shrincsnet\` organisation: for this work, nothing was created outside the \`shrincsnet\` GitHub organisation.
+- [x] No writes outside the \`0xFredrik/sphincs.review\` repository (protocol F4).
 
 ## Untrusted sources consulted
 
@@ -362,6 +362,6 @@ none
 
 Owner's minisign signature for protocol v${v} (\`protocol/versions/protocol-v${v}.txt\`, sha256 \`${sha}\`), made with
 \`bun run sign-protocol ${v}\`. Adds ${files.map((f) => `\`${f}\``).join(" and ")}. The SSH-signed tag \`${tag}\` is on
-\`${commit}\`. Check: \`minisign -Vm protocol/versions/protocol-v${v}.txt -p protocol/shrincs-protocol.pub\`.
+\`${commit}\`. Check: \`minisign -Vm protocol/versions/protocol-v${v}.txt -p protocol/sphincs-protocol.pub\`.
 `;
 }

@@ -4,7 +4,7 @@ import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { DELIVERY_ID_RE } from "../../../checker/src/internal-hmac.ts";
 
 export const MAX_BODY_BYTES = 1024 * 1024; // reject bodies over 1 MiB before any other work
-export const BOT_SENDERS = new Set(["shrincs-review-bot[bot]", "shrincs-review-orchestrator[bot]"]);
+export const BOT_SENDERS = new Set(["sphincs-review-bot[bot]", "sphincs-review-orchestrator[bot]"]);
 
 export interface IngestRequest {
   headers: Record<string, string | undefined>; // lower-cased names
@@ -208,8 +208,8 @@ export const SITE_BRANCH = "main";
 export function sideRoutesFor(eventName: string, action: string | null, p: Json, cfg: SideRouteConfig): SideRoute[] {
   const r: SideRoute[] = [];
   // merge-queue re-evaluates when something that gates enqueueing changes.
-  // Only the required `shrincs-gate` run gates enqueueing; informational job checks (`shrincs-job/*`) do not.
-  if (eventName === "check_run" && action === "completed" && str(p.check_run?.name) === "shrincs-gate") r.push("merge-queue");
+  // Only the required `sphincs-gate` run gates enqueueing; informational job checks (`sphincs-job/*`) do not.
+  if (eventName === "check_run" && action === "completed" && str(p.check_run?.name) === "sphincs-gate") r.push("merge-queue");
   if (eventName === "check_suite" && action === "completed") r.push("merge-queue");
   if (eventName === "pull_request_review" && (action === "submitted" || action === "dismissed")) r.push("merge-queue");
   if (eventName === "merge_group" && action === "destroyed") r.push("merge-queue");

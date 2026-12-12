@@ -12,7 +12,7 @@
 #   direct:https://host/path No proxy (the S3 gateway endpoint). Ready = any 1xx-4xx answer (S3 answers 403 to an
 #                            anonymous request: reachable). Refused/timeout/5xx = NOT ready.
 # Never prints credentials (there are none here). Logs one line per failing target per round, to stderr and to the
-# journal (tag shrincs-boot) when logger exists.
+# journal (tag sphincs-boot) when logger exists.
 set -u
 
 TIMEOUT=600
@@ -33,7 +33,7 @@ done
 
 log() {
   echo "wait-egress: $*" >&2
-  command -v logger >/dev/null 2>&1 && logger -t shrincs-boot -- "wait-egress: $*" 2>/dev/null
+  command -v logger >/dev/null 2>&1 && logger -t sphincs-boot -- "wait-egress: $*" 2>/dev/null
   return 0
 }
 

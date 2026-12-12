@@ -1,5 +1,5 @@
 // Front-matter schemas per record type (01 §3, §11.2, §11.4; 02 §7.1, §7.4). Hand-written, no runtime deps.
-import { FIRST_PARTY_REPOS, isFirstPartyRepo } from "./first-party.ts";
+import { isFirstPartyRepo } from "./first-party.ts";
 import { basename, dirname } from "node:path";
 import {
   anyOf, array, bool, checkControlChars, checkFields, date, int, line, literal, maxLen, object, oneOf, opt, pattern, prob, record, req, str,
@@ -267,12 +267,12 @@ const PIN: Record<string, FieldSpec> = {
   type: req(literal("baseline-pin")),
   title: req(line),
   summary: req(maxLen(300)),
-  key: req(pattern(new RegExp(`^${PIN_KEY_SRC}$`), "a key such as bip or famB-spec")),
+  key: req(pattern(new RegExp(`^${PIN_KEY_SRC}$`), "a key such as spec or famB-spec")),
   baseline: req(BASELINE),
   role: req(str),
   // R1 on (ADR 0021): review lane, the branch the commit was taken from, and an upstream PR the commit sits on.
-  lane: opt(oneOf(["spec", "as-deployed"])),
-  // ADR 0023: the shrincsnet organisation's own code (only FIRST_PARTY_REPOS); clean-room limits do not apply to it.
+  lane: opt(oneOf(["spec", "reference"])),
+  // No upstream review targets are first-party repositories.
   first_party: opt(bool),
   repo: req(pattern(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "owner/name")),
   branch: opt(line),
@@ -286,7 +286,7 @@ const PIN: Record<string, FieldSpec> = {
   license: req(str),
   family: req(oneOf(["A", "B", "C", "-"])),
   tier: opt(str),
-  bip_window: req(str),
+  spec_commit: req(str),
   adapter: opt(str),
   constant_time_claim: req(bool),
   date_pinned: req(date),
@@ -496,8 +496,8 @@ function semanticChecks(kind: RecordKind, d: Record<string, unknown>, path: stri
       }
     }
     if (d.first_party !== undefined && d.first_party !== false) {
-      if (!isFirstPartyRepo(String(d.repo ?? ""))) out.push(err(path, "pin.first-party", `first_party: true is allowed only for ${FIRST_PARTY_REPOS.join(", ")} (ADR 0023)`));
-      if (d.lane !== "as-deployed") out.push(err(path, "pin.first-party", "first_party: true needs lane: as-deployed (ADR 0023)"));
+      if (!isFirstPartyRepo(String(d.repo ?? ""))) out.push(err(path, "pin.first-party", "All review targets are external. Omit first_party or set it to false."));
+      if (d.lane !== "reference") out.push(err(path, "pin.first-party", "first_party: true needs lane: reference (ADR 0023)"));
     }
     const commit = String(d.commit ?? "");
     if (d.object_format === "sha1" && commit.length !== 40) out.push(err(path, "pin.object-format", "commit must be 40 hex digits for object_format sha1"));

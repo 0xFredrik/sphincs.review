@@ -1,6 +1,6 @@
 ---
 // Declared agent (01 §3.3). Shown next to the person, never instead of them.
-import type { AgentDeclaration } from "@shrincs/checker";
+import type { AgentDeclaration } from "@sphincs/checker";
 interface Props { agent?: Partial<AgentDeclaration> | null }
 const { agent } = Astro.props;
 // Subagents (protocol 6.5, ADR 0024): models that did part of the work; the body's Method says what each checked.

@@ -1,5 +1,5 @@
 // mail-forwarder core (ADR 5082). Triggered by the operator-created SNS topic that the SES receipt rule notifies
-// (`shrincs-review-mail-inbound`); reads the raw message the rule's S3 action stored, and re-sends it through SES as
+// (`sphincs-review-mail-inbound`); reads the raw message the rule's S3 action stored, and re-sends it through SES as
 // a normal email from the forwarder address to one configured recipient, with Reply-To = the original sender.
 import type { Logger } from "../lib/env.ts";
 import type { HeadableObjectStore, MailSender } from "../lib/ports.ts";
@@ -56,7 +56,7 @@ export type Outcome =
 /** SES error codes that mean "this message will never be accepted", so retrying is useless. */
 const PERMANENT = new Set(["MessageRejected", "InvalidParameterValue", "InvalidParameterCombination"]);
 
-export const VIA = "via shrincs.review";
+export const VIA = "via sphincs.review";
 
 /** Where the receipt rule stored the message: the S3 action's own location, else prefix + SES message ID. */
 export function locate(n: SesNotification, cfg: Pick<ForwarderConfig, "bucket" | "prefix">): { bucket: string; key: string } {
@@ -134,7 +134,7 @@ export function makeForwarder(cfg: ForwarderConfig, ports: ForwarderPorts) {
       via: VIA,
       envelopeSender: n.mail?.source,
       subjectPrefix: spam ? "[SPAM] " : undefined,
-      extra: { "X-Shrincs-Forwarded-From-Key": `s3://${loc.bucket}/${loc.key}` },
+      extra: { "X-Sphincs-Forwarded-From-Key": `s3://${loc.bucket}/${loc.key}` },
     });
     if (out.raw.length > cfg.maxRawBytes) {
       await notice(n, loc, "too large for SES", raw.length);

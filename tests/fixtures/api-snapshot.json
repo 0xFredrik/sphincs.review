@@ -1,5 +1,5 @@
 {
-  "schema": "shrincs-api-snapshot/1",
+  "schema": "sphincs-api-snapshot/1",
   "generated_at": "2026-12-10T12:00:00Z",
   "status": {
     "generated_at": "2026-12-10T12:00:00Z",
@@ -29,7 +29,7 @@
       "version": "0.1.0",
       "sha256": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
       "minisign_pubkey": "RWfixtureFixtureFixtureFixtureFixtureFixtureFixture",
-      "url": "https://github.com/shrincsnet/shrincs.review/blob/protocol-v0.1.0/protocol/protocol.txt"
+      "url": "https://github.com/0xFredrik/sphincs.review/blob/main/protocol/protocol.txt"
     },
     "limits": {
       "T1_leases": 2,
@@ -682,8 +682,8 @@
       "probation": false,
       "implementer": {
         "scope": [
-          "bip",
-          "net-node"
+          "spec",
+          "evm"
         ],
         "source": "roster",
         "since": "2026-12-01",
@@ -696,7 +696,7 @@
     {
       "id": "FND-000090",
       "pr": 42,
-      "pr_url": "https://github.com/shrincsnet/shrincs.review/pull/42",
+      "pr_url": "https://github.com/0xFredrik/sphincs.review/pull/42",
       "title": "Intake fixture: unscreened critical claim",
       "claim": "Fixture intake claim that has not been screened.",
       "finding_type": "sec",
@@ -709,7 +709,7 @@
     {
       "id": "FND-000091",
       "pr": 43,
-      "pr_url": "https://github.com/shrincsnet/shrincs.review/pull/43",
+      "pr_url": "https://github.com/0xFredrik/sphincs.review/pull/43",
       "title": "Intake fixture: rejected after checks",
       "claim": "Fixture intake claim that failed a check.",
       "finding_type": "docs",
@@ -747,7 +747,7 @@
         }
       ],
       "prs": [
-        "https://github.com/shrincsnet/shrincs.review/pull/50"
+        "https://github.com/0xFredrik/sphincs.review/pull/50"
       ],
       "spend_usd": 1.25
     },
@@ -771,8 +771,8 @@
         "login": "impl-fixture",
         "label": "Implementer",
         "scope": [
-          "bip",
-          "net-node"
+          "spec",
+          "evm"
         ],
         "source": "roster",
         "since": "2026-12-01",
@@ -814,7 +814,7 @@
         "supersedes": null,
         "superseded_by": null,
         "category": null,
-        "link": "https://github.com/shrincsnet/bitcoin-dev/commit/0000000000000000000000000000000000000001",
+        "link": "https://github.com/ethereum/lean-sphincs/commit/0000000000000000000000000000000000000001",
         "round_task": null,
         "at": "2026-12-06T10:00:00Z",
         "body": {
@@ -873,7 +873,7 @@
         "id": "IMN-000005",
         "label": "Implementer",
         "kind": "focus",
-        "subject": "bip",
+        "subject": "spec",
         "author": 7000001,
         "author_login": "impl-fixture",
         "version": 1,

@@ -5,5 +5,5 @@ bedrock-runtime.us-east-1.amazonaws.com
 secretsmanager.us-east-1.amazonaws.com
 lambda.us-east-1.amazonaws.com
 logs.us-east-1.amazonaws.com
-shrincs.review
-staging.shrincs.review
+sphincs.review
+staging.sphincs.review

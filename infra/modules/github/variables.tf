@@ -10,19 +10,19 @@ variable "maintainers_team_slug" {
 }
 
 variable "bot_app_id" {
-  description = "Numeric App ID of shrincs-review-bot (source pin for the required check shrincs-gate). Not secret; known after registration."
+  description = "Numeric App ID of sphincs-review-bot (source pin for the required check sphincs-gate). Not secret; known after registration."
   type        = number
 }
 
 variable "orchestrator_app_id" {
-  description = "Numeric App ID of shrincs-review-orchestrator (ruleset B1 bypass actor)."
+  description = "Numeric App ID of sphincs-review-orchestrator (ruleset B1 bypass actor)."
   type        = number
 }
 
 variable "required_check" {
   description = "The single universal required check (03 §2.3 D Ruleset M)."
   type        = string
-  default     = "shrincs-gate"
+  default     = "sphincs-gate"
 }
 
 variable "require_ci_merge_group" {

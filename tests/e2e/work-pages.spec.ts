@@ -6,10 +6,10 @@ import { expect, test, type Page } from "@playwright/test";
 
 const FULL_LISTS = ["/questions/", "/leads/", "/graveyard/"];
 const RECORDS = ["/findings/FND-000001/", "/findings/FND-000090/", "/questions/QST-000001/", "/leads/LEAD-000001/", "/leads/LEAD-auto-FND-000001-1/",
-  "/node/CON-merkle-tree/", "/node/TASK-000001/", "/node/REV-000001/", "/node/PIN-R0-bip/"];
+  "/node/CON-merkle-tree/", "/node/TASK-000001/", "/node/REV-000001/", "/node/PIN-R0-spec/"];
 // One route per page family, for the checks that run on every kind of page.
 const FAMILIES = ["/findings/", "/findings/state/intake/", "/findings/FND-000001/", ...FULL_LISTS, "/questions/QST-000001/", "/leads/LEAD-000001/",
-  "/leads/LEAD-auto-FND-000001-1/", "/node/TASK-000001/", "/node/SPC-state-management/"];
+  "/leads/LEAD-auto-FND-000001-1/", "/node/TASK-000001/", "/node/SPC-profiles/"];
 
 const count = async (page: Page, selector: string) => page.locator(selector).count();
 
@@ -110,7 +110,7 @@ test("a finding page has one h1 and its header fields, then the body, then evide
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/findings/FND-000001/");
   await expect(page.locator("h1")).toHaveCount(1);
-  await expect(page.locator("h1")).toHaveText("Restored signer state can reuse a stateful leaf");
+  await expect(page.locator("h1")).toHaveText("Fixture signer miscounts repeated requests");
   await expect(page.locator("[data-finding-id]")).toHaveText("FND-000001");
   await expect(page.locator("[data-finding-kicker]")).toHaveText("Confirmed finding");
   const fields = page.locator("dl[data-finding-labels]");
@@ -119,7 +119,7 @@ test("a finding page has one h1 and its header fields, then the body, then evide
   await expect(fields.locator("[data-field='severity'] dd")).toContainText("claimed: medium");
   await expect(fields.locator("[data-field='severity'] dd")).toContainText("verified: medium");
   await expect(fields.locator("[data-field='type'] dd a")).toHaveAttribute("href", "/findings/type/sec/");
-  await expect(fields.locator("[data-field='targets'] dd a")).toHaveAttribute("href", "/node/SPC-state-management/");
+  await expect(fields.locator("[data-field='targets'] dd a")).toHaveAttribute("href", "/node/SPC-profiles/");
   await expect(fields.locator("[data-field='finder'] dd a[data-person]")).toHaveCount(2);
   await expect(fields.locator("[data-field='date'] dd time")).toHaveAttribute("datetime", "2026-12-01");
   // The header is above the fold and the claim starts right under it.
@@ -273,7 +273,7 @@ test("on a phone a link outside prose is a 44px target: table cells, row lists, 
   const ALONE = [".table-scroll td a", ".rowlist a", ".record-fields dd a", ".kv dd a", ".link-list a", ".entry a", ".review > h3 a", ".review > p a", "[data-implementer-entry] > p a",
     ".more-link a", ".list-count a", ".filter-row a"].join(", ");
   let seen = 0;
-  for (const route of [...FAMILIES, "/findings/FND-000002/", "/node/REV-000001/", "/node/PIN-R0-bip/"]) {
+  for (const route of [...FAMILIES, "/findings/FND-000002/", "/node/REV-000001/", "/node/PIN-R0-spec/"]) {
     await page.goto(route);
     // An inline link that wraps has one box per line; the smallest box is the one that counts.
     const links = await page.locator("main").evaluate((m, sel) => [...m.querySelectorAll<HTMLElement>(sel)]
@@ -289,7 +289,7 @@ test("the taller targets move no text: a record page is laid out the same with a
   await page.setViewportSize({ width: 390, height: 844 });
   // The links that stay inline and get vertical padding only (pages-b.css).
   const INLINE = ".record-fields dd a, .kv dd a, .row-meta a, .entry-subject a, .entry-credit a, .review > h3 a, .review > p a";
-  for (const route of ["/findings/FND-000001/", "/node/SPC-state-management/", "/graveyard/"]) {
+  for (const route of ["/findings/FND-000001/", "/node/SPC-profiles/", "/graveyard/"]) {
     await page.goto(route);
     const layout = () => page.locator("main").evaluate((m, sel) => [...m.querySelectorAll<HTMLElement>(sel)].map((a) => {
       const range = document.createRange();

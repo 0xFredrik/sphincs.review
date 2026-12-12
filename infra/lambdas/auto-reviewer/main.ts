@@ -3,7 +3,7 @@
 // TASK_API_BASE, INTERNAL_HMAC_SECRET_ARN, AWS_REGION; prices from policy/orchestrator.yaml bundled at build.
 import { BedrockRuntimeClient, ConverseCommand } from "@aws-sdk/client-bedrock-runtime";
 import { SecretsManagerClient } from "@aws-sdk/client-secrets-manager";
-import type { AutoReviewJob } from "@shrincs/checker";
+import type { AutoReviewJob } from "@sphincs/checker";
 import { CachedSecretStore } from "../lib/aws/secrets.ts";
 import { TaskApiClient } from "../lib/task-api.ts";
 import { BedrockProvider, type ConverseOutput } from "../orchestrator/providers.ts";

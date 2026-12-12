@@ -1,8 +1,7 @@
 # Mail root (ADR 5083). No secret values. forward_to is personal: it goes only in mail.tfvars (gitignored).
 
 variable "account_id" {
-  type    = string
-  default = "097610387654"
+  type = string
 }
 
 variable "region" {
@@ -13,13 +12,13 @@ variable "region" {
 
 variable "name_prefix" {
   type    = string
-  default = "shrincs-review"
+  default = "sphincs-review"
 }
 
 variable "mail_domain" {
   description = "The SES domain identity (Easy DKIM, verified by the operator outside OpenTofu)."
   type        = string
-  default     = "shrincs.review"
+  default     = "sphincs.review"
 }
 
 # ---------------------------------------------------------------- operator-created SES receiving (imported)
@@ -27,11 +26,11 @@ variable "mail_domain" {
 variable "receipt_rule_set_name" {
   description = "Operator-created receipt rule set (the active one). Imported, never recreated."
   type        = string
-  default     = "shrincs-review-inbound"
+  default     = "sphincs-review-inbound"
 }
 
 variable "mail_bucket_name" {
-  description = "Operator-created bucket the receipt rule's S3 action writes to. null = shrincs-review-mail-<account_id>."
+  description = "Operator-created bucket the receipt rule's S3 action writes to. null = sphincs-review-mail-<account_id>."
   type        = string
   default     = null
 }
@@ -55,7 +54,7 @@ variable "mail_kms_key_arn" {
 variable "inbound_topic_name" {
   description = "Operator-created SNS topic the receipt rule notifies. The forwarder subscribes to it; the existing email subscription is left alone."
   type        = string
-  default     = "shrincs-review-mail-inbound"
+  default     = "sphincs-review-mail-inbound"
 }
 
 # ---------------------------------------------------------------- forwarder
@@ -63,15 +62,15 @@ variable "inbound_topic_name" {
 variable "forward_from" {
   description = "From and envelope sender of forwarded mail. In mail_domain, so Easy DKIM aligns for DMARC."
   type        = string
-  default     = "forwarder@shrincs.review"
+  default     = "forwarder@sphincs.review"
 }
 
 variable "forward_to" {
   description = "Where forwarded mail goes (the owner's own mailbox). NO default: never commit it; set it in mail.tfvars."
   type        = string
   validation {
-    condition     = can(regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$", var.forward_to)) && !can(regex("[@.]shrincs\\.review$", lower(var.forward_to)))
-    error_message = "forward_to must be a plain address outside shrincs.review (an address inside the domain loops back through SES inbound)."
+    condition     = can(regex("^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+$", var.forward_to)) && !can(regex("[@.]sphincs\\.review$", lower(var.forward_to)))
+    error_message = "forward_to must be a plain address outside sphincs.review (an address inside the domain loops back through SES inbound)."
   }
 }
 
@@ -93,7 +92,7 @@ variable "lambda_log_retention_days" {
 }
 
 variable "alarm_topic_arn" {
-  description = "SNS topic for a forwarder Errors alarm (e.g. the envs/prod alerts topic arn:aws:sns:us-east-1:<account>:shrincs-review-alerts). \"\" = no alarm."
+  description = "SNS topic for a forwarder Errors alarm (e.g. the envs/prod alerts topic arn:aws:sns:us-east-1:<account>:sphincs-review-alerts). \"\" = no alarm."
   type        = string
   default     = ""
 }

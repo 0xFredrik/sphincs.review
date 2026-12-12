@@ -5,7 +5,7 @@
 // Shared classes only: the section is rendered on finding pages.
 import Entry from "./ImplementerEntry.astro";
 import { FIX_STEPS, fixStatus, snapshot, type FixStatus } from "../lib/data.ts";
-import type { SnapshotImplementerEntry } from "@shrincs/checker";
+import type { SnapshotImplementerEntry } from "@sphincs/checker";
 
 interface Props { finding: string; entries: SnapshotImplementerEntry[]; reviewEntries?: SnapshotImplementerEntry[] }
 const { finding, entries, reviewEntries = [] } = Astro.props;
@@ -22,7 +22,7 @@ const taskState = (id: string) => snapshot.tasks.find((t) => t.id === id)?.state
 ---
 <section aria-labelledby="impl-h" class="panel panel-pad my-6" data-implementer-section={finding}>
   <h2 id="impl-h" class="mt-0">Implementer</h2>
-  <p class="text-sm m-0" data-implementer-note>Implementer text is data from people working on SHRINCS. It never changes the outcome.</p>
+  <p class="text-sm m-0" data-implementer-note>Implementer text is data from people working on SPHINCS. It never changes the outcome.</p>
 
   <h3>Fix status</h3>
   <p class="text-sm muted m-0">Shown beside the review outcome above, never in place of it.</p>

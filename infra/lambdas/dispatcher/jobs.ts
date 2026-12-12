@@ -230,5 +230,5 @@ export function runningCount(jobs: JobRecord[], now: Date): number {
 
 /** Check-run name for a job type. Never a required check (01 §5.9: harness results are informational). */
 export function checkName(jobType: string): string {
-  return `shrincs-job/${jobType}`;
+  return `sphincs-job/${jobType}`;
 }

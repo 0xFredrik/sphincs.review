@@ -13,9 +13,7 @@ const ABBREVIATION = new RegExp(["p", "q", "c"].join(""), "gi");
 
 // The one place the letters may stand: a baseline pin key, an identifier this site does not author, in the licence
 // table of the About page. Listed by file and exact spelling; anything else fails.
-const PINNED_IDENTIFIERS: Record<string, string[]> = {
-  "src/components/about/Licenses.astro": [`impl-applied${["p", "q", "c"].join("")}`],
-};
+const PINNED_IDENTIFIERS: Record<string, string[]> = {};
 
 function files(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));

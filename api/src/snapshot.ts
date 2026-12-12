@@ -2,7 +2,7 @@
 import { allDesignations, replayAutoReview } from "./autoreview.ts";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { deriveFollowUps, effectiveKeyring, followUpViews, minisignVerifyKeyring, protocolDate, renderMarkdown, type ApiSnapshot, type SnapshotFollowUp, type SnapshotIntake, type SnapshotLease, type SnapshotLedgerEntry } from "@shrincs/checker";
+import { deriveFollowUps, effectiveKeyring, followUpViews, minisignVerifyKeyring, protocolDate, renderMarkdown, type ApiSnapshot, type SnapshotFollowUp, type SnapshotIntake, type SnapshotLease, type SnapshotLedgerEntry } from "@sphincs/checker";
 import { allAudit, auditTail, suppressed, verifyChain, type AuditEntry } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { mode, pauses } from "./controls.ts";
@@ -33,7 +33,7 @@ export function protocolInfo(ctx: Ctx, version: string): { version: string; text
     const text = bytes.toString("utf8");
     const sigPaths = [`${abs}.minisig`, ...(current ? [join(ctx.repoRoot, "protocol", "versions", `protocol-v${v}.txt.minisig`)] : [])];
     const checked = sigPaths.filter((f) => existsSync(f)).map((f) => readFileSync(f, "utf8")).map((s) => ({ s, r: verifies(ctx, bytes, s) })).find((x) => x.r.ok) ?? null;
-    return { version: v, text, sha256: sha256(text), minisign_signature: checked?.s ?? null, minisign_key_id: checked?.r.signedBy ?? null, url: `https://github.com/${ctx.config.contentRepo}/blob/protocol-v${v}/protocol/protocol.txt` };
+    return { version: v, text, sha256: sha256(text), minisign_signature: checked?.s ?? null, minisign_key_id: checked?.r.signedBy ?? null, url: `https://github.com/${ctx.config.contentRepo}/blob/main/protocol/${current ? "protocol.txt" : `versions/protocol-v${v}.txt`}` };
   }
   return null;
 }
@@ -96,7 +96,7 @@ export function followUpItems(ctx: Ctx, boundary?: string): SnapshotFollowUp[] {
 export function buildSnapshot(ctx: Ctx, auditTailSize = 500): ApiSnapshot {
   const now = iso(ctx.now());
   return {
-    schema: "shrincs-api-snapshot/1",
+    schema: "sphincs-api-snapshot/1",
     generated_at: now,
     status: statusObject(ctx),
     tasks: all<TaskRow>(ctx.db, "SELECT * FROM tasks ORDER BY id").map((t) => {
@@ -149,7 +149,7 @@ export function exportData(ctx: Ctx, dir: string, segmentSize = 1000): { manifes
   put("follow-ups", snap.follow_ups ?? []);
   put("status", snap.status);
   const chain = verifyChain(audit);
-  const manifest = { schema: "shrincs-api-manifest/1", generated_at: iso(ctx.now()), audit_head: chain.head, audit_entries: audit.length, chain_ok: chain.ok, files };
+  const manifest = { schema: "sphincs-api-manifest/1", generated_at: iso(ctx.now()), audit_head: chain.head, audit_entries: audit.length, chain_ok: chain.ok, files };
   writeFileSync(join(dir, "api-manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);
   return { manifest: join(dir, "api-manifest.json"), files };
 }
@@ -297,11 +297,11 @@ const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;",
 export function shareMeta(siteOrigin: string, title: string, description: string, path: string): string {
   const origin = siteOrigin.replace(/\/+$/, "");
   const url = esc(`${origin}${path}`), image = esc(`${origin}/og.png`), t = esc(title), d = esc(description);
-  const alt = "shrincs.review: Open security review of SHRINCS";
+  const alt = "sphincs.review: Open security review of SPHINCS";
   return [
     `<link rel="canonical" href="${url}">`,
     `<meta property="og:type" content="website">`,
-    `<meta property="og:site_name" content="shrincs.review">`,
+    `<meta property="og:site_name" content="sphincs.review">`,
     `<meta property="og:title" content="${t}">`,
     `<meta property="og:description" content="${d}">`,
     `<meta property="og:url" content="${url}">`,
@@ -327,9 +327,9 @@ export function renderIntake(ctx: Ctx, id: string): { status: number; html: stri
     : undefined;
   const page = (title: string, main: string) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex, nofollow"><title>${esc(title)} · shrincs.review</title>
-${shareMeta(ctx.config.siteOrigin, `${title} · shrincs.review`, "Unmerged finding intake on shrincs.review, an open security review of SHRINCS. Not reviewed.", `/findings/${encodeURIComponent(id)}/`)}</head>
-<body><header><a href="/">shrincs.review</a> · <a href="/findings">Findings</a></header><main>${main}</main>
+<meta name="color-scheme" content="light dark"><meta name="robots" content="noindex, nofollow"><title>${esc(title)} · sphincs.review</title>
+${shareMeta(ctx.config.siteOrigin, `${title} · sphincs.review`, "Unmerged finding intake on sphincs.review, an open security review of SPHINCS. Not reviewed.", `/findings/${encodeURIComponent(id)}/`)}</head>
+<body><header><a href="/">sphincs.review</a> · <a href="/findings">Findings</a></header><main>${main}</main>
 <footer><p>Contributor content is untrusted data. Licensed MIT.</p></footer></body></html>`;
   if (!row || row.state === "merged") return { status: 404, html: page("Not found", `<h1>Not found</h1><p>No intake item ${esc(id)}. Merged findings are on the static site.</p>`) };
   if (row.state === "redacted") {

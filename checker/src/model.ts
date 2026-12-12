@@ -1,4 +1,4 @@
-// Domain model for shrincs.review records (01 §3, §11.2). Field names follow the spec (snake_case).
+// Domain model for sphincs.review records (01 §3, §11.2). Field names follow the spec (snake_case).
 // This file is the shared contract between checker, site and api. Change it deliberately.
 
 export const SEVERITIES = ["informational", "low", "medium", "high", "critical"] as const;
@@ -272,8 +272,8 @@ export interface PinFrontMatter {
   key: string;
   baseline: string;
   role: string;
-  lane?: "spec" | "as-deployed";
-  /** ADR 0023: only for FIRST_PARTY_REPOS (shrincsnet/bitcoin-dev). */
+  lane?: "spec" | "reference";
+  /** ADR 0023: only for FIRST_PARTY_REPOS. */
   first_party?: boolean;
   repo: string; // owner/name
   branch?: string;
@@ -285,7 +285,7 @@ export interface PinFrontMatter {
   license: string; // upstream license as stated
   family: "A" | "B" | "C" | "-";
   tier?: string;
-  bip_window: string;
+  spec_commit: string;
   adapter?: string | null;
   constant_time_claim: boolean;
   date_pinned: string;
@@ -333,7 +333,7 @@ export interface GovernanceRoster {
   throughput?: { id: number; login?: string; profile: string; reason: string; granted_by: string; granted_at: string; expires: string }[];
   /** Implementer roster (governance/implementers.yaml, ADR 0025). Optional: absent = none. */
   implementers?: Implementer[];
-  /** shrincsnet organisation owners and admins (governance/org-admins.yaml): never issued leases (protocol F10). Optional. */
+  /** Review repository administrators (governance/org-admins.yaml): never issued leases (protocol F10). Optional. */
   org_admins?: { id: number; login: string; role: "owner" | "admin"; source: string; date: string }[];
 }
 
@@ -341,7 +341,7 @@ export interface GovernanceRoster {
 export interface Implementer {
   id: number;
   login: string;
-  /** Baseline pin keys the person works on (`bip`, `bip-impl`, `net-node`, ...). */
+  /** Baseline pin keys the person works on (`spec`, `signer`, `evm`, ...). */
   scope: string[];
   affiliation: string;
   granted_by: string;

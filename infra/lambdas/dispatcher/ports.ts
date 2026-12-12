@@ -53,7 +53,7 @@ export interface RunInstancesRequest {
 export interface Ec2Port {
   /** RunInstances. Rejects with an error whose `name` is the EC2 error code (e.g. InsufficientInstanceCapacity). */
   runInstances(req: RunInstancesRequest): Promise<{ InstanceId: string }>;
-  /** TerminateInstances. IAM only allows it on instances tagged `shrincs:role=job`. */
+  /** TerminateInstances. IAM only allows it on instances tagged `sphincs:role=job`. */
   terminateInstances(ids: string[]): Promise<void>;
 }
 
@@ -85,7 +85,7 @@ export interface LambdaInvokePort {
 export interface DispatcherConfig {
   mode: DispatchMode;
   stagingBucket: string;
-  /** Unique ID of the `shrincs-runner-io` role: per-VM keys are `jobs/<runnerRoleId>:<instance-id>/` (`${aws:userid}`). */
+  /** Unique ID of the `sphincs-runner-io` role: per-VM keys are `jobs/<runnerRoleId>:<instance-id>/` (`${aws:userid}`). */
   runnerRoleId: string;
   /** Launch template ID per job type (env LAUNCH_TEMPLATES, JSON). */
   launchTemplates: Record<string, string>;

@@ -80,6 +80,6 @@ output "host_secret_arns" {
 }
 
 output "api_env" {
-  description = "Rendered /etc/shrincs/api.env (non-secret)."
+  description = "Rendered /etc/sphincs/api.env (non-secret)."
   value       = local.api_env
 }

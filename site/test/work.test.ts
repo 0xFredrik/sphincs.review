@@ -58,7 +58,7 @@ describe("fieldLabel", () => {
     expect(fieldLabel("created_by_pr")).toBe("Created by PR");
     expect(fieldLabel("discussion_url")).toBe("Discussion URL");
     expect(fieldLabel("id")).toBe("ID");
-    expect(fieldLabel("bip_window")).toBe("BIP window");
+    expect(fieldLabel("spec_commit")).toBe("Spec commit");
     expect(fieldLabel("priority")).toBe("Priority");
     expect(fieldLabel("")).toBe("");
   });
@@ -71,7 +71,7 @@ describe("idParts", () => {
   });
   it("keeps every other identifier whole", () => {
     expect(idParts("FND-000001")).toEqual(["FND-000001"]);
-    expect(idParts("SPC-state-management")).toEqual(["SPC-state-management"]);
+    expect(idParts("SPC-profiles")).toEqual(["SPC-profiles"]);
     expect(idParts("LEAD-000001")).toEqual(["LEAD-000001"]);
   });
   it("loses no character", () => {
@@ -106,7 +106,7 @@ describe("fitHeadings", () => {
     expect(fitHeadings("plain text\n#hashtag and C# are not headings", 3)).toBe("plain text\n#hashtag and C# are not headings");
   });
   it("drops a first heading that only repeats the page title", () => {
-    expect(fitHeadings("\n# Review `SHRINCS.md` section: Motivation\n\nBody.\n\n## Scope", 3, "Review SHRINCS.md section: Motivation")).toBe("\n\nBody.\n\n### Scope");
+    expect(fitHeadings("\n# Review `formal/Scheme/Spec.lean` section: Motivation\n\nBody.\n\n## Scope", 3, "Review formal/Scheme/Spec.lean section: Motivation")).toBe("\n\nBody.\n\n### Scope");
     expect(fitHeadings("# Another heading\n\nBody.", 3, "The title")).toBe("### Another heading\n\nBody.");
   });
   it("does not touch fenced code", () => {
@@ -120,6 +120,6 @@ describe("isTimestamp", () => {
     for (const v of ["2026-12-01", "2026-12-11T04:10:00Z", "2026-12-11T04:57:27.981Z", "2026-12-11T04:10:00+01:00"]) expect(isTimestamp(v), v).toBe(true);
   });
   it("rejects everything else", () => {
-    for (const v of ["R0", "2026", "2874-2900", "26-41", "", 20261201, null, undefined, ["2026-12-01"]]) expect(isTimestamp(v), String(v)).toBe(false);
+    for (const v of ["R0", "2026", "20-30", "26-41", "", 20261201, null, undefined, ["2026-12-01"]]) expect(isTimestamp(v), String(v)).toBe(false);
   });
 });

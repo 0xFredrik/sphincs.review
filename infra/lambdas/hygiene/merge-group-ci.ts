@@ -1,12 +1,12 @@
 import type { GitHubClient, GhResponse } from "../lib/github.ts";
 import type { QueueAttempt } from "./queue-attempt.ts";
 
-const repositoryId = 1490990366;
+const repositoryId = 1494257570;
 /** Actions workflow identity for the reviewed CI workflow, independent of its display name. */
-export const mergeCiWorkflow = { id: 448495780, path: ".github/workflows/ci.yml" } as const;
+export const mergeCiWorkflow = { id: Number(process.env.REVIEW_CI_WORKFLOW_ID ?? 0), path: ".github/workflows/ci.yml" } as const;
 const { id: workflowId, path: workflowPath } = mergeCiWorkflow;
 // Reviewed workflow blob. The verifier test hashes the checkout independently.
-const workflowBlob = "7b69098b3a31735ae41de702c0167dd15b5e3e63";
+const workflowBlob = "ccca7e7e4e4bee8f823f0da078a2296a2fd6648f";
 
 type MergeGroup = { sha: string; branch: string };
 type Repository = { id: number; full_name: string };
@@ -38,6 +38,7 @@ function completePage(response: GhResponse<{ total_count: number }>, items: unkn
 
 /** Never filter by conclusion: a newer failed or pending run supersedes an older success. */
 export async function latestCiRun(gh: GitHubClient, group: MergeGroup): Promise<CiRun | undefined> {
+  if (!positiveInteger(workflowId)) throw new Error("Missing REVIEW_CI_WORKFLOW_ID");
   const response = await gh.request<{ total_count: number; workflow_runs: CiRun[] }>(
     "GET", `/repos/${gh.repo}/actions/workflows/${workflowId}/runs`,
     { query: { event: "merge_group", head_sha: group.sha, per_page: 100 }, manualRedirect: true },

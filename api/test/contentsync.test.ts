@@ -78,7 +78,7 @@ describe("content sync (ADR 0031)", () => {
     const { env, stateDir, f, sync } = setup();
     expect(taskRow(env.ctx, "TASK-000900")).toBeFalsy();
     f.head = { sha: SHA_B, date: "2026-12-11T03:00:00Z" };
-    f.tars.set(SHA_B, tarOf(contentTree("TASK-000900"), `shrincsnet-shrincs.review-${SHA_B.slice(0, 7)}`));
+    f.tars.set(SHA_B, tarOf(contentTree("TASK-000900"), `0xfredrik-sphincs.review-${SHA_B.slice(0, 7)}`));
     const out = await sync.sync();
     expect(out.status).toBe("imported");
     expect(taskRow(env.ctx, "TASK-000900")?.title).toBe("Synced task");
@@ -92,7 +92,7 @@ describe("content sync (ADR 0031)", () => {
     const { env, stateDir, f, sync, lines } = setup();
     const before = env.ctx.repoRoot;
     f.head = { sha: SHA_B, date: "2026-12-11T03:00:00Z" };
-    f.tars.set(SHA_B, tarOf(contentTree("TASK-000901"), `shrincsnet-shrincs.review-${SHA_C.slice(0, 7)}`));
+    f.tars.set(SHA_B, tarOf(contentTree("TASK-000901"), `0xfredrik-sphincs.review-${SHA_C.slice(0, 7)}`));
     const out = await sync.sync();
     expect(out.status).toBe("failed");
     expect(env.ctx.repoRoot).toBe(before);
@@ -106,7 +106,7 @@ describe("content sync (ADR 0031)", () => {
     const tree = contentTree();
     writeFileSync(join(tree, "tasks", "TASK-000902.md"), "---\nid: [unclosed\n---\n");
     f.head = { sha: SHA_B, date: "2026-12-11T03:00:00Z" };
-    f.tars.set(SHA_B, tarOf(tree, `shrincsnet-shrincs.review-${SHA_B.slice(0, 7)}`));
+    f.tars.set(SHA_B, tarOf(tree, `0xfredrik-sphincs.review-${SHA_B.slice(0, 7)}`));
     expect((await sync.sync()).status).toBe("failed");
     expect(env.ctx.repoRoot).toBe(FIXTURE);
   });
@@ -122,7 +122,7 @@ describe("content sync (ADR 0031)", () => {
 
   it("a push event to main triggers a sync of the pushed commit", async () => {
     const { env, f, sync } = setup();
-    f.tars.set(SHA_B, tarOf(contentTree("TASK-000903"), `shrincsnet-shrincs.review-${SHA_B.slice(0, 7)}`));
+    f.tars.set(SHA_B, tarOf(contentTree("TASK-000903"), `0xfredrik-sphincs.review-${SHA_B.slice(0, 7)}`));
     const res = await env.internal("/internal/events", { type: "push", ref: "refs/heads/main", after: SHA_B });
     expect(res.status).toBe(200);
     expect(JSON.stringify(await res.json())).toContain(SHA_B);

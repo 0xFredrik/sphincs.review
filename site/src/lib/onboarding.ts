@@ -27,8 +27,8 @@ export const MODES = [
 /** Sign-in status lines the agent shows, in order (the API fields behind them are in ADR 0019). */
 export const STATUS_LINES = {
   waiting: "Waiting for GitHub approval",
-  approved: "GitHub approved. Checking your SHRINCS account.",
-  observer: "Signed in to SHRINCS as <login>. T0 observer. You can browse and ask questions. Task access is unavailable.",
-  eligible: "Signed in to SHRINCS as <login>. Eligible to claim tasks.",
+  approved: "GitHub approved. Checking your SPHINCS account.",
+  observer: "Signed in to SPHINCS as <login>. T0 observer. You can browse and ask questions. Task access is unavailable.",
+  eligible: "Signed in to SPHINCS as <login>. Eligible to claim tasks.",
   expired: "Code expired. Start a new sign-in.",
 } as const;

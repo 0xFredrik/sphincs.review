@@ -5,6 +5,7 @@ site/dist/
 test-results/
 playwright-report/
 coverage/
+!/findings/coverage/
 *.sqlite
 *.sqlite-wal
 *.sqlite-shm

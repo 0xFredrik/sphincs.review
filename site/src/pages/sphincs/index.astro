@@ -1,0 +1,53 @@
+---
+import Base from "../../layouts/Base.astro";
+import { source, signature } from "../../lib/scheme.ts";
+import { repoUrl } from "../../lib/config.ts";
+import "../../styles/pages-info.css";
+const sources = ["README.md", "formal/Scheme/Spec.lean", "formal/SECURITYMODEL.md", "formal/Statements/Security.lean", "evm/sphincs.py", "evm/src/LeanSphincs.sol", "scripts/check.py"];
+const total = signature.reduce((sum, [,bytes]) => sum + bytes, 0);
+---
+<Base title="What is SPHINCS?" description="How Ethereum leanSPHINCS encodes a signature, how the verifier reconstructs a root, and which claims this independent review examines.">
+  <header class="page-head">
+    <h1>What is SPHINCS?</h1>
+    <p class="lede">SPHINCS is a family of stateless hash-based signatures. This review focuses on <strong>leanSPHINCS</strong>, a design for Ethereum with a Lean 4 specification and a Solidity verifier.</p>
+    <p class="note" data-primer-status>This orientation introduces the <a href="/baseline/">pinned revision</a>. The <a href="/learn/">reviewed explainer</a> is a separate project. Upstream marks the scheme as under audit and warns against production use.</p>
+  </header>
+  <section class="section prose">
+    <h2>From a message to a public root</h2>
+    <p>The verifier starts with a 36-byte message, a 36-byte public key and a signature. A digest selects positions in a forest of small hash trees called FORS. The signature reveals one value per tree and the sibling hashes needed to reconstruct its root. The verifier combines all 16 roots into one value.</p>
+    <p>Each of three layers authenticates the result of the previous step. The verifier completes the WOTS+C hash chains, reconstructs a leaf and follows a Merkle path to the next root. At the top, it compares the result with the root in the public key.</p>
+    <p class="resource"><a href="https://sphincs.art/">Explore the parameters at sphincs.art →</a></p>
+  </section>
+  <section class="section">
+    <h2>Inside a {total.toLocaleString("en-US")}-byte signature</h2>
+    <p>Fields appear in verification order. The bars show their share of the total.</p>
+    {signature.map(([name,bytes,description]) => (
+      <div class="part">
+        <strong>{name}</strong><span class="mono">{bytes.toLocaleString("en-US")} B</span>
+        <meter aria-label={name} value={bytes} min="0" max={total}></meter>
+        <p>{description}</p>
+      </div>
+    ))}
+    <p class="note">Derived from <a href={source("formal/Scheme/Spec.lean")}>SIG in the Lean specification</a>. These figures exclude transaction encoding and calldata overhead.</p>
+  </section>
+  <section class="section prose">
+    <h2>Why a stateless scheme has signing limits</h2>
+    <p>The signer does not need a persistent index for the next unused leaf. The security analysis still bounds how often a key may be asked to sign. The standard profile allows 340,000 requests per key and the automated profile allows 32,610,000. Repeats and unsuccessful requests count. The reference code leaves enforcement to the caller.</p>
+    <p>The <a href={source("formal/SECURITYMODEL.md")}>security model</a> sets the assumptions for the Lean claims. Reviewers separately check the theorem statements, the reference signer and the generated verifier. A result about the model alone cannot establish that the Solidity code implements the same checks.</p>
+    <p class="resource"><a href="/board/">Browse review tasks →</a></p>
+  </section>
+  <section class="section" data-source-list>
+    <h2>Read the sources</h2>
+    <ul>{sources.map(path => <li><a class="mono" href={source(path)}>{path}</a></li>)}</ul>
+  </section>
+  <p data-report-error><a href={`${repoUrl()}/issues/new?template=bug.yml`}>Report a documentation error</a></p>
+</Base>
+<style>
+  .part { display:grid; grid-template-columns: 1fr auto; gap:4px 16px; max-width: 46rem; margin:1.5rem 0; }
+  .part p, meter { grid-column:1/-1; margin:0; color:var(--color-muted); }
+  meter { width:100%; height:12px; }
+  meter::-webkit-meter-bar { background:var(--color-line); border:0; }
+  meter::-webkit-meter-optimum-value { background:var(--color-accent); }
+  [data-source-list] a, [data-report-error] a, .resource a { display:inline-flex; min-height:44px; align-items:center; max-width:100%; }
+  .mono { overflow-wrap:anywhere; }
+</style>

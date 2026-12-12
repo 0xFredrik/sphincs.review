@@ -4,7 +4,7 @@ import { mkdtempSync, readdirSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { defaultContext, deriveFinding, isEnvelope, loadRepo } from "@shrincs/checker";
+import { defaultContext, deriveFinding, isEnvelope, loadRepo } from "@sphincs/checker";
 import { makeCtx } from "../src/context.ts";
 import { openDb } from "../src/db.ts";
 import { eligibleFor } from "../src/leases.ts";
@@ -22,13 +22,13 @@ const NOTE = "synthetic-reservation-note-zq81";
 
 function roster(env: TestEnv, ids: number[] = [IMPL, OTHER_IMPL]): void {
   env.ctx.governance.implementers = ids.map((id) => ({
-    id, login: `impl${id}`, scope: ["bip-impl", "net-node"], affiliation: "Synthetic Org", granted_by: "maint", granted_at: "2000-01-01", expires: "2999-01-01",
+    id, login: `impl${id}`, scope: ["signer", "evm"], affiliation: "Synthetic Org", granted_by: "maint", granted_at: "2000-01-01", expires: "2999-01-01",
   }));
 }
 
 async function maint(env: TestEnv) {
   const m = await env.browserSignIn(1, "maint");
-  return { cookie: m.cookie, origin: "https://shrincs.review", "x-csrf-token": m.csrf };
+  return { cookie: m.cookie, origin: "https://sphincs.review", "x-csrf-token": m.csrf };
 }
 
 const j = async (r: Response) => (await r.json()) as any;
@@ -79,7 +79,7 @@ describe("implementer add-only writes", () => {
     roster(env);
     const t = await env.signIn(IMPL, `impl${IMPL}`);
     expect(await j(await env.req("POST", "/api/v1/implementer/addressed", { token: t, body: { finding: "FND-000001", link: "http://example.com/x" } }))).toMatchObject({ error: "invalid-input" });
-    const a = await j(await env.req("POST", "/api/v1/implementer/addressed", { token: t, body: { finding: "FND-000001", link: "https://github.com/shrincsnet/bitcoin-dev/commit/" + "c".repeat(40), note: "in v0.2.1" } }));
+    const a = await j(await env.req("POST", "/api/v1/implementer/addressed", { token: t, body: { finding: "FND-000001", link: "https://github.com/ethereum/lean-sphincs/commit/" + "c".repeat(40), note: "in v0.2.1" } }));
     expect(a.entry.kind).toBe("addressed");
     expect((await j(await env.req("GET", "/api/v1/implementer/subjects/FND-000001"))).fix_status).toBe("addressed-upstream");
     // The implementer cannot mark it verified (maintainer control).
@@ -122,10 +122,10 @@ describe("implementer add-only writes", () => {
     const env = makeEnv();
     roster(env);
     const t = await env.signIn(IMPL, `impl${IMPL}`);
-    await env.req("POST", "/api/v1/implementer/focus", { token: t, body: { title: "Restore paths", question: "Which wallets re-sync counters on restore?", scope: "net-node" } });
+    await env.req("POST", "/api/v1/implementer/focus", { token: t, body: { title: "Restore paths", question: "Which wallets re-sync counters on restore?", scope: "evm" } });
     const fu = await j(await env.req("GET", "/api/v1/follow-ups"));
     expect(fu.priority_proposals).toHaveLength(1);
-    expect(fu.priority_proposals[0]).toMatchObject({ state: "open", task: expect.stringMatching(/^TASK-/), priority: true, label: "Implementer", subject: "net-node" });
+    expect(fu.priority_proposals[0]).toMatchObject({ state: "open", task: expect.stringMatching(/^TASK-/), priority: true, label: "Implementer", subject: "evm" });
     const a = await j(await env.req("POST", "/api/v1/implementer/answers", { token: t, body: { question: 12, body: "The node persists the counter first." } }));
     expect(a.entry).toMatchObject({ label: "Implementer", kind: "answer", subject: "Q#12" });
   });
@@ -138,7 +138,7 @@ describe("focus tasks without an approval step (rates.yaml implementer_focus, ow
     return p;
   };
   const focus = (env: TestEnv, t: string, title: string) =>
-    env.req("POST", "/api/v1/implementer/focus", { token: t, body: { title, question: `Question about ${title}?`, targets: ["SPC-wots-c"], scope: "net-node" } });
+    env.req("POST", "/api/v1/implementer/focus", { token: t, body: { title, question: `Question about ${title}?`, targets: ["SPC-wots-c"], scope: "evm" } });
 
   it("a focus proposal opens a lead-research task at once; nobody approves it", async () => {
     const env = makeEnv({ policy: policyWith() });
@@ -241,7 +241,7 @@ describe("implementers may not (each proved)", () => {
     expect(await j(await env.req("POST", "/api/v1/admin/prs/9/approve-runner", { token: t, body: { reason: "x y z", head_sha: "a".repeat(40) } }))).toMatchObject({ error: "not-eligible" });
   });
 
-  it("counts toward no quorum and takes no review slot (conflicted on every SHRINCS finding)", async () => {
+  it("counts toward no quorum and takes no review slot (conflicted on every SPHINCS finding)", async () => {
     const env = makeEnv();
     roster(env);
     await env.signIn(IMPL, `impl${IMPL}`);
@@ -254,7 +254,7 @@ describe("implementers may not (each proved)", () => {
     expect(eligibleFor(env.ctx, p, review, cap, { probation: false, conflicted: isConflicted(env.ctx, p) })).toEqual({ ok: false, reason: "conflict" });
     // Checker side: the same roster marks them conflicted, so their verdicts are excluded from quorum.
     const repo = loadRepo(REAL_ROOT);
-    repo.governance.implementers = [{ id: IMPL, login: "x", scope: ["bip"], affiliation: "x", granted_by: "x", granted_at: "2000-01-01", expires: "2999-01-01" }];
+    repo.governance.implementers = [{ id: IMPL, login: "x", scope: ["spec"], affiliation: "x", granted_by: "x", granted_at: "2000-01-01", expires: "2999-01-01" }];
     expect(defaultContext(POLICY, repo).people(IMPL).conflicted).toBe(true);
     expect(defaultContext(POLICY, repo).people(PLAIN).conflicted).toBe(false);
     // An expired roster entry stops counting.
@@ -303,14 +303,14 @@ describe("implementers may not (each proved)", () => {
 
 describe("same time, same data", () => {
   it("implementer read routes return the same bytes to anyone, and only data already public", async () => {
-    const env = makeEnv({ root: REAL_ROOT });
+    const env = makeEnv({ root: join(REAL_ROOT, "tests/fixtures/content") });
     roster(env);
     env.ctx.governance.maintainers = [{ id: 1, login: "maint", since: "2026-12-01", reason: "test", granted_by: "test" }];
     const t = await env.signIn(IMPL, `impl${IMPL}`);
     await env.req("POST", "/api/v1/implementer/context", { token: t, body: { subject: "FND-000004", category: "pointers", body: "See the keygen notes." } });
-    await env.req("POST", "/api/v1/implementer/focus", { token: t, body: { title: "Keygen", question: "Structure-independent keys?", scope: "bip-impl" } });
+    await env.req("POST", "/api/v1/implementer/focus", { token: t, body: { title: "Keygen", question: "Structure-independent keys?", scope: "signer" } });
     const routes = ["/api/v1/implementer", "/api/v1/implementer/subjects/FND-000004", "/api/v1/implementer/focus", "/api/v1/implementer/context-index",
-      "/api/v1/implementer/watch?scope=bip-impl", "/api/v1/implementer/watch?scope=bip-impl&format=rss", "/api/v1/follow-ups"];
+      "/api/v1/implementer/watch?scope=signer", "/api/v1/implementer/watch?scope=signer&format=rss", "/api/v1/follow-ups"];
     const snap = JSON.stringify(await j(await env.req("GET", "/api/v1/snapshot", { headers: { "x-forwarded-for": "198.51.100.9" } })));
     // Page through the whole audit log: the route caps a page at 500, and the real repo (with main's contributor
     // content) imports more than that before the implementer entries.
@@ -336,10 +336,10 @@ describe("same time, same data", () => {
         expect(audit).toContain(id);
       }
     }
-    const watch = await j(await env.req("GET", "/api/v1/implementer/watch?scope=bip-impl"));
+    const watch = await j(await env.req("GET", "/api/v1/implementer/watch?scope=signer"));
     expect(watch.items.some((i: any) => i.id === "FND-000004")).toBe(true);
     expect(watch.items.some((i: any) => i.kind === "implementer-context")).toBe(true);
-    const rss = await (await env.req("GET", "/api/v1/implementer/watch?scope=bip-impl&format=rss")).text();
+    const rss = await (await env.req("GET", "/api/v1/implementer/watch?scope=signer&format=rss")).text();
     expect(rss).toContain("<rss");
     expect(rss).toContain("FND-000004");
     expect((await env.req("GET", "/api/v1/implementer/watch?scope=Bad Scope")).status).toBe(400);
@@ -354,14 +354,14 @@ describe("private reservations", () => {
     const env = makeEnv();
     const mh = await maint(env);
     const seqBefore = (env.ctx.db.prepare("SELECT MAX(seq) AS s FROM audit").get() as { s: number }).s;
-    const r = await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: RESERVED, scope: ["net-node"], note: NOTE, reason: "owner decision" } });
+    const r = await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: RESERVED, scope: ["evm"], note: NOTE, reason: "owner decision" } });
     expect(await j(r)).toMatchObject({ reserved: true, person: RESERVED });
     expect(await j(await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: RESERVED, scope: ["Bad Key"], reason: "x y z" } }))).toMatchObject({ error: "invalid-input" });
     // Nothing in the public log.
     expect((env.ctx.db.prepare("SELECT MAX(seq) AS s FROM audit").get() as { s: number }).s).toBe(seqBefore);
     // Only the maintainer's controls listing shows it.
     const listing = await j(await env.req("GET", "/api/v1/admin/controls", { headers: mh }));
-    expect(listing.implementer_reservations).toEqual([expect.objectContaining({ person: RESERVED, scope: ["net-node"], note: NOTE })]);
+    expect(listing.implementer_reservations).toEqual([expect.objectContaining({ person: RESERVED, scope: ["evm"], note: NOTE })]);
     expect(listing.operator_audit.map((e: any) => e.op)).toEqual(["implementer.reserve"]);
     const hide = (s: string) => {
       expect(s).not.toContain(NOTE);
@@ -370,7 +370,7 @@ describe("private reservations", () => {
     for (const p of ["/api/v1/snapshot", "/api/v1/audit?limit=1000", "/api/v1/status", "/api/v1/implementer", "/api/v1/follow-ups", "/api/v1/tasks", "/api/v1/queue"]) {
       hide(await (await env.req("GET", p, { headers: { "x-forwarded-for": "198.51.100.20" } })).text());
     }
-    const out = mkdtempSync(join(tmpdir(), "shrincs-impl-export-"));
+    const out = mkdtempSync(join(tmpdir(), "sphincs-impl-export-"));
     exportData(env.ctx, out, 5);
     for (const f of readdirSync(join(out, "api"))) hide(readFileSync(join(out, "api", f), "utf8"));
     hide(readFileSync(join(out, "api-manifest.json"), "utf8"));
@@ -380,7 +380,7 @@ describe("private reservations", () => {
     // The reserved person, on signing in themselves, sees a quiet offer (scope, no note).
     const tr = await env.signIn(RESERVED, "reserved-synthetic");
     const me = await j(await env.req("GET", "/api/v1/me", { token: tr }));
-    expect(me.implementer_offer).toMatchObject({ message: "You have been invited to the Implementer role. Accept or decline.", scope: ["net-node"], optional: true });
+    expect(me.implementer_offer).toMatchObject({ message: "You have been invited to the Implementer role. Accept or decline.", scope: ["evm"], optional: true });
     expect(JSON.stringify(me)).not.toContain(NOTE);
     expect(me.implementer).toBeNull();
     // Ignoring it does nothing: still not an implementer, still not public.
@@ -393,8 +393,8 @@ describe("private reservations", () => {
   it("decline deletes the reservation; accept activates the role and makes it public (never the note)", async () => {
     const env = makeEnv();
     const mh = await maint(env);
-    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: RESERVED, scope: ["net-node"], note: NOTE, reason: "owner" } });
-    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: OTHER_IMPL, scope: ["bip"], note: NOTE, reason: "owner" } });
+    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: RESERVED, scope: ["evm"], note: NOTE, reason: "owner" } });
+    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: OTHER_IMPL, scope: ["spec"], note: NOTE, reason: "owner" } });
     const td = await env.signIn(OTHER_IMPL, "decliner");
     expect(await j(await env.req("POST", "/api/v1/me/implementer/decline", { token: td }))).toMatchObject({ declined: true });
     expect((await j(await env.req("GET", "/api/v1/me", { token: td }))).implementer_offer).toBeNull();
@@ -403,12 +403,12 @@ describe("private reservations", () => {
     expect(listing.implementer_reservations.map((r: any) => r.person)).toEqual([RESERVED]);
 
     const ta = await env.signIn(RESERVED, "accepter");
-    expect(await j(await env.req("POST", "/api/v1/me/implementer/accept", { token: ta }))).toMatchObject({ implementer: true, scope: ["net-node"] });
+    expect(await j(await env.req("POST", "/api/v1/me/implementer/accept", { token: ta }))).toMatchObject({ implementer: true, scope: ["evm"] });
     const me = await j(await env.req("GET", "/api/v1/me", { token: ta }));
-    expect(me.implementer).toMatchObject({ scope: ["net-node"], source: "accepted" });
+    expect(me.implementer).toMatchObject({ scope: ["evm"], source: "accepted" });
     expect(me.implementer_offer).toBeNull();
     const snap = await (await env.req("GET", "/api/v1/snapshot", { headers: { "x-forwarded-for": "198.51.100.30" } })).text();
-    expect(JSON.parse(snap).people.find((p: any) => p.id === RESERVED).implementer).toMatchObject({ scope: ["net-node"] });
+    expect(JSON.parse(snap).people.find((p: any) => p.id === RESERVED).implementer).toMatchObject({ scope: ["evm"] });
     expect(snap).not.toContain(NOTE);
     expect(JSON.parse(snap).implementer.roster.map((r: any) => r.id)).toEqual([RESERVED]);
     // The roster PR is a documented maintainer step; the listing shows it as pending.
@@ -420,8 +420,8 @@ describe("private reservations", () => {
   it("rebuild from the public audit restores implementer entries and roles, never reservations", async () => {
     const env = makeEnv();
     const mh = await maint(env);
-    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: RESERVED, scope: ["net-node"], note: NOTE, reason: "owner" } });
-    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: OTHER_IMPL, scope: ["bip"], note: NOTE, reason: "owner" } });
+    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: RESERVED, scope: ["evm"], note: NOTE, reason: "owner" } });
+    await env.req("POST", "/api/v1/admin/control", { headers: mh, body: { action: "implementer-reserve", person: OTHER_IMPL, scope: ["spec"], note: NOTE, reason: "owner" } });
     const ta = await env.signIn(RESERVED, "accepter");
     await env.req("POST", "/api/v1/me/implementer/accept", { token: ta });
     await env.req("POST", "/api/v1/implementer/context", { token: ta, body: { subject: "FND-000001", category: "pointers", body: "see docs" } });
@@ -448,7 +448,7 @@ it("no reserved person's identity is committed: tests use synthetic IDs only", (
 
 describe("MCP get carries the implementer section", () => {
   it("one boundary per response, labelled, only when entries exist", async () => {
-    const env = makeEnv({ root: REAL_ROOT });
+    const env = makeEnv({ root: join(REAL_ROOT, "tests/fixtures/content") });
     roster(env);
     const t = await env.signIn(IMPL, `impl${IMPL}`);
     const H = { accept: "application/json, text/event-stream", "content-type": "application/json", "mcp-protocol-version": "2025-06-18", "x-forwarded-for": "198.51.100.40" };

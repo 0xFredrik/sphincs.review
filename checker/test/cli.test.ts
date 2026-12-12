@@ -8,7 +8,7 @@ import { validateRepo } from "../src/validate.ts";
 import { ROOT, conRec, findingData, pinRec, reviewRec, spcRec } from "./fixtures.ts";
 
 function tempRepo(): string {
-  const dir = mkdtempSync(join(tmpdir(), "shrincs-check-"));
+  const dir = mkdtempSync(join(tmpdir(), "sphincs-check-"));
   cpSync(join(ROOT, "policy"), join(dir, "policy"), { recursive: true });
   mkdirSync(join(dir, "baseline"), { recursive: true });
   writeFileSync(join(dir, "baseline", "CURRENT"), "R0\n");

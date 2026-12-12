@@ -51,8 +51,8 @@ export interface MergeQueueGithubPort {
 
 export interface MergeQueueConfig {
   baseRef: string;
-  gateCheckName: string; // shrincs-gate
-  gateAppSlug: string; // shrincs-review-bot
+  gateCheckName: string; // sphincs-gate
+  gateAppSlug: string; // sphincs-review-bot
   /** At most this many PRs are enqueued per run (REQ-751 batch size). */
   maxEnqueuePerRun: number;
   /** GitHub calls per run (merge/sweep share of the REST budget, REQ-762). */

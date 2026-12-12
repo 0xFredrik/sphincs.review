@@ -21,7 +21,7 @@ done
 
 log() {
   echo "ensure-packages: $*" >&2
-  command -v logger >/dev/null 2>&1 && logger -t shrincs-boot -- "ensure-packages: $*" 2>/dev/null
+  command -v logger >/dev/null 2>&1 && logger -t sphincs-boot -- "ensure-packages: $*" 2>/dev/null
   return 0
 }
 

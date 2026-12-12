@@ -3,7 +3,7 @@ import { cpSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { defaultContext, deriveAll, loadRepo, type Tier } from "@shrincs/checker";
+import { defaultContext, deriveAll, loadRepo, type Tier } from "@sphincs/checker";
 import { all } from "../src/db.ts";
 import { reviewDebt } from "../src/leases.ts";
 import { effectiveTier, limits, probation, publicPerson, refreshTier, requirePerson } from "../src/people.ts";
@@ -15,7 +15,7 @@ const CONTENT = resolve(REAL_ROOT, "tests", "fixtures", "content");
 const capability = { capability: { tracks: ["cryptography", "engineering"], tools: ["python"] } };
 
 function grant(id: number, over: Record<string, unknown> = {}) {
-  return { id, login: `u${id}`, profile: "partner", reason: "test partner", granted_by: "Rob1Ham", granted_at: "2026-12-01", expires: "2027-01-01", ...over };
+  return { id, login: `u${id}`, profile: "partner", reason: "test partner", granted_by: "0xFredrik", granted_at: "2026-12-01", expires: "2027-01-01", ...over };
 }
 
 function setTier(env: TestEnv, id: number, tier: string): void {
@@ -253,7 +253,7 @@ describe("throughput profiles never change anything but throughput", () => {
       for (const r of b.reviews) for (const id of r.data.authors ?? []) everyone.add(id);
     }
     expect(everyone.size).toBeGreaterThan(0);
-    const lines = [...everyone].map((id) => `  - { id: ${id}, profile: partner, reason: test, granted_by: Rob1Ham, granted_at: "2026-12-01", expires: "2027-01-01" }`);
+    const lines = [...everyone].map((id) => `  - { id: ${id}, profile: partner, reason: test, granted_by: 0xFredrik, granted_at: "2026-12-01", expires: "2027-01-01" }`);
     writeFileSync(join(dir, "governance", "throughput.yaml"), `throughput:\n${lines.join("\n")}\n`);
     const profiled = makeEnv({ root: dir });
     expect(profiled.ctx.governance.throughput?.length).toBe(everyone.size);

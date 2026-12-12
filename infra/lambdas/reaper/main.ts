@@ -1,6 +1,6 @@
 // Lambda entrypoint for `reaper` (Node 22, ESM; reserved concurrency 1). No GitHub access: check runs are closed by
 // async-invoking result-collector. The RunningVMs metric goes out as a CloudWatch Embedded Metric Format log line
-// (namespace Shrincs/Runners), so no CloudWatch SDK client or PutMetricData call is needed.
+// (namespace Sphincs/Runners), so no CloudWatch SDK client or PutMetricData call is needed.
 import { DynamoTable } from "../lib/aws/dynamodb.ts";
 import { Ec2Compute } from "../lib/aws/ec2.ts";
 import { LambdaInvoker } from "../lib/aws/lambda.ts";
@@ -32,7 +32,7 @@ export function configFromEnv(env: Record<string, string | undefined>): ReaperDe
 /** CloudWatch Embedded Metric Format record. */
 export function emfLine(metrics: { MetricName: string; Value: number; Unit: "Count" }[], now: Date): string {
   const rec: Record<string, unknown> = {
-    _aws: { Timestamp: now.getTime(), CloudWatchMetrics: [{ Namespace: "Shrincs/Runners", Dimensions: [[]], Metrics: metrics.map((m) => ({ Name: m.MetricName, Unit: m.Unit })) }] },
+    _aws: { Timestamp: now.getTime(), CloudWatchMetrics: [{ Namespace: "Sphincs/Runners", Dimensions: [[]], Metrics: metrics.map((m) => ({ Name: m.MetricName, Unit: m.Unit })) }] },
   };
   for (const m of metrics) rec[m.MetricName] = m.Value;
   return JSON.stringify(rec);
@@ -59,7 +59,7 @@ export function makeReaperHandler(env: Record<string, string | undefined>, ports
     config,
     jobs: new DynamoJobsTable(ports.table, e.JOBS_TABLE, now),
     ec2: {
-      describeJobInstances: async () => (await ports.compute.describe({ tags: { "shrincs:role": "job" } })).map((i): Ec2Instance => ({
+      describeJobInstances: async () => (await ports.compute.describe({ tags: { "sphincs:role": "job" } })).map((i): Ec2Instance => ({
         InstanceId: i.id, State: { Name: i.state as Ec2Instance["State"]["Name"] }, LaunchTime: (i.launchTime ?? new Date(0)).toISOString(),
         Tags: Object.entries(i.tags).map(([Key, Value]) => ({ Key, Value })),
       })),

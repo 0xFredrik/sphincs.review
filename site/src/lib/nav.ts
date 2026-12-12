@@ -3,7 +3,7 @@
 // single back link above its h1 and the header marks its entry. The header, the back link and the footer all read
 // this file; nothing else on the site decides which section a page belongs to.
 
-export type NavId = "findings" | "board" | "leaderboard" | "shrincs" | "join" | "about";
+export type NavId = "findings" | "board" | "leaderboard" | "sphincs" | "join" | "about";
 
 export interface NavEntry {
   id: NavId;
@@ -17,7 +17,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "findings", label: "Findings", href: "/findings/" },
   { id: "board", label: "Board", href: "/board/" },
   { id: "leaderboard", label: "Leaderboard", href: "/leaderboards/" },
-  { id: "shrincs", label: "What is SHRINCS?", href: "/shrincs/" },
+  { id: "sphincs", label: "What is SPHINCS?", href: "/sphincs/" },
   { id: "join", label: "Join", href: "/join/" },
   { id: "about", label: "About", href: "/about/" },
 ];
@@ -32,9 +32,9 @@ const SECTION_OF: Readonly<Record<string, NavId>> = {
   activity: "board",
   leaderboards: "leaderboard",
   people: "leaderboard",
-  shrincs: "shrincs",
-  baseline: "shrincs",
-  learn: "shrincs",
+  sphincs: "sphincs",
+  baseline: "sphincs",
+  learn: "sphincs",
   join: "join",
   about: "about",
   status: "about",
@@ -48,11 +48,11 @@ const SECTION_OF: Readonly<Record<string, NavId>> = {
 const NODE_PREFIX: Readonly<Record<string, NavId>> = {
   TASK: "board",
   REV: "board",
-  SPC: "shrincs",
-  CON: "shrincs",
-  PIN: "shrincs",
-  IMP: "shrincs",
-  COD: "shrincs",
+  SPC: "sphincs",
+  CON: "sphincs",
+  PIN: "sphincs",
+  IMP: "sphincs",
+  COD: "sphincs",
 };
 const NODE_DEFAULT: NavId = "findings";
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Install or upgrade one API host release. Idempotent; run as root from inside an extracted release:
 #   tar -xzf api-host-<version>.tar.gz -C /tmp && sudo /tmp/api-host-<version>/host/install.sh [--no-start]
-# Reads /etc/shrincs/api.env (written by cloud-init; contract in host/README.md). Never prints secret values.
+# Reads /etc/sphincs/api.env (written by cloud-init; contract in host/README.md). Never prints secret values.
 set -euo pipefail
 umask 022
 
@@ -18,11 +18,11 @@ done
 
 [ "$(id -u)" -eq 0 ] || die "must run as root"
 
-ENV_FILE="${SHRINCS_ENV_FILE:-/etc/shrincs/api.env}"
-PREFIX="${SHRINCS_PREFIX:-/opt/shrincs}"
-DATA_DIR=/var/lib/shrincs
-UNIT_DIR="${SHRINCS_UNIT_DIR:-/etc/systemd/system}"
-SVC_USER=shrincs
+ENV_FILE="${SPHINCS_ENV_FILE:-/etc/sphincs/api.env}"
+PREFIX="${SPHINCS_PREFIX:-/opt/sphincs}"
+DATA_DIR=/var/lib/sphincs
+UNIT_DIR="${SPHINCS_UNIT_DIR:-/etc/systemd/system}"
+SVC_USER=sphincs
 
 REL_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 [ -f "$REL_DIR/release.json" ] || die "no release.json next to host/ (run from an extracted release)"
@@ -100,13 +100,13 @@ mv -f "$LS_CONF.tmp" "$LS_CONF"
 # A new instance (launch-time replacement, rebuild after loss) starts with an empty data dir. If a replica exists,
 # restore it before the API starts, so the API never creates a fresh database over existing history.
 # UNVERIFIED: flag names follow Litestream 0.3 (`restore -if-db-not-exists -if-replica-exists`).
-if [ ! -e "${CFG[DB_PATH]}" ] && [ "${SHRINCS_SKIP_RESTORE:-0}" != 1 ]; then
+if [ ! -e "${CFG[DB_PATH]}" ] && [ "${SPHINCS_SKIP_RESTORE:-0}" != 1 ]; then
   log "no database at ${CFG[DB_PATH]}; restoring from s3://${CFG[BACKUP_BUCKET]}/backups/web-wal if a replica exists"
   # S3 direct via the gateway endpoint: no proxy variables, regional endpoint, NO_PROXY from api.env.
   env -u HTTPS_PROXY -u https_proxy -u HTTP_PROXY -u http_proxy \
     AWS_REGION="${CFG[AWS_REGION]}" AWS_S3_US_EAST_1_REGIONAL_ENDPOINT=regional NO_PROXY="${CFG[NO_PROXY]}" no_proxy="${CFG[NO_PROXY]}" \
     "$DEST/bin/litestream" restore -config "$LS_CONF" -if-db-not-exists -if-replica-exists "${CFG[DB_PATH]}" \
-    || die "litestream restore failed; refusing to start with an empty database (set SHRINCS_SKIP_RESTORE=1 only for a deliberate fresh start)"
+    || die "litestream restore failed; refusing to start with an empty database (set SPHINCS_SKIP_RESTORE=1 only for a deliberate fresh start)"
   if [ -e "${CFG[DB_PATH]}" ]; then
     chown "$SVC_USER":"$SVC_USER" "${CFG[DB_PATH]}"
     log "restored ${CFG[DB_PATH]} from the replica"
@@ -116,15 +116,15 @@ if [ ! -e "${CFG[DB_PATH]}" ] && [ "${SHRINCS_SKIP_RESTORE:-0}" != 1 ]; then
 fi
 
 # ---- systemd units -------------------------------------------------------------------------------------
-UNITS=(shrincs-api.service litestream.service shrincs-snapshot.service shrincs-snapshot.timer shrincs-export.service shrincs-export.timer)
+UNITS=(sphincs-api.service litestream.service sphincs-snapshot.service sphincs-snapshot.timer sphincs-export.service sphincs-export.timer)
 for u in "${UNITS[@]}"; do
   install -o root -g root -m 0644 "$DEST/host/systemd/$u" "$UNIT_DIR/$u"
 done
 
-# ---- operator admin CLI (ADR 0030): /usr/local/sbin/shrincs-admin -> current release's app/hostctl.js -------
-SBIN_DIR="${SHRINCS_SBIN_DIR:-/usr/local/sbin}"
-install -o root -g root -m 0755 "$DEST/host/shrincs-admin.sh" "$SBIN_DIR/shrincs-admin"
-log "installed $SBIN_DIR/shrincs-admin"
+# ---- operator admin CLI (ADR 0030): /usr/local/sbin/sphincs-admin -> current release's app/hostctl.js -------
+SBIN_DIR="${SPHINCS_SBIN_DIR:-/usr/local/sbin}"
+install -o root -g root -m 0755 "$DEST/host/sphincs-admin.sh" "$SBIN_DIR/sphincs-admin"
+log "installed $SBIN_DIR/sphincs-admin"
 
 # ---- activate (atomic symlink swap) --------------------------------------------------------------------
 PREV="$(readlink "$PREFIX/current" 2>/dev/null || true)"
@@ -132,20 +132,20 @@ ln -sfn "releases/$VERSION" "$PREFIX/current.tmp"
 mv -Tf "$PREFIX/current.tmp" "$PREFIX/current"
 log "current -> releases/$VERSION${PREV:+ (was $PREV)}"
 
-if [ "${SHRINCS_SKIP_SYSTEMCTL:-0}" != 1 ]; then
+if [ "${SPHINCS_SKIP_SYSTEMCTL:-0}" != 1 ]; then
   systemctl daemon-reload
-  systemctl enable litestream.service shrincs-api.service shrincs-snapshot.timer shrincs-export.timer
+  systemctl enable litestream.service sphincs-api.service sphincs-snapshot.timer sphincs-export.timer
   if [ "$START" = 1 ]; then
     # Timers and Litestream first, independently of the API: a failed first API start (egress proxy not ready,
     # fetch-secrets giving up) must not leave the 15-minute snapshot/export timers unstarted (ADR 5070).
     systemctl restart litestream.service || log "WARNING: litestream.service failed to start; systemd retries (Restart=always)"
-    systemctl start shrincs-snapshot.timer shrincs-export.timer
+    systemctl start sphincs-snapshot.timer sphincs-export.timer
     # A failed start is not fatal here: Restart=always with no start limit keeps retrying, and the healthz wait
     # below is the real check.
-    systemctl restart shrincs-api.service || log "WARNING: shrincs-api.service first start failed; systemd retries it (Restart=always), waiting for healthz"
-    # First boot can be slow (proxy still starting, secrets fetch backing off): wait up to SHRINCS_HEALTHZ_TIMEOUT s.
-    HEALTHZ_TIMEOUT="${SHRINCS_HEALTHZ_TIMEOUT:-300}"
-    [[ "$HEALTHZ_TIMEOUT" =~ ^[0-9]{1,4}$ ]] || die "SHRINCS_HEALTHZ_TIMEOUT must be a number of seconds"
+    systemctl restart sphincs-api.service || log "WARNING: sphincs-api.service first start failed; systemd retries it (Restart=always), waiting for healthz"
+    # First boot can be slow (proxy still starting, secrets fetch backing off): wait up to SPHINCS_HEALTHZ_TIMEOUT s.
+    HEALTHZ_TIMEOUT="${SPHINCS_HEALTHZ_TIMEOUT:-300}"
+    [[ "$HEALTHZ_TIMEOUT" =~ ^[0-9]{1,4}$ ]] || die "SPHINCS_HEALTHZ_TIMEOUT must be a number of seconds"
     healthy=0
     for _ in $(seq 1 "$HEALTHZ_TIMEOUT"); do
       if curl -fsS --max-time 2 --noproxy '*' "http://127.0.0.1:${CFG[API_PORT]}/healthz" >/dev/null 2>&1; then
@@ -155,7 +155,7 @@ if [ "${SHRINCS_SKIP_SYSTEMCTL:-0}" != 1 ]; then
       fi
       sleep 1
     done
-    [ "$healthy" = 1 ] || die "API did not become healthy within ${HEALTHZ_TIMEOUT}s; see journalctl -u shrincs-api"
+    [ "$healthy" = 1 ] || die "API did not become healthy within ${HEALTHZ_TIMEOUT}s; see journalctl -u sphincs-api"
   fi
 fi
 

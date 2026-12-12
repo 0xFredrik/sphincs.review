@@ -2,7 +2,7 @@
 // bounded per invocation by a GitHub call budget and the Lambda deadline.
 //   Phase 1 (Discussions of findings): `state:` and `sev:` labels from the derived outcome of the records at main
 //            (checker `deriveAll`), the mirror after merge (§7.4).
-//   Phase 2 (open PRs): the `kind:` label from the branch; §7.5 MVP staleness (failing `shrincs-gate`, no push
+//   Phase 2 (open PRs): the `kind:` label from the branch; §7.5 MVP staleness (failing `sphincs-gate`, no push
 //            for 3 days → `hygiene:stale-warning`, 7 days → close `stale`) and merge conflicts (`hygiene:conflict`,
 //            close `conflict-unresolved` after 3 days).
 // Never adds or removes `triage:*` or `gate:*` labels (§7.4: orchestrator / maintainers own them).

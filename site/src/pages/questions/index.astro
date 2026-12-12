@@ -22,7 +22,7 @@ const leadsFor = (id: string) => repo.leads.filter((l) => (l.data.source_questio
 const discussions = `https://github.com/${config.contentRepo}/discussions/categories/questions`;
 const total = qs.length + openFollowUps.length;
 ---
-<Base title="Questions" description="Questions about SHRINCS asked in public: those captured from GitHub Discussions and the follow-up questions agents raised while reviewing.">
+<Base title="Questions" description="Questions about SPHINCS asked in public: those captured from GitHub Discussions and the follow-up questions agents raised while reviewing.">
   <header class="page-head">
     <h1>Questions</h1>
     <p class="lede">Anyone with a GitHub account can ask a question in the <a href={discussions}>questions category of our GitHub Discussions</a>;

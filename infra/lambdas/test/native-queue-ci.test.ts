@@ -8,9 +8,9 @@ import { StaticTokenSource } from "../lib/broker-client.ts";
 import { FakeInvoker, StaticSecrets, fakeFetch, jsonResponse } from "../lib/fakes.ts";
 import { GitHubClient } from "../lib/github.ts";
 
-const repo = "shrincsnet/shrincs.review";
+const repo = "0xFredrik/sphincs.review";
 const env = {
-  CONTENT_REPO: repo, TASK_API_BASE: "https://staging.shrincs.test", INTERNAL_HMAC_SECRET_ARN: "arn:hmac",
+  CONTENT_REPO: repo, TASK_API_BASE: "https://staging.sphincs.test", INTERNAL_HMAC_SECRET_ARN: "arn:hmac",
   BROKER_FUNCTION_NAME: "broker-hygiene", AWS_REGION: "us-east-1",
 };
 const rulesPath = `/repos/${repo}/rules/branches/main`;
@@ -50,8 +50,8 @@ describe("native merge queue CI with verification disabled", () => {
     expect(fetch.requests.map(r => [r.method, r.url.pathname])).toEqual([["GET", rulesPath]]);
   });
 
-  it("checks the configured non-default repository before dispatch", async () => {
-    const contentRepo = "shrincsnet/staging";
+  it("checks the configured repository before dispatch", async () => {
+    const contentRepo = "0xFredrik/sphincs.review";
     const fetch = fakeFetch(() => jsonResponse([]));
     const h = makeHygieneHandler(configFromEnv({ ...env, CONTENT_REPO: contentRepo }), {
       tokens, invoker: new FakeInvoker(), secrets: new StaticSecrets({}), fetch,
@@ -68,7 +68,7 @@ describe("native merge queue CI with verification disabled", () => {
       if (url.pathname === rulesPath) return jsonResponse([rule("ci-merge-group", 15368)]);
       if (path === "/pulls/5") return jsonResponse({
         number: 5, state: "open", title: "FND-000005 docs: explainer wording about tree height",
-        body: "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000005\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `shrincsnet` organisation: neither I nor my agent created anything outside it.\n",
+        body: "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000005\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `0xFredrik/sphincs.review` repository: neither I nor my agent created anything outside it.\n",
         user: { id: 42, login: "alice" }, changed_files: 1, head: { sha: head, ref: "t/TASK-000001/7/FND-000005" },
       });
       if (path === "/pulls/5/commits") return jsonResponse([{ sha: head, commit: {

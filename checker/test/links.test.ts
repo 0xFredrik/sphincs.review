@@ -34,7 +34,7 @@ describe("typed links (REQ-1101, REQ-1103)", () => {
   it("proved-by must be declared on the proof (target end)", () => {
     const prf = node("proofs/registry/PRF-000001.md", common("PRF-000001", "proof", { links: [{ type: "proved-by", target: "SPC-root" }] }));
     expect(linkRules([spcRec("root"), prf]).rules).toEqual([]);
-    const wrong = spcRec("root", { links: [{ type: "part-of", target: "PIN-R0-bip" }, { type: "proved-by", target: "PRF-000001" }] });
+    const wrong = spcRec("root", { links: [{ type: "part-of", target: "PIN-R0-spec" }, { type: "proved-by", target: "PRF-000001" }] });
     const bare = node("proofs/registry/PRF-000001.md", common("PRF-000001", "proof"));
     expect(linkRules([wrong, bare]).rules).toEqual(["link.wrong-end"]);
   });
@@ -102,14 +102,14 @@ describe("pin citations (02 §7.4)", () => {
     return checkPinCitations(repo, indexRepo(repo)).map((i) => i.rule);
   };
   it("accepts a matching citation", () => {
-    expect(run([{ pin: "PIN-R0-bip", path: "SHRINCS.md", blob: BLOB, permalink: `https://github.com/SHRINCS/shrincs-bip/blob/${COMMIT}/SHRINCS.md#L1` }])).toEqual([]);
+    expect(run([{ pin: "PIN-R0-spec", path: "formal/Scheme/Spec.lean", blob: BLOB, permalink: `https://github.com/ethereum/lean-sphincs/blob/${COMMIT}/formal/Scheme/Spec.lean#L1` }])).toEqual([]);
   });
   it("rejects unknown pins, wrong baseline, unknown paths, blob mismatch and unpinned permalinks", () => {
-    expect(run([{ pin: "PIN-R0-nope", path: "SHRINCS.md" }])).toEqual(["pin.unknown"]);
-    expect(run([{ pin: "PIN-R0-bip", path: "SHRINCS.md" }], "R1")).toEqual(["pin.baseline-mismatch"]);
-    expect(run([{ pin: "PIN-R0-bip", path: "other.md" }])).toEqual(["pin.path-unknown"]);
-    expect(run([{ pin: "PIN-R0-bip", path: "SHRINCS.md", blob: "f".repeat(40) }])).toEqual(["pin.blob-mismatch"]);
-    expect(run([{ pin: "PIN-R0-bip", path: "SHRINCS.md", permalink: "https://github.com/SHRINCS/shrincs-bip/blob/main/SHRINCS.md" }])).toEqual(["pin.permalink-commit"]);
+    expect(run([{ pin: "PIN-R0-nope", path: "formal/Scheme/Spec.lean" }])).toEqual(["pin.unknown"]);
+    expect(run([{ pin: "PIN-R0-spec", path: "formal/Scheme/Spec.lean" }], "R1")).toEqual(["pin.baseline-mismatch"]);
+    expect(run([{ pin: "PIN-R0-spec", path: "other.md" }])).toEqual(["pin.path-unknown"]);
+    expect(run([{ pin: "PIN-R0-spec", path: "formal/Scheme/Spec.lean", blob: "f".repeat(40) }])).toEqual(["pin.blob-mismatch"]);
+    expect(run([{ pin: "PIN-R0-spec", path: "formal/Scheme/Spec.lean", permalink: "https://github.com/ethereum/lean-sphincs/blob/main/formal/Scheme/Spec.lean" }])).toEqual(["pin.permalink-commit"]);
   });
 });
 
@@ -144,15 +144,15 @@ describe("deletions (REQ-1105) and uniqueness", () => {
 
 describe("lead decisions on pins and SPC roots (integration)", () => {
   const run = (pinPaths: Record<string, string>, ref: Record<string, unknown>) => {
-    const repo = emptyRepo({ pins: [pinRec("bip", { paths: pinPaths })], nodes: [spcRec("a", { pins: [ref] })] });
+    const repo = emptyRepo({ pins: [pinRec("spec", { paths: pinPaths })], nodes: [spcRec("a", { pins: [ref] })] });
     return checkPinCitations(repo, indexRepo(repo)).map((i) => `${i.level}:${i.rule}`);
   };
   it("paths under an unverified directory entry are known; blobs against unverified are flagged only", () => {
-    expect(run({ "tests/": "unverified" }, { pin: "PIN-R0-bip", path: "tests/a.py" })).toEqual([]);
-    expect(run({ "SHRINCS.md": "unverified" }, { pin: "PIN-R0-bip", path: "SHRINCS.md", blob: BLOB })).toEqual(["flag:pin.blob-unverified"]);
+    expect(run({ "tests/": "unverified" }, { pin: "PIN-R0-spec", path: "tests/a.py" })).toEqual([]);
+    expect(run({ "formal/Scheme/Spec.lean": "unverified" }, { pin: "PIN-R0-spec", path: "formal/Scheme/Spec.lean", blob: BLOB })).toEqual(["flag:pin.blob-unverified"]);
   });
   it("a root SPC with part-of its PIN- satisfies section 11.4", () => {
-    const repo = emptyRepo({ pins: [pinRec()], nodes: [spcRec("shrincs-md")] });
+    const repo = emptyRepo({ pins: [pinRec()], nodes: [spcRec("sphincs-md")] });
     const idx = indexRepo(repo);
     const res = checkLinks(idx, policy);
     expect(res.issues).toEqual([]);

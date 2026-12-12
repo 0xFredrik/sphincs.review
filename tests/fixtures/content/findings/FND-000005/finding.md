@@ -16,16 +16,16 @@ updated: 2026-12-02
 license: MIT
 baseline: R0
 pins:
-  - pin: PIN-R0-bip
-    path: SHRINCS.md
-    blob: 0aa1d997043ebfba4ab4db665eab65dbdb66bee3
-    lines: 2874-2900
-    permalink: https://github.com/SHRINCS/shrincs-bip/blob/5a6878a03bb9e7be713b310f3d7ca31d8a05ec14/SHRINCS.md#L2874-L2900
-  - pin: PIN-R0-bip-impl
-    path: impl/shrincs.py
-    blob: 2f5dc84e68deebd63dfca5cc67be5ac59e134b45
+  - pin: PIN-R0-spec
+    path: formal/Scheme/Spec.lean
+    blob: e0a05f3f0523de74b735e7e696c282b4bf7a1022
+    lines: 20-30
+    permalink: https://github.com/ethereum/lean-sphincs/blob/a6d1db60a25539857124079b45ddc0c08d9fca65/formal/Scheme/Spec.lean#L20-L30
+  - pin: PIN-R0-signer
+    path: evm/sphincs.py
+    blob: 5e8904e5b3ec5fe27b4803d5e50284918567b27e
     symbol: fixture_sign_symbol
-    permalink: https://github.com/SHRINCS/shrincs-bip/blob/5a6878a03bb9e7be713b310f3d7ca31d8a05ec14/impl/shrincs.py
+    permalink: https://github.com/ethereum/lean-sphincs/blob/a6d1db60a25539857124079b45ddc0c08d9fca65/evm/sphincs.py
 links:
   - type: about
     target: CON-merkle-tree
@@ -52,4 +52,4 @@ This body is an XSS fixture. Everything below must render inert.
 
 <img src=x onerror="alert('xss-img')">
 
-A link: [click me](javascript:alert('xss-link')) and a safe one: [the spec](https://github.com/SHRINCS/shrincs-bip).
+A link: [click me](javascript:alert('xss-link')) and a safe one: [the spec](https://github.com/ethereum/lean-sphincs).

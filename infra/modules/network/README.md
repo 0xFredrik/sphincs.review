@@ -7,8 +7,8 @@ Builds the two project VPCs. There is no peering between them or with the defaul
   - private API `/24` (`10.42.2.0/24`) for the API host (owner decision: no public IP);
   - private orchestrator `/24` (`10.42.10.0/24`);
   - public bake `/24` (`10.42.20.0/24`), used only while an AMI bake runs.
-  The private route tables have only `local` plus the **S3 and DynamoDB gateway endpoints**. Their policies allow only the project buckets and the `shrincs-review-*` tables. Everything else goes through the egress proxy.
-- **Runner VPC `shrincs-runners` `10.43.0.0/16`**: two private `/20` subnets, no IGW, no NAT, no peering. The only routes are `local` and the S3 gateway endpoint, whose policy allows only the staging and results buckets.
+  The private route tables have only `local` plus the **S3 and DynamoDB gateway endpoints**. Their policies allow only the project buckets and the `sphincs-review-*` tables. Everything else goes through the egress proxy.
+- **Runner VPC `sphincs-runners` `10.43.0.0/16`**: two private `/20` subnets, no IGW, no NAT, no peering. The only routes are `local` and the S3 gateway endpoint, whose policy allows only the staging and results buckets.
 - **Route 53 Resolver DNS Firewall** on the runner VPC: allows only `<bucket>.s3.<region>.amazonaws.com` for the runner buckets, blocks every other name with NXDOMAIN, fails closed.
 - The default SGs in both VPCs are emptied.
 

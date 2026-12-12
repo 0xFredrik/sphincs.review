@@ -19,9 +19,9 @@ export const REQUIRED_ENV = [
   "JOBS_TABLE",
   "RESULTS_BUCKET",
   "ARTIFACTS_BUCKET",
-  "ARTIFACTS_BASE_URL", // https://artifacts.shrincs.review
+  "ARTIFACTS_BASE_URL", // https://artifacts.sphincs.review
   "RESULT_MAX_MIB",
-  "RUNNER_ROLE_ID", // unique ID of shrincs-runner-io: result keys are results/<id>:<instance-id>/ (CONTRACT §0)
+  "RUNNER_ROLE_ID", // unique ID of sphincs-runner-io: result keys are results/<id>:<instance-id>/ (CONTRACT §0)
 ] as const;
 
 export function configFromEnv(env: Record<string, string | undefined>): CollectorConfig {

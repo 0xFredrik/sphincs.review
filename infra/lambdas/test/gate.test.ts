@@ -8,7 +8,7 @@ const msg = "FND-000010 sec: claim\n\nbody\n\nAgent: claude-code/claude-opus-5-5
 function base(over: Partial<GateInput> = {}): GateInput {
   return {
     event: "pull_request",
-    pr: { number: 5, head_sha: "b".repeat(40), branch: "t/TASK-000001/7/FND-000010", title: "FND-000010 sec: a short claim summary", body: "form\n- [x] No writes outside the `shrincsnet` organisation: neither I nor my agent created anything outside it.\n", author_id: 42, author_login: "alice" },
+    pr: { number: 5, head_sha: "b".repeat(40), branch: "t/TASK-000001/7/FND-000010", title: "FND-000010 sec: a short claim summary", body: "form\n- [x] No writes outside the `0xFredrik/sphincs.review` repository: neither I nor my agent created anything outside it.\n", author_id: 42, author_login: "alice" },
     commits: [{ sha: "c".repeat(40), message: msg }],
     files: [{ path: "findings/FND-000010/finding.md", status: "added", bytes: 1000 }],
     contents: { "findings/FND-000010/finding.md": "A plain claim." },
@@ -20,7 +20,7 @@ function base(over: Partial<GateInput> = {}): GateInput {
   };
 }
 
-describe("shrincs-gate", () => {
+describe("sphincs-gate", () => {
   it("passes a well-formed leased finding PR and emits an intake record", () => {
     const d = evaluateGate(base(), policy);
     expect(d.issues).toEqual([]);

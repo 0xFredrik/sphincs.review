@@ -1,7 +1,7 @@
 # modules/github
 
 The repository rulesets and the label set for the `CONTENT_REPO` (`var.content_repo`). It is applied **by hand from
-the admin box** with the optional offline-key `shrincs-review-admin` App (03 §2.3 D, Q-I7). `envs/prod` wires it
+the admin box** with the optional offline-key `sphincs-review-admin` App (03 §2.3 D, Q-I7). `envs/prod` wires it
 only when `enable_github = true`. The provider reads its App credentials from environment variables during that
 session, never from code or state. Without the admin App, apply the same settings by hand with the checklist
 below. The checklist and `main.tf` describe the same rulesets. `scripts/test/github-hygiene.test.ts` checks that
@@ -15,20 +15,20 @@ queue, squash message).
 
 | Ruleset | Target | Bypass list | Rules |
 |---|---|---|---|
-| `M-main` | default branch (`main`) | repository role **Admin** (always) | no deletion, no force push; PR required (0 approvals, Code Owners review, dismiss stale approvals, squash only); `shrincs-gate` from `shrincs-review-bot` plus `ci-merge-group` from GitHub Actions until approved cutover; merge queue (squash) |
-| `B1-orchestrator-branches` | `refs/heads/orchestrator/**` | team `maintainers`, App `shrincs-review-orchestrator` | restrict creations, updates, deletions; block force pushes |
+| `M-main` | default branch (`main`) | repository role **Admin** (always) | no deletion, no force push; PR required (0 approvals, Code Owners review, dismiss stale approvals, squash only); `sphincs-gate` from `sphincs-review-bot` plus `ci-merge-group` from GitHub Actions until approved cutover; merge queue (squash) |
+| `B1-orchestrator-branches` | `refs/heads/orchestrator/**` | team `maintainers`, App `sphincs-review-orchestrator` | restrict creations, updates, deletions; block force pushes |
 | `B2-other-branches` | all branches except the default, `orchestrator/**` and `gh-readonly-queue/**` | team `maintainers` | restrict creations, updates, deletions; block force pushes |
 | `T1-protected-tags-protocol` | `refs/tags/protocol-v*` | team `maintainers` | restrict creations, updates, deletions; block force pushes |
 | `T1-protected-tags-site-current` | `refs/tags/site-current` | team `maintainers` | restrict creations, updates, deletions; block force pushes |
 
-No ruleset has GitHub Actions or `shrincs-review-bot` as a bypass actor. The merge queue writes `main` itself.
+No ruleset has GitHub Actions or `sphincs-review-bot` as a bypass actor. The merge queue writes `main` itself.
 The `merge-queue` Lambda only enqueues PRs (ADR 5034), and `site-publish` never writes a git ref (ADR 5091).
 
 **M bypass (owner decision 2026-12-10, ADR 0010 and ADR 5092 "Update").** The repository role Admin bypasses M with
 `bypass_mode = "always"`. The sole maintainer authors most platform PRs and cannot give the Code Owners review on
 their own PR, nor be "a maintainer who is not the author". `pull_request` mode was tried first: with a merge queue
 required, GitHub did not offer the bypass merge option. Security trade-off: an admin can merge to `main` without
-`shrincs-gate`, review or the queue. Mitigations: the repo has one admin (the owner); every bypass shows in the
+`sphincs-gate`, review or the queue. Mitigations: the repo has one admin (the owner); every bypass shows in the
 ruleset's Rule insights (Settings → Rules → Insights, filter "Bypassed") and the org audit log;
 the post-merge trailer audit (`docs/runbooks/creating-main.md` step 10) flags a `main` commit without the trailers.
 Contributors never get the Admin role. Remove the bypass when a second maintainer can review.
@@ -40,8 +40,8 @@ Contributors never get the Admin role. Remove the bypass when a second maintaine
 0. [ ] **OWNER** `main` exists and is the **default branch** (`docs/runbooks/creating-main.md` steps 1–2). If M is
    applied while the default is still `build/2026-12-10`, M locks the build branch, and B2 (which excludes only the
    default branch) blocks pushes to `main`.
-   - [ ] The team `maintainers` exists in `shrincsnet` and has the CODEOWNERS (ADR 0010). `main.tf` looks it up.
-   - [ ] `shrincs-review-bot` (with Merge queues: Read, `.github/apps/README.md`) and `shrincs-review-orchestrator`
+   - [ ] The team `maintainers` exists in `0xfredrik` and has the CODEOWNERS (ADR 0010). `main.tf` looks it up.
+   - [ ] `sphincs-review-bot` (with Merge queues: Read, `.github/apps/README.md`) and `sphincs-review-orchestrator`
      are installed on the repo. Their App IDs are `bot_app_id` and `orchestrator_app_id`.
    - [ ] The `site-current` release exists. The first `site` run creates it, and so does its `site-current` tag.
      Ruleset `T1-protected-tags-site-current` blocks that creation for the workflow token, so either do the first
@@ -62,17 +62,17 @@ Contributors never get the Admin role. Remove the bypass when a second maintaine
    - **Require a pull request before merging:** required approvals **0**; **Dismiss stale pull request approvals
      when new commits are pushed** on; **Require review from Code Owners** on; most recent push approval off;
      conversation resolution off; **Allowed merge methods: Squash** only.
-   - **Require status checks to pass:** **Require branches to be up to date** off. Add check **`shrincs-gate`**
-     with source **`shrincs-review-bot`**, not "any source" (T-22). Add **`ci-merge-group`** with source GitHub
+   - **Require status checks to pass:** **Require branches to be up to date** off. Add check **`sphincs-gate`**
+     with source **`sphincs-review-bot`**, not "any source" (T-22). Add **`ci-merge-group`** with source GitHub
      Actions as a second required check (ADR 0027; production sets `require_ci_merge_group = true`). Neither
      `check` nor `infra` is a separate required context. The ADR 0036 verifier requires the whole group workflow
      to succeed, including `infra`. If the picker only lists checks it has seen, open a
-     test PR first so that hygiene posts `shrincs-gate` once, then come back.
+     test PR first so that hygiene posts `sphincs-gate` once, then come back.
    - **Require merge queue:** merge method **Squash and merge**; build concurrency **50**; minimum group size
      **1**; maximum group size **50**; wait time to meet minimum group size **15** minutes; **Require all queue
      entries to pass required checks** on (`ALLGREEN`); status check timeout **60** minutes.
 3. [ ] **Ruleset `B1-orchestrator-branches`** (branch): Active; bypass **team `maintainers` (always)** and **App
-   `shrincs-review-orchestrator` (always)**; include `refs/heads/orchestrator/**`; **Restrict creations**,
+   `sphincs-review-orchestrator` (always)**; include `refs/heads/orchestrator/**`; **Restrict creations**,
    **Restrict updates**, **Restrict deletions**, **Block force pushes**.
 4. [ ] **Ruleset `B2-other-branches`** (branch): Active; bypass **team `maintainers` (always)**; include **all
    branches**; exclude **default branch**, `refs/heads/orchestrator/**`, `refs/heads/gh-readonly-queue/**`; the same
@@ -86,19 +86,19 @@ Contributors never get the Admin role. Remove the bypass when a second maintaine
 8. [ ] **Verify** (paste the output into the infra PR):
 
    ```sh
-   gh api repos/shrincsnet/shrincs.review --jq '{default_branch, allow_squash_merge, allow_merge_commit, allow_rebase_merge, squash_merge_commit_title, squash_merge_commit_message}'
+   gh api repos/0xFredrik/sphincs.review --jq '{default_branch, allow_squash_merge, allow_merge_commit, allow_rebase_merge, squash_merge_commit_title, squash_merge_commit_message}'
    # expect: "main", true, false, false, "PR_TITLE", "COMMIT_MESSAGES"
-   gh api repos/shrincsnet/shrincs.review/rulesets --jq '.[] | [.id, .name, .target, .enforcement] | @tsv'
-   gh api repos/shrincsnet/shrincs.review/rules/branches/main --jq '.[].type'
+   gh api repos/0xFredrik/sphincs.review/rulesets --jq '.[] | [.id, .name, .target, .enforcement] | @tsv'
+   gh api repos/0xFredrik/sphincs.review/rules/branches/main --jq '.[].type'
    # expect: deletion, non_fast_forward, pull_request, required_status_checks, merge_queue
-   gh api repos/shrincsnet/shrincs.review/rules/branches/main --jq '.[] | select(.type=="required_status_checks") | .parameters.required_status_checks'
-   # Through validation expect both contexts, in either order: shrincs-gate (bot App ID), ci-merge-group (GitHub Actions App ID 15368).
-   gh api repos/shrincsnet/shrincs.review/rules/branches/main --jq '.[] | select(.type=="merge_queue") | .parameters'
+   gh api repos/0xFredrik/sphincs.review/rules/branches/main --jq '.[] | select(.type=="required_status_checks") | .parameters.required_status_checks'
+   # Through validation expect both contexts, in either order: sphincs-gate (bot App ID), ci-merge-group (GitHub Actions App ID 15368).
+   gh api repos/0xFredrik/sphincs.review/rules/branches/main --jq '.[] | select(.type=="merge_queue") | .parameters'
    # expect: merge_method SQUASH, grouping_strategy ALLGREEN, max_entries_to_build 50, max_entries_to_merge 50,
    #         min_entries_to_merge 1, min_entries_to_merge_wait_minutes 15, check_response_timeout_minutes 60
    ```
 
-**[ADR 0036 canary](../../../docs/adr/0036-verified-merge-group-ci.md).** Confirm the installed bot has
+**ADR 0036 canary.** Confirm the installed bot has
 Actions and merge queue read access and `workflow_run` deliveries. Validate with both
 `verify_merge_group_ci = true` and `require_ci_merge_group = true`. Production rejects disabling the
 native requirement. Cutover requires a separate reviewed change. Verify both source-bound checks on
@@ -110,19 +110,19 @@ rulesets don't depend on `main`, but apply T1-site-current only after the `site-
 
 ## Fork PR workflows (not in this module)
 
-In [Settings → Actions → General](https://github.com/shrincsnet/shrincs.review/settings/actions), select
+In [Settings → Actions → General](https://github.com/0xFredrik/sphincs.review/settings/actions), select
 **Require approval for first-time contributors who are new to GitHub** and save. If the option is locked,
 check the organisation or enterprise policy. Verify the repository setting:
 
 ```sh
-gh api repos/shrincsnet/shrincs.review/actions/permissions/fork-pr-contributor-approval --jq .approval_policy
+gh api repos/0xFredrik/sphincs.review/actions/permissions/fork-pr-contributor-approval --jq .approval_policy
 # Expected: first_time_contributors_new_to_github
 ```
 
 Under this policy, established GitHub accounts can run CI on their first PR. GitHub still requires a
 maintainer to approve runs for contributors it considers new to GitHub who have never had a commit or PR
 merged here. Check already pending runs individually. The bot never approves runs. Ruleset M still requires
-both `shrincs-gate` and `ci-merge-group` (ADRs 0027 and 0036).
+both `sphincs-gate` and `ci-merge-group` (ADRs 0027 and 0036).
 
 ## Org settings (not in this module)
 
@@ -138,7 +138,7 @@ need owner identity data such as a billing email. They also feed the read-only d
 ## Squash commit message (REQ-541)
 
 Each PR is a single commit whose message ends in the trailer block `Agent: <tool>/<model>`, `Task: <TASK-id|none>`
-and `Signed-off-by: Name <email>`. `shrincs-gate` checks this (ADR 1005). With "Pull request title and commit
+and `Signed-off-by: Name <email>`. `sphincs-gate` checks this (ADR 1005). With "Pull request title and commit
 details", the squash commit on `main` is `<PR title> (#<n>)`, a blank line, then the commit's message, so the
 trailer block stays the last paragraph. `hygiene` relies on that ` (#<n>)` suffix to find the PRs in a merge group.
 UNVERIFIED: that the merge queue's squash uses the repo's default commit message setting, and the exact body

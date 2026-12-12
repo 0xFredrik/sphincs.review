@@ -8,21 +8,21 @@ layout, §6 sequence). The spec is 03 §2.3 B "Job VM design" and §3.3.
 
 | File | Installed at | What |
 |---|---|---|
-| `shrincs-agent.py` | `/opt/shrincs/agent/shrincs-agent.py` (root, 0755) | host agent; Python 3 stdlib only (3.12-3.14), run as `python3 -I` |
-| `shrincs-agent.service` | `/etc/systemd/system/shrincs-agent.service` (enabled) | root, after `network-online.target` and `nftables.service`, `Restart=no`, stdout to journal + serial console |
-| `run-harness.sh` | `/opt/shrincs/harness/run-harness.sh` (root, 0755) | container entrypoint, mounted read-only at `/harness` |
+| `sphincs-agent.py` | `/opt/sphincs/agent/sphincs-agent.py` (root, 0755) | host agent; Python 3 stdlib only (3.12-3.14), run as `python3 -I` |
+| `sphincs-agent.service` | `/etc/systemd/system/sphincs-agent.service` (enabled) | root, after `network-online.target` and `nftables.service`, `Restart=no`, stdout to journal + serial console |
+| `run-harness.sh` | `/opt/sphincs/harness/run-harness.sh` (root, 0755) | container entrypoint, mounted read-only at `/harness` |
 | `nftables.conf` | `/etc/nftables.conf` (`nftables.service` enabled) | host firewall, see below |
 | `test_agent.py` | not installed | unit tests with fakes; run by `infra/tests/runner-agent.test.ts` |
 
-The bake also provides `/etc/shrincs/image-manifest.json` (the agent reads `harness.tag`, the full `localhost/shrincs-harness:<12 hex>` reference, and runs
-`localhost/shrincs-harness:<tag>` with `--pull never`), the user `runner` (uid 1001, linger on, a `/etc/subuid` and
+The bake also provides `/etc/sphincs/image-manifest.json` (the agent reads `harness.tag`, the full `localhost/sphincs-harness:<12 hex>` reference, and runs
+`localhost/sphincs-harness:<tag>` with `--pull never`), the user `runner` (uid 1001, linger on, a `/etc/subuid` and
 `/etc/subgid` range of at least 1000 ids), the `zstd` CLI, `e2fsprogs`, `podman` and
-`/opt/shrincs/tests/check-isolation.sh`.
+`/opt/sphincs/tests/check-isolation.sh`.
 
 ## What the agent does
 
 1. IMDSv2 only (token `PUT`, then token on every `GET`): instance id, region, user data, credentials of
-   `shrincs-runner-io` (refused if the instance carries any other role). The hop limit of 1 is set by the launch
+   `sphincs-runner-io` (refused if the instance carries any other role). The hop limit of 1 is set by the launch
    template; the agent cannot check it.
 2. Validates the user data strictly: known keys only, `runner_role_id` present, and the container settings exactly
    `network: "none"`, `read_only_rootfs: true`, `cap_drop: "ALL"`, `no_new_privileges: true`, `swap: false`.
@@ -31,13 +31,13 @@ The bake also provides `/etc/shrincs/image-manifest.json` (the agent reads `harn
 3. Polls `jobs/<runner_role_id>:<iid>/job.json` in the staging bucket every 5 s for 10 min (403 and 404 both mean
    "not yet": the role has no `s3:ListBucket`). No job: power off, no result.
 4. Validates `job.json` (CONTRACT §3). Rejected: an `error` result (exit code −1), no container.
-5. Downloads `input.tar.gz` to `/var/lib/shrincs/input/` (≤ 200 MiB) as opaque bytes. It is never unpacked, parsed
+5. Downloads `input.tar.gz` to `/var/lib/sphincs/input/` (≤ 200 MiB) as opaque bytes. It is never unpacked, parsed
    or executed on the host; only the container sees it, read-only. The container gets the agent's validated
    re-serialisation of `job.json`, not the downloaded bytes.
-6. Refuses to run without the `inet shrincs` nftables table loaded or with the harness image missing.
+6. Refuses to run without the `inet sphincs` nftables table loaded or with the harness image missing.
 7. Work volume: sparse `work.img` of `work_volume_gib`, `mkfs.ext4 -N <work_inodes> -m 0 -E root_owner=<u>:<g>`
    where `<u>`/`<g>` is the host id rootless Podman maps container uid/gid 1000 to (subordinate start + 999 for
-   `runner`), loop-mounted `nodev,nosuid,noatime` on `/var/lib/shrincs/work`.
+   `runner`), loop-mounted `nodev,nosuid,noatime` on `/var/lib/sphincs/work`.
 8. `runuser -u runner -- env -i HOME=… XDG_RUNTIME_DIR=/run/user/1001 DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1001/bus … podman run` with every CONTRACT §6.5 flag,
    `--log-driver k8s-file`, `--pull never`, the bind mounts `ro,nodev,nosuid` (input files also `noexec`, the work
    volume `rw,nodev,nosuid`). Memory and swap are `min(memory_gib, MemTotal − 1.5 GiB)`. `--cpus` is clamped to the
@@ -56,7 +56,7 @@ S3 requests use the agent's own SigV4 (header form, session token, `x-amz-conten
 unreserved characters and `/`, so `:` is `%3A`), and the same string is sent on the wire and signed. The tests check
 it against the AWS documented S3 `GET` example and against `infra/host/src/sigv4.ts`.
 
-Console: one line per event, `SHRINCS-AGENT {json}`, with `event` one of `start, job, container-exit, upload,
+Console: one line per event, `SPHINCS-AGENT {json}`, with `event` one of `start, job, container-exit, upload,
 second-put, selftest, hang, error, shutdown`. Lines carry only agent-generated values (validated ids, numbers, fixed
 reason tokens). Job output goes only into `log.txt`.
 
@@ -68,7 +68,7 @@ These run only when the user data says `mode: "quarantine"` **and** `job.json` h
 - Host report: `== host report ==` section in the separate result member `host.txt` (never in `log.txt`, where
   container output could spoof it) with root fs bytes and inodes free before and after, the container exit, and the
   limits Podman applied (`podman container inspect` HostConfig).
-- `host-isolation`: runs `/opt/shrincs/tests/check-isolation.sh --where host` as root (5 min cap) and appends its
+- `host-isolation`: runs `/opt/sphincs/tests/check-isolation.sh --where host` as root (5 min cap) and appends its
   output to `host.txt` under `== host isolation ==`.
 - `second-put`: repeats the `PUT` after success and emits `second-put {status, ok: status == 412}`.
 - `hang-host`: stops after reading `job.json`. No container, no upload, no power-off.
@@ -79,10 +79,10 @@ These run only when the user data says `mode: "quarantine"` **and** `job.json` h
 Runs inside the container. It parses `/input/job.json` with `python3 -I` and checks the evidence dirs again. It
 unpacks `/input/input.tar.gz` into `/work/src` with `--strip-components=1 --no-same-owner --no-same-permissions`.
 Then, for each evidence dir, it runs `sh run.sh` with that dir as the cwd and prints a
-`===== shrincs-harness: begin/end <dir> … =====` section. A dir or `run.sh` whose realpath escapes `/work/src` is
+`===== sphincs-harness: begin/end <dir> … =====` section. A dir or `run.sh` whose realpath escapes `/work/src` is
 refused and counts as a failure. Exit codes: 0 all passed, 1 any failed, 3 unpack failed, 4 bad job file, 5 nothing ran (a non-empty list where
 no dir had a `run.sh`; the job ends `error`).
-`SHRINCS_HARNESS_INPUT` and `SHRINCS_HARNESS_WORK` override `/input` and `/work` for the local tests only. The
+`SPHINCS_HARNESS_INPUT` and `SPHINCS_HARNESS_WORK` override `/input` and `/work` for the local tests only. The
 agent passes no environment to the container.
 
 ## nftables.conf

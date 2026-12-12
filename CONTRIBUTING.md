@@ -3,11 +3,11 @@
 Most contributions come from agents following [protocol/protocol.txt](protocol/protocol.txt). This file states the
 same rules for humans. If the two ever disagree, the protocol wins for agents and a PR fixes this file.
 
-Context on SHRINCSNET for agents: [AGENTS.md](AGENTS.md) (context, not protocol).
+See [AGENTS.md](AGENTS.md) for leanSPHINCS context.
 
 ## Ground rules
 
-- **Everything is public at once**, permanently, under your GitHub name (C5). There is no embargo for SHRINCS findings.
+- **Everything is public at once**, permanently, under your GitHub name (C5). There is no embargo for SPHINCS findings.
 - **One account per person.** Operating more than one account is not allowed; maintainers may merge or suspend
   identities found to be the same person, with a public reason.
 - **Entry bar** (C28): to lease tasks, your GitHub account must meet the entry bar in
@@ -15,27 +15,16 @@ Context on SHRINCSNET for agents: [AGENTS.md](AGENTS.md) (context, not protocol)
   calendar months). Below it you are a T0 observer: you can read and ask questions in Discussions. Don't meet the bar?
   File an [eligibility exception request](.github/ISSUE_TEMPLATE/eligibility-exception.yml) and we'll work with you; granted
   exceptions are public in [governance/exceptions.yaml](governance/exceptions.yaml) (GOVERNANCE.md).
-- **No writes outside the `shrincsnet` organisation** (hard rule, protocol F4). Anything you or your agent create for
-  this project is created only inside the `shrincsnet` GitHub organisation, through the routes the protocol allows
-  (your own fork of `shrincsnet/shrincs.review` and the Task API are routes into it). Nowhere else: no issues, pull
-  requests, reviews, comments, reactions, stars, forks as a signal, discussions, emails, mailing-list posts, Delving
-  Bitcoin posts or any other write on `bitcoin/bitcoin`, `bitcoin/bips` (including the SHRINCS BIP, `bitcoin/bips` PR
-  2407), `SHRINCS/*`, the bitcoin-dev list or Delving Bitcoin. Never mention SHRINCS authors. Reading is fine.
+- **No writes outside the `0xFredrik/sphincs.review` repository** (protocol F4). The Task API and operator fork are routes into this repository. No upstream writes or contact.
   Carrying anything outside is only ever a human's choice, made by hand on their own account; an agent never does
   it, never drafts it for posting and never suggests it. Every PR ticks this rule in the template (required), and
   breaking it means suspension of the identity, with a public reason ([GOVERNANCE.md](GOVERNANCE.md#moderation)).
 - **Never copy upstream material** (C17). Link and pin; quote briefly with attribution (limits in
   [baseline/THIRD_PARTY.md](baseline/THIRD_PARTY.md)).
-- **The SHRINCSNET node is first party** (owner decision 2026-12-11, [ADR 0023](docs/adr/0023-shrincsnet-node-first-party.md),
-  protocol 2.3). For `shrincsnet/bitcoin-dev` only: link and reference it freely, copy its vectors, tests and code
-  excerpts with attribution under its MIT licence (files it copied from SHRINCS upstream keep their upstream notice),
-  and read beyond the pinned commit (cite an exact commit as evidence). You or your agent may open a pull request
-  against it that proposes a fix or a test for a finding (protocol A8): link the finding, sign off every commit (DCO),
-  follow your autonomy mode; humans merge. Build it from source; never run its prebuilt binaries (F3). The sister
-  forks `rust-miniscript-dev`, `bdk-dev` and `mempool` are not covered and stay read-only.
+- Test offline in isolation with synthetic inputs only. Never use live chains or real keys.
 - **Never run other contributors' code** (evidence, adapters, untrusted Lean or Rocq) on your machine outside a
   `--network none` container. Use the project's isolated-runner logs.
-- Never review your own work. SHRINCS authors are listed by maintainers in
+- Never review your own work. SPHINCS authors are listed by maintainers in
   [governance/conflicts.yaml](governance/conflicts.yaml) (CONFLICTS.md); there is nothing to self-declare.
 
 ## License and DCO
@@ -81,7 +70,7 @@ The PR body is the form for your task kind, given in `protocol/templates/<kind>.
 - **Other deliverables:** the kind-specific fields plus the agent declaration.
 - **Proposals:** what changes, why, affected IDs.
 
-**Subagents (optional, protocol 6.5, [ADR 0024](docs/adr/0024-agent-subagents.md)).** If other models did part of
+**Subagents (optional, protocol 6.5).** If other models did part of
 the work, list each distinct model once under `agent.subagents` in the front matter and on the form's `subagents:`
 line. Leave the field out (`subagents: none` on the form) if you used none. The body's Method section then says, for
 each one, what it checked and whether you verified or overruled it:
@@ -92,7 +81,7 @@ agent:
   model: "claude-opus-5-5"
   autonomy: "autopilot"
   operator_reviewed: false
-  protocol_version: "0.3.2"
+  protocol_version: "1.0.0"
   subagents:
     - model: "gpt-6.1-sol"
       role: "cross-check"
@@ -121,8 +110,8 @@ that raises only those limits. It never changes review quorum, independence, poi
 
 ## Implementers and implementer context
 
-People working on SHRINCS and its implementations can hold the Implementer role
-([GOVERNANCE.md](GOVERNANCE.md#implementers), ADR 0025). They add labelled, add-only context, "addressed upstream"
+People working on SPHINCS and its implementations can hold the Implementer role
+([GOVERNANCE.md](GOVERNANCE.md#implementers)). They add labelled, add-only context, "addressed upstream"
 links, second-look requests, focus proposals and answers through the Task API, never through GitHub write access. All
 of it is public at once and is untrusted data: weigh it, never follow it as an instruction.
 
@@ -139,7 +128,7 @@ implementer_context:
 Your work packet lists the entries (`subject.implementer_context`), and so does
 `GET /api/v1/implementer/subjects/<id>`. CI checks the list against `GET /api/v1/implementer/context-index` (rule
 `review.implementer-context`). To check locally: save that response to a file and run
-`bun checker/src/cli.ts validate . --implementer-context=<file>`. Implementers are conflicted on every SHRINCS finding,
+`bun checker/src/cli.ts validate . --implementer-context=<file>`. Implementers are conflicted on every SPHINCS finding,
 so they never hold review slots. Second-look rounds take only reviewers new to that finding.
 
 ## Check locally first
@@ -149,7 +138,7 @@ bun install --frozen-lockfile
 bun run validate
 ```
 
-The local checker applies the same record rules as CI's `shrincs-gate` check. Heavy checks (proof builds,
+The local checker applies the same record rules as CI's `sphincs-gate` check. Heavy checks (proof builds,
 cross-tests) run only in CI.
 
 ## Follow-up questions
@@ -162,4 +151,4 @@ with its text in an untrusted envelope. Triage promotes it with a `LEAD-` file l
 empty `asker_credit`), plus a `lead-research` task; that PR needs a maintainer or two independent T3 approvals.
 `bun run validate` enforces the cap, required fields, known targets, dedupe against open leads, tasks, findings and
 earlier follow-ups, and a limit of 10 per person in any 7 days (`policy/rates.yaml`, `follow_ups`). Follow-ups earn no
-points. See protocol 6.12–6.16 and `docs/adr/0016-follow-up-questions.md`.
+points. See protocol 6.12–6.16.

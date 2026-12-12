@@ -151,6 +151,7 @@ module "github_app_broker" {
   enable_prelaunch_brokers      = var.enable_prelaunch_brokers
   enable_runner_fleet           = local.runner_fleet_live # broker-dispatcher, broker-collector
   verify_merge_group_ci         = var.verify_merge_group_ci
+  review_ci_workflow_id         = var.review_ci_workflow_id
   enable_orchestrator           = var.enable_orchestrator
   bot_app_id                    = var.bot_app_id
   bot_installation_id           = var.bot_installation_id
@@ -220,7 +221,7 @@ module "orchestrator" {
 }
 
 # ADR 0035: automatic AI review. Additive only: a new function, role, log group, alarms and a separate policy on the
-# API host role. The host learns the function name from AUTO_REVIEW_FUNCTION_NAME in /etc/shrincs/api.env (by hand).
+# API host role. The host learns the function name from AUTO_REVIEW_FUNCTION_NAME in /etc/sphincs/api.env (by hand).
 module "auto_reviewer" {
   count                    = var.enable_auto_reviewer ? 1 : 0
   source                   = "../../modules/auto-reviewer"

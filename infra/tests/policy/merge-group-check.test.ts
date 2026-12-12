@@ -55,7 +55,7 @@ describe("ci-merge-group as a required check (ADR 0027)", () => {
     expect(varDefault("modules/github/variables.tf", "require_ci_merge_group")).toBe("false");
     expect(varDefault("envs/prod/variables.tf", "require_ci_merge_group")).toBe("true");
   });
-  it("keeps shrincs-gate unconditional and adds ci-merge-group only behind the variable", () => {
+  it("keeps sphincs-gate unconditional and adds ci-merge-group only behind the variable", () => {
     expect(main).toMatch(/required_check\s*\{\s*context\s*=\s*var\.required_check\s*integration_id\s*=\s*var\.bot_app_id/);
     expect(main).toMatch(/dynamic\s+"required_check"\s*\{\s*for_each\s*=\s*var\.require_ci_merge_group\s*\?\s*\[1\]\s*:\s*\[\]/);
     expect(main).toMatch(/context\s*=\s*var\.ci_merge_group_check/);

@@ -11,19 +11,19 @@ import type { Logger } from "../lib/env.ts";
 const WEBHOOK = "whsec-test";
 const HMAC = "internal-hmac-test";
 const NOW = new Date("2026-12-10T12:00:00Z");
-const REPO = "shrincsnet/shrincs.review";
+const REPO = "0xFredrik/sphincs.review";
 
 const env = {
   WEBHOOK_SECRET_ARN: "arn:webhook", AUDIT_BUCKET: "audit-bucket", JOB_QUEUE_URL: "https://sqs/jobs", ORCHESTRATOR_QUEUE_URL: "https://sqs/orch",
-  HYGIENE_FUNCTION_NAME: "shrincs-review-hygiene", MERGE_QUEUE_FUNCTION_NAME: "shrincs-review-merge-queue", SITE_DEPLOYER_FUNCTION_NAME: "shrincs-review-site-deployer",
-  TASK_API_BASE: "https://staging.shrincs.test", INTERNAL_HMAC_SECRET_ARN: "arn:hmac", CONTENT_REPO: REPO, PLATFORM_REPO: REPO, AWS_REGION: "us-east-1",
+  HYGIENE_FUNCTION_NAME: "sphincs-review-hygiene", MERGE_QUEUE_FUNCTION_NAME: "sphincs-review-merge-queue", SITE_DEPLOYER_FUNCTION_NAME: "sphincs-review-site-deployer",
+  TASK_API_BASE: "https://staging.sphincs.test", INTERNAL_HMAC_SECRET_ARN: "arn:hmac", CONTENT_REPO: REPO, PLATFORM_REPO: REPO, AWS_REGION: "us-east-1",
 };
 
 function world(apiStatus = 200, over: Partial<typeof env> = {}) {
   const received: { delivery: string; body: Record<string, unknown> }[] = [];
   const f = fakeFetch((r) => {
     if (r.url.origin !== env.TASK_API_BASE || r.url.pathname !== "/internal/events") return undefined;
-    const v = verifyInternal(HMAC, { timestamp: r.headers["x-shrincs-timestamp"], delivery: r.headers["x-shrincs-delivery"], signature: r.headers["x-shrincs-signature-256"] }, r.body, NOW);
+    const v = verifyInternal(HMAC, { timestamp: r.headers["x-sphincs-timestamp"], delivery: r.headers["x-sphincs-delivery"], signature: r.headers["x-sphincs-signature-256"] }, r.body, NOW);
     if (!v.ok) return jsonResponse({ error: "unauthenticated", reason: v.reason }, 401);
     if (apiStatus !== 200) return jsonResponse({ error: "unavailable" }, apiStatus);
     received.push({ delivery: v.delivery, body: JSON.parse(r.body) });
@@ -59,7 +59,7 @@ function event(name: string, payload: unknown, delivery: string, secret = WEBHOO
 const repository = { full_name: REPO, default_branch: "main" };
 const pr = (action: string, extra: Record<string, unknown> = {}) => ({
   action, repository, sender: { id: 7, login: "alice" },
-  pull_request: { number: 12, title: "FND-000001 sec: x", state: action === "closed" ? "closed" : "open", merged: false, head: { sha: "a".repeat(40), ref: "t/TASK-000001/1/FND-000001", repo: { full_name: "alice/shrincs.review" } }, base: { ref: "main" }, user: { id: 7, login: "alice" }, ...extra },
+  pull_request: { number: 12, title: "FND-000001 sec: x", state: action === "closed" ? "closed" : "open", merged: false, head: { sha: "a".repeat(40), ref: "t/TASK-000001/1/FND-000001", repo: { full_name: "alice/sphincs.review" } }, base: { ref: "main" }, user: { id: 7, login: "alice" }, ...extra },
 });
 
 describe("webhook-ingest main", () => {
@@ -143,7 +143,7 @@ describe("webhook-ingest main", () => {
   it.each(["in_progress", "completed"])("forwards the merge group run identity to hygiene on workflow_run.%s", async (action) => {
     const w = world();
     const run = {
-      id: 17, workflow_id: 448495780, run_number: 20, run_attempt: 2, path: ".github/workflows/ci.yml",
+      id: 17, workflow_id: 100002, run_number: 20, run_attempt: 2, path: ".github/workflows/ci.yml",
       head_branch: `gh-readonly-queue/main/pr-12-${"a".repeat(40)}`, head_sha: "c".repeat(40),
       event: "merge_group", status: action, conclusion: action === "completed" ? "success" : null,
     };
@@ -193,7 +193,7 @@ describe("webhook-ingest dedup and replay protection", () => {
     let applied = new Set<string>();
     const f = fakeFetch((r) => {
       if (r.url.pathname !== "/internal/events") return undefined;
-      const v = verifyInternal(HMAC, { timestamp: r.headers["x-shrincs-timestamp"], delivery: r.headers["x-shrincs-delivery"], signature: r.headers["x-shrincs-signature-256"] }, r.body, NOW);
+      const v = verifyInternal(HMAC, { timestamp: r.headers["x-sphincs-timestamp"], delivery: r.headers["x-sphincs-delivery"], signature: r.headers["x-sphincs-signature-256"] }, r.body, NOW);
       if (!v.ok) return jsonResponse({ error: "unauthenticated" }, 401);
       apiCalls.push(v.delivery);
       // The real API: a second use of a delivery ID is 409 duplicate-delivery.
@@ -292,9 +292,9 @@ describe("webhook-ingest dedup and replay protection", () => {
     const withIds = flakyWorld({ botIds: "111, 222" });
     expect(JSON.parse((await withIds.h(event("pull_request", labeled({ id: 222, login: "renamed-bot[bot]" }), "c-1"))).body).outcome).toBe("ignored-bot-label");
     // An impostor using the bot's login but another id is not dropped when IDs are configured.
-    expect(JSON.parse((await withIds.h(event("pull_request", labeled({ id: 999, login: "shrincs-review-bot[bot]" }), "c-2"))).body).outcome).toBe("accepted");
+    expect(JSON.parse((await withIds.h(event("pull_request", labeled({ id: 999, login: "sphincs-review-bot[bot]" }), "c-2"))).body).outcome).toBe("accepted");
     const noIds = flakyWorld();
-    expect(JSON.parse((await noIds.h(event("pull_request", labeled({ id: 999, login: "shrincs-review-bot[bot]" }), "c-3"))).body).outcome).toBe("ignored-bot-label");
+    expect(JSON.parse((await noIds.h(event("pull_request", labeled({ id: 999, login: "sphincs-review-bot[bot]" }), "c-3"))).body).outcome).toBe("ignored-bot-label");
     expect(parseBotSenderIds(undefined)).toBeUndefined();
     expect(() => parseBotSenderIds("12,abc")).toThrow(/numeric/);
   });

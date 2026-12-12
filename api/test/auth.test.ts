@@ -163,11 +163,11 @@ describe("device flow sign-in", () => {
     const ctrl = (headers: Record<string, string>) => env.req("POST", "/api/v1/admin/control", { headers: { cookie: m.cookie, ...headers }, body: { action: "mode", mode: "degraded-no-leases", reason: "load test" } });
     expect((await ctrl({})).status).toBe(401); // no Origin
     expect(await (await ctrl({ origin: "https://evil.example", "x-csrf-token": m.csrf })).json()).toMatchObject({ reason: "origin-mismatch" });
-    expect(await (await ctrl({ origin: "https://shrincs.review", "x-csrf-token": "nope" })).json()).toMatchObject({ reason: "csrf-token-invalid" });
-    const ok = await ctrl({ origin: "https://shrincs.review", "x-csrf-token": m.csrf });
+    expect(await (await ctrl({ origin: "https://sphincs.review", "x-csrf-token": "nope" })).json()).toMatchObject({ reason: "csrf-token-invalid" });
+    const ok = await ctrl({ origin: "https://sphincs.review", "x-csrf-token": m.csrf });
     expect(ok.status).toBe(200);
     env.clock.advance(16 * MIN);
-    const stale = await ctrl({ origin: "https://shrincs.review", "x-csrf-token": m.csrf });
+    const stale = await ctrl({ origin: "https://sphincs.review", "x-csrf-token": m.csrf });
     expect(await stale.json()).toMatchObject({ error: "unauthenticated", reason: "maintainer-sign-in-stale" });
 
     // device-flow session of a maintainer is not a maintainer token
@@ -178,7 +178,7 @@ describe("device flow sign-in", () => {
     // unit-level checks
     const fake = { session: { role: "maintainer", authenticated_at: env.clock.now().toISOString(), csrf_hash: null }, person: 1, viaCookie: true } as unknown as Auth;
     expect(() => checkMaintainerFresh(env.ctx, fake)).not.toThrow();
-    expect(() => checkOriginAndCsrf(env.ctx, fake, "https://shrincs.review", "x")).toThrow();
+    expect(() => checkOriginAndCsrf(env.ctx, fake, "https://sphincs.review", "x")).toThrow();
     expect(() => checkOriginAndCsrf(env.ctx, { ...fake, viaCookie: false }, undefined, undefined)).not.toThrow();
   });
 });

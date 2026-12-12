@@ -46,13 +46,13 @@ variable "active_keys" {
 }
 
 variable "bot_app_id" {
-  description = "shrincs-review-bot App ID (not secret; known after registration)."
+  description = "sphincs-review-bot App ID (not secret; known after registration)."
   type        = string
   default     = ""
 }
 
 variable "bot_installation_id" {
-  description = "Installation ID of shrincs-review-bot on the org (not secret)."
+  description = "Installation ID of sphincs-review-bot on the org (not secret)."
   type        = string
   default     = ""
 }
@@ -177,7 +177,7 @@ variable "audit_retention_days" {
 variable "bot_sender_logins" {
   description = "Self-triggered label events from these senders are dropped early (03 §2.3 D step 2)."
   type        = list(string)
-  default     = ["shrincs-review-bot[bot]", "shrincs-review-orchestrator[bot]"]
+  default     = ["sphincs-review-bot[bot]", "sphincs-review-orchestrator[bot]"]
 }
 
 variable "lambda_log_retention_days" {
@@ -203,5 +203,15 @@ variable "bot_sender_ids" {
   validation {
     condition     = alltrue([for i in var.bot_sender_ids : can(regex("^[0-9]+$", i))])
     error_message = "bot_sender_ids must be numeric user IDs."
+  }
+}
+
+variable "review_ci_workflow_id" {
+  description = "Numeric ID of this repository's ci.yml. Required for optional merge-group verification."
+  type        = number
+  default     = 0
+  validation {
+    condition     = !var.verify_merge_group_ci || (var.review_ci_workflow_id > 0 && floor(var.review_ci_workflow_id) == var.review_ci_workflow_id)
+    error_message = "Set review_ci_workflow_id before enabling merge-group verification."
   }
 }

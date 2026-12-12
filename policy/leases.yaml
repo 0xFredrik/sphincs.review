@@ -52,10 +52,9 @@ stuck:
   attention_after_minutes: 30
   release_after_minutes: 90
   blocked_note_pattern: "\\b(blocked|waiting|stuck)\\b"
-# Submissions made this soon after the claim are flagged (never blocked) so reviewers look harder (ADR 0032).
+# Submissions made this soon after the claim are flagged (never blocked) so reviewers look harder.
 quick_submission_flag_minutes: 5
 reassign_priority_bump: 0
-# Protocol F10 claim-time refusal for the accounts in governance/org-admins.yaml (session 21). OFF for now (owner
-# decision 2026-12-11: the owner's agent keeps working from the owner account for the time being). The list and the
-# check stay; set true to refuse claims and next_task for those accounts.
+# Protocol F10 claim-time refusal for the accounts in governance/org-admins.yaml by default is off.
+# Set true to refuse claims and next_task for those accounts.
 refuse_org_admin_claims: false

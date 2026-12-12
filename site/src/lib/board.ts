@@ -1,7 +1,7 @@
 // The task board's view model (UX audit, KICKOFF19 section 5): one column per task state, at most COLUMN_CAP cards
 // in a column with a "Show all N" link to the state's facet page, and a one-line stub for a state with no tasks.
 // Pure functions over task rows (types only from data.ts), so the cap is unit-tested without loading the repo.
-import { TASK_STATES, type TaskState } from "@shrincs/checker";
+import { TASK_STATES, type TaskState } from "@sphincs/checker";
 import type { TaskRow } from "./data.ts";
 import { plural } from "./format.ts";
 

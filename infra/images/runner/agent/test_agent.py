@@ -1,4 +1,4 @@
-"""Unit tests for shrincs-agent.py with injected fakes (no AWS, no podman, no root).
+"""Unit tests for sphincs-agent.py with injected fakes (no AWS, no podman, no root).
 
 Run: python3 -I -m unittest discover -s infra/images/runner/agent -p 'test_agent.py'
 (infra/tests/runner-agent.test.ts does this.)
@@ -16,7 +16,7 @@ import unittest
 import urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("shrincs_agent", os.path.join(HERE, "shrincs-agent.py"))
+_spec = importlib.util.spec_from_file_location("sphincs_agent", os.path.join(HERE, "sphincs-agent.py"))
 A = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(A)
 
@@ -33,10 +33,10 @@ UD = {
     "container": {"pids_limit": 4096, "work_volume_gib": 4, "work_inodes": 200000, "tmpfs_size": "1g",
                   "log_max_size": "20m", "network": "none", "read_only_rootfs": True, "cap_drop": "ALL",
                   "no_new_privileges": True},
-    "staging_bucket": "shrincs-staging", "results_bucket": "shrincs-results", "result_max_mib": 100,
+    "staging_bucket": "sphincs-staging", "results_bucket": "sphincs-results", "result_max_mib": 100,
     "mode": "quarantine", "runner_role_id": RID,
 }
-JOB = {"schema": "shrincs-job-1", "job_id": "harness-untrusted-12-" + "a" * 40, "instance_id": IID,
+JOB = {"schema": "sphincs-job-1", "job_id": "harness-untrusted-12-" + "a" * 40, "instance_id": IID,
        "job_type": "harness-untrusted", "timeout_minutes": 15, "evidence_dirs": ["findings/FND-000123/evidence"],
        "test": None}
 
@@ -94,8 +94,8 @@ class FakeOps:
         self.objects = {}
         if have_job:
             raw = job_raw if job_raw is not None else json.dumps(JOB if job is None else job).encode()
-            self.objects[("shrincs-staging", f"jobs/{PREFIX}/job.json")] = raw
-        self.objects[("shrincs-staging", f"jobs/{PREFIX}/input.tar.gz")] = b"\x1f\x8bnot-really-gzip"
+            self.objects[("sphincs-staging", f"jobs/{PREFIX}/job.json")] = raw
+        self.objects[("sphincs-staging", f"jobs/{PREFIX}/input.tar.gz")] = b"\x1f\x8bnot-really-gzip"
         self.results = {}
         self.requests = []  # (method, host, path, headers)
         self.put_statuses = []
@@ -129,8 +129,8 @@ class FakeOps:
                 "/latest/meta-data/instance-id": IID.encode(),
                 "/latest/meta-data/placement/region": b"us-east-1",
                 "/latest/user-data": json.dumps(self.ud).encode(),
-                "/latest/meta-data/iam/security-credentials/": b"shrincs-runner-io",
-                "/latest/meta-data/iam/security-credentials/shrincs-runner-io": json.dumps(
+                "/latest/meta-data/iam/security-credentials/": b"sphincs-runner-io",
+                "/latest/meta-data/iam/security-credentials/sphincs-runner-io": json.dumps(
                     {"Code": "Success", "AccessKeyId": "ASIAFAKE", "SecretAccessKey": "s3cr3t", "Token": "tok",
                      "Expiration": exp}).encode(),
             }
@@ -179,7 +179,7 @@ class FakeOps:
 
     def read_file(self, path, max_bytes=0):
         table = {
-            A.IMAGE_MANIFEST: json.dumps({"harness": {"tag": "localhost/shrincs-harness:0123456789ab"}}).encode(),
+            A.IMAGE_MANIFEST: json.dumps({"harness": {"tag": "localhost/sphincs-harness:0123456789ab"}}).encode(),
             "/proc/meminfo": f"MemTotal:       {self.mem_kb} kB\nMemFree: 1 kB\n".encode(),
             "/etc/subuid": b"ubuntu:100000:65536\nrunner:165536:65536\n",
             "/etc/subgid": b"ubuntu:100000:65536\nrunner:231072:65536\n",
@@ -227,12 +227,12 @@ class FakeOps:
     def events(self):
         out = []
         for line in self.console_lines:
-            assert line.startswith("SHRINCS-AGENT ")
-            out.append(json.loads(line[len("SHRINCS-AGENT "):]))
+            assert line.startswith("SPHINCS-AGENT ")
+            out.append(json.loads(line[len("SPHINCS-AGENT "):]))
         return out
 
     def result(self):
-        return self.results.get(("shrincs-results", f"results/{PREFIX}/result.tar.zst"))
+        return self.results.get(("sphincs-results", f"results/{PREFIX}/result.tar.zst"))
 
 
 def run_agent(**kw):
@@ -270,7 +270,7 @@ class JobValidation(unittest.TestCase):
         j = copy.deepcopy(JOB)
         del j["test"]
         self.bad(j, "job-keys")
-        self.bad(mod(schema="shrincs-job-2"), "job-schema")
+        self.bad(mod(schema="sphincs-job-2"), "job-schema")
         self.bad(mod(instance_id="i-0fffffffffffffff0"), "job-instance-id")
         self.bad(mod(job_type="crosstest"), "job-type")
         self.bad(mod(timeout_minutes=90), "job-timeout")
@@ -372,7 +372,7 @@ class SigV4(unittest.TestCase):
             self.assertEqual(h["x-amz-security-token"], "tok")
             self.assertIn("x-amz-security-token", h["authorization"])
         put = next(r for r in ops.requests if r[0] == "PUT")
-        self.assertEqual(put[1], "shrincs-results.s3.us-east-1.amazonaws.com")
+        self.assertEqual(put[1], "sphincs-results.s3.us-east-1.amazonaws.com")
         body = ops.result()
         self.assertEqual(put[3]["x-amz-content-sha256"], A._sha256_hex(body))
         self.assertIn("if-none-match", put[3]["authorization"].split("SignedHeaders=")[1].split(",")[0].split(";"))
@@ -406,7 +406,7 @@ class Podman(unittest.TestCase):
         self.assertIn(f"{A.JOB_FILE}:/input/job.json:ro,nodev,nosuid,noexec", vols)
         self.assertIn(f"{A.WORK_DIR}:/work:rw,nodev,nosuid", vols)
         self.assertIn(f"{A.HARNESS_DIR}:/harness:ro,nodev,nosuid", vols)
-        self.assertEqual(p[-2:], ["localhost/shrincs-harness:0123456789ab", "/harness/run-harness.sh"])
+        self.assertEqual(p[-2:], ["localhost/sphincs-harness:0123456789ab", "/harness/run-harness.sh"])
         for forbidden in ("--privileged", "--network=host", "--net", "--cap-add", "--device", "--userns", "--pid",
                           "--ipc", "--uts", "--security-opt=seccomp=unconfined"):
             self.assertNotIn(forbidden, p)
@@ -498,13 +498,13 @@ class Lifecycle(unittest.TestCase):
         _, log = self.manifest(ops)
         self.assertLessEqual(len(log), 64 * 1024)
         self.assertIn(b"log truncated", log)
-        self.assertNotIn(b"C", log.split(b"container output follows")[1].split(b"shrincs-agent")[0])
+        self.assertNotIn(b"C", log.split(b"container output follows")[1].split(b"sphincs-agent")[0])
 
     @unittest.skipUnless(HAVE_ZSTD, "zstd CLI missing")
     def test_result_shrinks_to_fit(self):
         ops = FakeOps()
         log = os.urandom(300_000)  # incompressible
-        out, shrunk = A.build_result(ops, {"schema": "shrincs-result-1"}, log, 100_000, 0)
+        out, shrunk = A.build_result(ops, {"schema": "sphincs-result-1"}, log, 100_000, 0)
         self.assertTrue(shrunk)
         self.assertLessEqual(len(out), 100_000)
         files = untar(zstd_d(out))

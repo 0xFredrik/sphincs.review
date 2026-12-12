@@ -38,7 +38,7 @@ export const exportFiles: ExportFile[] = [
 ];
 
 export const manifestBody = `${JSON.stringify({
-  schema: "shrincs-content-manifest/1",
+  schema: "sphincs-content-manifest/1",
   generated_from_snapshot: snapshotTime,
   baseline: repo.baselineCurrent,
   files: exportFiles.map(({ body: _b, ...f }) => f),

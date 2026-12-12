@@ -25,9 +25,9 @@ function req(event: string, payload: unknown, delivery = "d-1", sig?: string) {
 
 const pr = {
   action: "opened",
-  repository: { full_name: "shrincs-review/shrincs.review", default_branch: "main" },
+  repository: { full_name: "sphincs-review/sphincs.review", default_branch: "main" },
   sender: { id: 7, login: "alice" },
-  pull_request: { number: 12, title: "FND-000001 sec: x", state: "open", merged: false, head: { sha: "a".repeat(40), ref: "t/TASK-000001/1/FND-000001", repo: { full_name: "alice/shrincs.review" } }, base: { ref: "main" }, user: { id: 7, login: "alice" } },
+  pull_request: { number: 12, title: "FND-000001 sec: x", state: "open", merged: false, head: { sha: "a".repeat(40), ref: "t/TASK-000001/1/FND-000001", repo: { full_name: "alice/sphincs.review" } }, base: { ref: "main" }, user: { id: 7, login: "alice" } },
 };
 
 describe("webhook-ingest", () => {
@@ -65,7 +65,7 @@ describe("webhook-ingest", () => {
 
   it("drops self-triggered bot label events", async () => {
     const { d, sent } = deps();
-    const r = await ingest(req("pull_request", { ...pr, action: "labeled", sender: { id: 1, login: "shrincs-review-bot[bot]" } }), d);
+    const r = await ingest(req("pull_request", { ...pr, action: "labeled", sender: { id: 1, login: "sphincs-review-bot[bot]" } }), d);
     expect(r.outcome).toBe("ignored-bot-label");
     expect(sent.length).toBe(0);
   });
@@ -80,7 +80,7 @@ describe("webhook-ingest", () => {
   it("signs internal events over timestamp.delivery.body", () => {
     const h = signInternal("k", "1700000000", "d-9", "{}");
     const expected = createHmac("sha256", "k").update("1700000000.d-9.{}").digest("hex");
-    expect(h["x-shrincs-signature-256"]).toBe(`sha256=${expected}`);
+    expect(h["x-sphincs-signature-256"]).toBe(`sha256=${expected}`);
   });
 
   it("lambda handler lower-cases headers, decodes base64 and never echoes the body", async () => {

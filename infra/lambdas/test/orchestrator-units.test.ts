@@ -15,9 +15,9 @@ import type { PassInputs } from "../orchestrator/types.ts";
 
 const P = ORCHESTRATOR_POLICY;
 const ENV = {
-  ORCHESTRATOR_ENABLED: "true", BUDGET_TABLE: "shrincs-review-orchestrator-budget", CONTENT_REPO: "shrincsnet/shrincs.review",
-  PLATFORM_REPO: "shrincsnet/shrincs.review", TASK_API_BASE: "https://staging.shrincs.review", INTERNAL_HMAC_SECRET_ARN: "arn:aws:secretsmanager:us-east-1:1:secret:x",
-  BROKER_FUNCTION_NAME: "shrincs-review-broker-orchestrator", AWS_REGION: "us-east-1",
+  ORCHESTRATOR_ENABLED: "true", BUDGET_TABLE: "sphincs-review-orchestrator-budget", CONTENT_REPO: "0xFredrik/sphincs.review",
+  PLATFORM_REPO: "0xFredrik/sphincs.review", TASK_API_BASE: "https://staging.sphincs.review", INTERNAL_HMAC_SECRET_ARN: "arn:aws:secretsmanager:us-east-1:1:secret:x",
+  BROKER_FUNCTION_NAME: "sphincs-review-broker-orchestrator", AWS_REGION: "us-east-1",
 };
 
 describe("policy", () => {

@@ -27,7 +27,9 @@ export class BrokerIssueFiler implements IssueFiler {
     private readonly functionName: string,
     private readonly repo: string,
     private readonly opts: { fetch?: typeof fetch; now?: () => number; apiBase?: string; timeoutMs?: number } = {},
-  ) {}
+  ) {
+    if (repo.toLowerCase() !== "0xfredrik/sphincs.review") throw new Error("Unapproved review repository");
+  }
 
   private async broker(): Promise<BrokerToken> {
     const now = (this.opts.now ?? Date.now)();
@@ -44,7 +46,7 @@ export class BrokerIssueFiler implements IssueFiler {
     const f = this.opts.fetch ?? fetch;
     const res = await f(`${this.opts.apiBase ?? "https://api.github.com"}${path}`, {
       method,
-      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "shrincs-review-api", ...(body ? { "Content-Type": "application/json" } : {}) },
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28", "User-Agent": "sphincs-review-api", ...(body ? { "Content-Type": "application/json" } : {}) },
       ...(body ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(this.opts.timeoutMs ?? ISSUE_FILER_TIMEOUT_MS),
     });

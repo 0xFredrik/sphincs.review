@@ -33,7 +33,7 @@ export interface Auth {
   viaCookie: boolean;
 }
 
-export const SESSION_COOKIE = "__Host-shrincs_session";
+export const SESSION_COOKIE = "__Host-sphincs_session";
 export const ACCESS_TTL = 24 * HOUR;
 export const REFRESH_TTL = 30 * DAY;
 

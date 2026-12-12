@@ -2,7 +2,7 @@
 // The full graveyard: a drill-down of /findings/ (the layout adds the back link). Every entry keeps its own anchor
 // (#GRV-…), which finding pages and the Findings page link to.
 import "../../styles/pages-b.css";
-import { GRAVEYARD_KINDS, GRAVEYARD_REASONS } from "@shrincs/checker";
+import { GRAVEYARD_KINDS, GRAVEYARD_REASONS } from "@sphincs/checker";
 import Base from "../../layouts/Base.astro";
 import Person from "../../components/Person.astro";
 import Ref from "../../components/Ref.astro";
@@ -29,7 +29,7 @@ for (const l of snapshot.leases) if ((l.state === "released" && l.release_reason
 for (const f of findings) if (f.state === "refuted") for (const t of f.targets) bump(t, "refutations");
 const hasGrvPage = (id: string) => repo.graveyard.some((g) => g.data.id === id);
 ---
-<Base title="Graveyard" description="What did not work in the open SHRINCS security review, kept on the record: refuted and withdrawn findings, null results and failed refutations."
+<Base title="Graveyard" description="What did not work in the open SPHINCS security review, kept on the record: refuted and withdrawn findings, null results and failed refutations."
   feed={{ href: "/activity/graveyard.xml", title: "Graveyard activity" }}>
   <header class="page-head">
     <h1>Graveyard</h1>

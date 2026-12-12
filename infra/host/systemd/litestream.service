@@ -1,20 +1,20 @@
 # Litestream: continuous replication of the Task API SQLite database, 60-second sync to
-# s3://<BACKUP_BUCKET>/backups/web-wal/ (03 §2.3 G). Config rendered by install.sh into /etc/shrincs/litestream.yml.
+# s3://<BACKUP_BUCKET>/backups/web-wal/ (03 §2.3 G). Config rendered by install.sh into /etc/sphincs/litestream.yml.
 # S3 is reached through the VPC gateway endpoint (NO_PROXY); credentials come from the instance role (IMDSv2).
 [Unit]
-Description=Litestream replication for the shrincs.review Task API database
+Description=Litestream replication for the sphincs.review Task API database
 Wants=network-online.target
 After=network-online.target
 
 [Service]
 Type=simple
-User=shrincs
-Group=shrincs
+User=sphincs
+Group=sphincs
 # S3 must go direct to the gateway endpoint, never through the egress proxy: use the regional S3 endpoint
 # (us-east-1 otherwise defaults to the global s3.amazonaws.com) and api.env's NO_PROXY (it lists the S3 hosts).
 Environment=AWS_S3_US_EAST_1_REGIONAL_ENDPOINT=regional
-EnvironmentFile=/etc/shrincs/api.env
-ExecStart=/opt/shrincs/current/bin/litestream replicate -config /etc/shrincs/litestream.yml
+EnvironmentFile=/etc/sphincs/api.env
+ExecStart=/opt/sphincs/current/bin/litestream replicate -config /etc/sphincs/litestream.yml
 Restart=always
 RestartSec=5
 MemoryMax=512M
@@ -27,7 +27,7 @@ ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 PrivateDevices=yes
-ReadWritePaths=/var/lib/shrincs
+ReadWritePaths=/var/lib/sphincs
 ProtectKernelTunables=yes
 ProtectKernelModules=yes
 ProtectKernelLogs=yes

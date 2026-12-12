@@ -1,5 +1,5 @@
 // ADR 0030: operator-only admin controls. The HTTP control routes are off by default (404 route-not-found); the
-// operator CLI (`hostctl control` / `hostctl controls`, installed as shrincs-admin) calls the same functions.
+// operator CLI (`hostctl control` / `hostctl controls`, installed as sphincs-admin) calls the same functions.
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";

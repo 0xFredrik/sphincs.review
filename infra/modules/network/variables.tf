@@ -16,7 +16,7 @@ variable "azs" {
 }
 
 variable "main_vpc_cidr" {
-  description = "Main VPC shrincs-review (03 §2.2, §3.1)."
+  description = "Main VPC sphincs-review (03 §2.2, §3.1)."
   type        = string
   default     = "10.42.0.0/16"
 }
@@ -46,7 +46,7 @@ variable "bake_subnet_cidr" {
 }
 
 variable "runner_vpc_cidr" {
-  description = "Separate runner VPC shrincs-runners: no IGW, no NAT, no peering (03 §2.3 B, §3.1)."
+  description = "Separate runner VPC sphincs-runners: no IGW, no NAT, no peering (03 §2.3 B, §3.1)."
   type        = string
   default     = "10.43.0.0/16"
 }

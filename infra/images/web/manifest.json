@@ -7,7 +7,7 @@
     "build": "dist/api-host/api-host-<version>.tar.gz",
     "install": "api-host-<version>/host/install.sh",
     "contains": ["host/install.sh", "systemd units", "litestream config", "bun (linux-arm64)", "bundled API"],
-    "env_file": "/etc/shrincs/api.env",
+    "env_file": "/etc/sphincs/api.env",
     "env_contract": "infra/host/README.md",
     "port": 8080
   },

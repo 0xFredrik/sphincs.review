@@ -2,7 +2,7 @@
 // published rules (checker `deriveFinding` + `pointsForOutcomes`) assign to every decided finding, and append the
 // difference to the ledger: new entries for newly decided outcomes, reversal entries when an outcome changed.
 // Entries are never edited or deleted. Runs inside the API so the ledger stays the single source of credit.
-import { FOLLOW_UP_SUBJECT_PREFIX, deriveFinding, pointsForOutcomes, reconcileLedger, splitHalfEven, type FindingBundle, type FindingOutcome, type LedgerDraft, type PointsPolicy, type RepoContent } from "@shrincs/checker";
+import { FOLLOW_UP_SUBJECT_PREFIX, deriveFinding, pointsForOutcomes, reconcileLedger, splitHalfEven, type FindingBundle, type FindingOutcome, type LedgerDraft, type PointsPolicy, type RepoContent } from "@sphincs/checker";
 import type { Ctx } from "./context.ts";
 import { all, get } from "./db.ts";
 import { postLedger } from "./ops.ts";

@@ -10,7 +10,7 @@ import { sign } from "../host/src/sigv4.ts";
 import { decompress, parseManifest, readTar } from "../lambdas/result-collector/result.ts";
 
 const AGENT_DIR = resolve(import.meta.dirname, "../images/runner/agent");
-const AGENT = join(AGENT_DIR, "shrincs-agent.py");
+const AGENT = join(AGENT_DIR, "sphincs-agent.py");
 const HARNESS = join(AGENT_DIR, "run-harness.sh");
 
 const has = (cmd: string, args: string[]) => spawnSync(cmd, args, { stdio: "ignore" }).status === 0;
@@ -24,13 +24,13 @@ if (!ZSTD) console.warn("runner-agent.test.ts: zstd CLI not found; skipping the 
 function py(snippet: string, input = ""): Buffer {
   const prelude = [
     "import importlib.util, json, sys",
-    "spec = importlib.util.spec_from_file_location('shrincs_agent', sys.argv[1])",
+    "spec = importlib.util.spec_from_file_location('sphincs_agent', sys.argv[1])",
     "A = importlib.util.module_from_spec(spec); spec.loader.exec_module(A)",
   ].join("\n");
   return execFileSync("python3", ["-I", "-B", "-c", `${prelude}\n${snippet}`, AGENT], { input, maxBuffer: 64 * 1024 * 1024 });
 }
 
-describe.skipIf(!PY)("shrincs-agent.py", () => {
+describe.skipIf(!PY)("sphincs-agent.py", () => {
   it("passes its unit tests (python3 -I -m unittest)", () => {
     const r = spawnSync("python3", ["-I", "-B", "-W", "error", "-m", "unittest", "discover", "-s", AGENT_DIR, "-p", "test_agent.py"], { encoding: "utf8" });
     expect(r.status, r.stderr).toBe(0);
@@ -51,7 +51,7 @@ describe.skipIf(!PY)("shrincs-agent.py", () => {
   });
 
   it.skipIf(!ZSTD)("writes a result.tar.zst the result-collector parses", () => {
-    const manifest = { schema: "shrincs-result-1", instance_id: "i-0123456789abcdef0", job_type: "harness-untrusted", status: "failed", exit_code: 1, duration_s: 12.5 };
+    const manifest = { schema: "sphincs-result-1", instance_id: "i-0123456789abcdef0", job_type: "harness-untrusted", status: "failed", exit_code: 1, duration_s: 12.5 };
     const log = "line 1\n\x1b[31mred\x1b[0m\n".repeat(1000);
     const out = py(
       [
@@ -68,7 +68,7 @@ describe.skipIf(!PY)("shrincs-agent.py", () => {
   });
 
   it.skipIf(!ZSTD)("writes host.txt (quarantine test jobs) as a member the collector accepts", () => {
-    const manifest = { schema: "shrincs-result-1", instance_id: "i-0123456789abcdef0", job_type: "harness-untrusted", status: "error", exit_code: 3, duration_s: 2 };
+    const manifest = { schema: "sphincs-result-1", instance_id: "i-0123456789abcdef0", job_type: "harness-untrusted", status: "error", exit_code: 3, duration_s: 2 };
     const out = py(
       [
         "m = json.loads(sys.stdin.read())",
@@ -86,7 +86,7 @@ describe.skipIf(!PY)("shrincs-agent.py", () => {
     const out = py(
       [
         "import os",
-        "m = {'schema': 'shrincs-result-1', 'instance_id': 'i-0123456789abcdef0', 'job_type': 'harness-untrusted', 'status': 'passed', 'exit_code': 0, 'duration_s': 1}",
+        "m = {'schema': 'sphincs-result-1', 'instance_id': 'i-0123456789abcdef0', 'job_type': 'harness-untrusted', 'status': 'passed', 'exit_code': 0, 'duration_s': 1}",
         "archive, shrunk = A.build_result(A.RealOps(), m, os.urandom(400000), 150000, 0)",
         "assert shrunk and len(archive) <= 150000",
         "sys.stdout.buffer.write(archive)",
@@ -99,7 +99,7 @@ describe.skipIf(!PY)("shrincs-agent.py", () => {
 
   it("signs like host/src/sigv4.ts (session token, If-None-Match, ':' in the key encoded as %3A)", () => {
     const key = "results/AROAEXAMPLE123456789:i-0123456789abcdef0/result.tar.zst";
-    const host = "shrincs-results.s3.us-east-1.amazonaws.com";
+    const host = "sphincs-results.s3.us-east-1.amazonaws.com";
     const body = "result-bytes";
     const date = new Date("2026-12-10T12:34:56Z");
     const creds = { accessKeyId: "ASIAEXAMPLE", secretAccessKey: "secret/key+x", sessionToken: "token//abc==" };
@@ -153,7 +153,7 @@ describe.skipIf(!BASH)("run-harness.sh", () => {
     }
     if (opts.rawTarball) writeFileSync(join(input, "input.tar.gz"), opts.rawTarball);
     else execFileSync("tar", ["-czf", join(input, "input.tar.gz"), "-C", join(root, "stage"), "repo-abc"]);
-    const job = { schema: "shrincs-job-1", job_id: "j", instance_id: "i-0123456789abcdef0", job_type: "harness-untrusted", timeout_minutes: 15, evidence_dirs: dirs, test: null };
+    const job = { schema: "sphincs-job-1", job_id: "j", instance_id: "i-0123456789abcdef0", job_type: "harness-untrusted", timeout_minutes: 15, evidence_dirs: dirs, test: null };
     writeFileSync(join(input, "job.json"), opts.jobRaw ?? JSON.stringify(job));
     return { root, input, work };
   }
@@ -161,7 +161,7 @@ describe.skipIf(!BASH)("run-harness.sh", () => {
   function run(env: { input: string; work: string }) {
     const r = spawnSync("bash", [HARNESS], {
       encoding: "utf8",
-      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", SHRINCS_HARNESS_INPUT: env.input, SHRINCS_HARNESS_WORK: env.work },
+      env: { PATH: process.env.PATH ?? "/usr/bin:/bin", SPHINCS_HARNESS_INPUT: env.input, SPHINCS_HARNESS_WORK: env.work },
       timeout: 30000,
     });
     return { code: r.status, out: r.stdout + r.stderr };
@@ -175,7 +175,7 @@ describe.skipIf(!BASH)("run-harness.sh", () => {
     const s = setup({ [`${E1}/run.sh`]: "echo in-$(basename $(dirname $PWD)); exit 0\n", [`${E2}/notes.txt`]: "x" }, [E1, E2, E3]);
     const r = run(s);
     expect(r.code, r.out).toBe(0);
-    expect(r.out).toContain(`===== shrincs-harness: begin ${E1} =====\nin-FND-000001\n===== shrincs-harness: end ${E1} result=pass exit=0 =====`);
+    expect(r.out).toContain(`===== sphincs-harness: begin ${E1} =====\nin-FND-000001\n===== sphincs-harness: end ${E1} result=pass exit=0 =====`);
     expect(r.out).toContain(`end ${E2} result=skip (no run.sh)`);
     expect(r.out).toContain(`end ${E3} result=skip (no such dir)`);
     expect(r.out).toContain("ran=1 failed=0");
@@ -204,7 +204,7 @@ describe.skipIf(!BASH)("run-harness.sh", () => {
     const r = run(setup({ [`${E1}/notes.txt`]: "x" }, [E1, E2]));
     expect(r.code, r.out).toBe(5);
     expect(r.out).toContain("ran=0 failed=0");
-    expect(r.out).toContain("shrincs-harness: nothing ran (no evidence dir had a run.sh)");
+    expect(r.out).toContain("sphincs-harness: nothing ran (no evidence dir had a run.sh)");
     expect(run(setup({}, [])).code).toBe(0);
     // A refused dir with nothing else run stays a failure (1), not "nothing ran".
     const outside = mkdtempSync(join(tmpdir(), "outside-"));
@@ -215,12 +215,12 @@ describe.skipIf(!BASH)("run-harness.sh", () => {
   it("exits 3 when the tarball does not unpack", () => {
     const r = run(setup({}, [E1], { rawTarball: Buffer.from("not a tarball") }));
     expect(r.code, r.out).toBe(3);
-    expect(r.out).toContain("shrincs-harness: unpack failed");
+    expect(r.out).toContain("sphincs-harness: unpack failed");
   });
 
   it("exits 4 on a bad job file", () => {
     expect(run(setup({}, [E1], { jobRaw: "{" })).code).toBe(4);
-    expect(run(setup({}, [], { jobRaw: JSON.stringify({ schema: "shrincs-job-1", evidence_dirs: ["../../etc"] }) })).code).toBe(4);
-    expect(run(setup({}, [], { jobRaw: JSON.stringify({ schema: "shrincs-job-1" }) })).code).toBe(4);
+    expect(run(setup({}, [], { jobRaw: JSON.stringify({ schema: "sphincs-job-1", evidence_dirs: ["../../etc"] }) })).code).toBe(4);
+    expect(run(setup({}, [], { jobRaw: JSON.stringify({ schema: "sphincs-job-1" }) })).code).toBe(4);
   });
 });

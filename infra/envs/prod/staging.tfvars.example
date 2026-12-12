@@ -1,8 +1,9 @@
+account_id = "123456789012" # Replace with your own AWS account ID.
 # First test deploy: staging + artifacts only. Nothing at the apex or www is created or changed.
 # Copy to staging.tfvars (gitignored) and fill the operator values.
 
-site_hostnames     = ["staging.shrincs.review"]
-artifacts_hostname = "artifacts.shrincs.review"
+site_hostnames     = ["staging.sphincs.review"]
+artifacts_hostname = "artifacts.sphincs.review"
 launch             = false
 enable_prelaunch_brokers          = true
 
@@ -11,9 +12,9 @@ enable_orchestrator = false
 enable_auto_reviewer = false # ADR 0035: true adds the auto-reviewer Lambda, role, alarms and the API host invoke grant (adds only)
 enable_github       = false
 
-alert_email = "ops+alerts@shrincs.review" # owner decision; received by SES and forwarded (infra/docs/runbooks/mail.md)
+alert_email = "ops+alerts@sphincs.review" # replace with a monitored address
 
-# Upload the release first: s3://shrincs-review-artifacts-<account>/releases/api-host/<version>.tar.gz
+# Upload the release first: s3://sphincs-review-artifacts-<account>/releases/api-host/<version>.tar.gz
 api_release_version = "0.1.0"
 api_release_sha256  = "0000000000000000000000000000000000000000000000000000000000000000"
 

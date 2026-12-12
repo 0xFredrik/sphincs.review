@@ -38,7 +38,7 @@ const scoring = [
 ].map((r) => ({ ...r, row: bySeverity(r.key) })).filter((r): r is typeof r & { row: Record<string, number> } => r.row !== null);
 const sentence = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 ---
-<Base title="Leaderboard" description="Who has earned points in the open security review of SHRINCS, and everyone who has taken part.">
+<Base title="Leaderboard" description="Who has earned points in the open security review of SPHINCS, and everyone who has taken part.">
   <div class="page-head">
     <h1>Leaderboard</h1>
     <p class="lede" data-lb-rules>Credit goes to people, never to agents. Points are posted only after a verified outcome, and refuted findings cost points.

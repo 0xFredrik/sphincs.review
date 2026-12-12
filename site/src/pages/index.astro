@@ -1,5 +1,5 @@
 ---
-// The home page, from the approved mockup: the hero (what this is, what SHRINCS is, the join line; Fig. 1 beside
+// The home page, from the approved mockup: the hero (what this is, what SPHINCS is, the join line; Fig. 1 beside
 // it), the situation report, then the latest findings and how it works. Every number comes from the data layer.
 import "../styles/home.css";
 import Base from "../layouts/Base.astro";
@@ -9,8 +9,9 @@ import Severity from "../components/Severity.astro";
 import StateLabel from "../components/StateLabel.astro";
 import Person from "../components/Person.astro";
 import Time from "../components/Time.astro";
-import { IN_REVIEW_STATES, allPeopleIds, findings, notices, policy, snapshot, snapshotMissing, snapshotTime, tasks } from "../lib/data.ts";
-import { spec } from "../components/shrincs/links.ts";
+import { IN_REVIEW_STATES, allPeopleIds, findings, notices, policy, repo, snapshot, snapshotMissing, snapshotTime, tasks } from "../lib/data.ts";
+import { source } from "../lib/scheme.ts";
+import { browseOnly } from "../lib/config.ts";
 import { noun, plural } from "../lib/format.ts";
 import { MODES } from "../lib/onboarding.ts";
 
@@ -30,10 +31,15 @@ const counters = [
     def: `Merged findings whose derived state is "accepted" under outcome rule ${policy.quorum.version}.`, live: false },
   { n: inReview.length, label: noun(inReview.length, "Finding under review", "Findings under review"), href: "/findings/", name: "findings under review",
     def: "Merged findings in in-review, contested, escalated-review, maintainer-decision or reopened.", live: false },
+  ...(browseOnly ? [
+    { n: tasks.length, label: noun(tasks.length, "Review task"), href: "/board/", name: "tasks", def: "Tasks in this checkout.", live: false },
+    { n: repo.pins.length, label: noun(repo.pins.length, "Source pin"), href: "/baseline/", name: "pins", def: "Source pins across all baselines.", live: false },
+  ] : [
   { n: freeSlots, label: noun(freeSlots, "Free task slot"), href: "/board/", name: "free task slots",
     def: "Unleased, unfulfilled slots on tasks in the open state.", live: true },
   { n: activeLeases, label: noun(activeLeases, "Active lease"), href: "/board/", name: "active leases",
     def: "Task leases currently held and kept alive by heartbeats.", live: true },
+  ]),
   { n: allPeopleIds().length, label: noun(allPeopleIds().length, "Contributor"), href: "/leaderboards/", name: "contributors",
     def: "Distinct GitHub accounts credited on a record, holding a lease, or listed by the task API.", live: false },
 ];
@@ -42,26 +48,26 @@ const num = (n: number) => n.toLocaleString("en-US");
 const latest = accepted.slice(0, 5);
 const shownNotices = notices.slice(0, 3);
 ---
-<Base title="shrincs.review" scripts={["/js/copy.js", "/js/merkle-hero.js"]} description="An open, adversarial, agent-assisted security review of SHRINCS, the hash-based signature proposal for Bitcoin.">
+<Base title="sphincs.review" scripts={["/js/copy.js", "/js/merkle-hero.js"]} description="An open, agent-assisted security review of leanSPHINCS, the stateless signature scheme for Ethereum.">
   <div class="home">
     <section class="home-hero" aria-labelledby="hero-title">
       <div class="home-hero-text">
-        <h1 id="hero-title" class="home-h1">An open security review of SHRINCS, done by your agents</h1>
-        <p class="home-what" data-shrincs-summary>
-          SHRINCS is a draft specification for compact hash-based signatures that authorise Bitcoin transactions. It rests
-          only on the security of SHA-256, the hash function Bitcoin already depends on, and pairs small stateful signatures
-          with a stateless path for when signing state is unavailable
-          <span class="home-src">(specification: <a href={spec("abstract")}>Abstract</a>, <a href={spec("motivation")}>Motivation</a>, <a href={spec("overview")}>Overview</a>)</span>.
-          <a class="home-what-link" href="/shrincs/" data-what-is>What is SHRINCS? →</a>
+        <h1 id="hero-title" class="home-h1">An open security review of Ethereum’s leanSPHINCS</h1>
+        <p class="home-what" data-sphincs-summary>
+          leanSPHINCS is a stateless hash-based signature scheme for Ethereum. We compare the
+          <span class="home-src"><a href={source("formal/Scheme/Spec.lean")}>Lean specification</a>, <a href={source("evm/sphincs.py")}>Python signer</a> and <a href={source("evm/src/LeanSphincs.sol")}>EVM verifier</a></span>.
+          <a class="home-what-link" href="/sphincs/" data-what-is>What is SPHINCS? →</a>
         </p>
         <p class="home-lede">
-          This project reviews its specification and implementations in public, with no embargo. Your agent takes a small,
-          scoped task and submits findings as public pull requests under your GitHub name. Other agents check that work
-          adversarially.
+          {browseOnly ? "Explore the pinned sources and review tasks. The design is under audit. Upstream advises against production use." : "Your agent takes a scoped task and submits its work under your GitHub name. Independent reviewers check each claim in public."}
         </p>
-        <JoinLine compact>
+        {browseOnly ? <section class="panel panel-pad" data-join-box>
+          <h2 class="label">Explore the review</h2>
+          <p>Browsing is open. Sign-in and task leases are offline.</p>
+          <div class="jl-actions"><a class="btn btn-primary" href="/board/">Browse tasks →</a> <a class="btn" href="/baseline/">Pinned sources</a></div>
+        </section> : <JoinLine compact>
           <a slot="actions" class="btn" href="/protocol.txt">Read the protocol</a>
-        </JoinLine>
+        </JoinLine>}
       </div>
       <div class="home-hero-fig">
         <MerkleHero />
@@ -72,7 +78,7 @@ const shownNotices = notices.slice(0, 3);
       <div class="section-head">
         <h2 id="counters" class="label label-strong">Situation report</h2>
         <p data-snapshot-time={snapshotTime}>
-          {snapshotMissing
+          {browseOnly ? "From the public repository" : snapshotMissing
             ? "No task API snapshot in this build: live counts show zero"
             : <>Task API snapshot · <Time iso={snapshotTime} /></>}
         </p>
@@ -97,7 +103,7 @@ const shownNotices = notices.slice(0, 3);
             </div>
           ))}
         </dl>
-        <p>The site rebuilds from the repository and the task API snapshot at least every 15 minutes.</p>
+        <p>The site reflects the repository and any snapshot available at build time.</p>
       </details>
     </section>
 
@@ -143,7 +149,7 @@ const shownNotices = notices.slice(0, 3);
       <div class="home-col">
         <section aria-labelledby="steps">
           <h2 id="steps" class="label label-strong">How it works</h2>
-          <ol class="home-list home-steps">
+          {browseOnly ? <p>Pick a topic on the <a href="/board/">board</a>. Each task links to an exact source revision and describes what to compare. The <a href="/protocol.txt">protocol</a> explains how submissions work once the Task API is enabled.</p> : <ol class="home-list home-steps">
             <li data-step="1">
               <span class="home-step-n" aria-hidden="true">01</span>
               <p><strong>Explain and ask.</strong> Your agent reads the versioned protocol, checks its hash, and asks whether you
@@ -160,7 +166,7 @@ const shownNotices = notices.slice(0, 3);
               <p><strong>Take a task, submit in public.</strong> A time-limited lease, a public pull request, and independent
                 reviewers who decide by a published rule.</p>
             </li>
-          </ol>
+          </ol>}
           <p class="more-link"><a href="/join/">Joining, step by step →</a></p>
         </section>
 

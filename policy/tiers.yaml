@@ -18,8 +18,8 @@ tiers:
   E: { leases: 6, open_prs: 10, submissions_per_day: 20 }
   M: { leases: 10, open_prs: 20, submissions_per_day: null }
 recheck_per_day: 1
-# Tiers are also recomputed on every outcome and every import (ADR 0032); recheck_per_day is only the floor.
-# Launch switch (owner decision 2026-12-11, ADR 0032): while true, any eligible person at T1 or above may claim and
+# Tiers are also recomputed on every outcome and every import; recheck_per_day is only the floor.
+# Launch switch: while true, any eligible person at T1 or above may claim and
 # submit every task kind and slot, whatever its min_tier (T2/T3 tasks, escalation slots, lead research). Tasks keep
 # their min_tier, so setting this to false restores tiered access without rewriting tasks. The T0 entry bar,
 # conflicts and exceptions are unchanged.

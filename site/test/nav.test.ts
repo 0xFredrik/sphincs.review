@@ -11,8 +11,8 @@ const ROUTES = [...(spec.match(/const ROUTES = \[([\s\S]*?)\];/)?.[1] ?? "").mat
 
 describe("navigation table", () => {
   it("has exactly the six entries, in the owner's order", () => {
-    expect(NAV.map((e) => e.label)).toEqual(["Findings", "Board", "Leaderboard", "What is SHRINCS?", "Join", "About"]);
-    expect(NAV.map((e) => e.href)).toEqual(["/findings/", "/board/", "/leaderboards/", "/shrincs/", "/join/", "/about/"]);
+    expect(NAV.map((e) => e.label)).toEqual(["Findings", "Board", "Leaderboard", "What is SPHINCS?", "Join", "About"]);
+    expect(NAV.map((e) => e.href)).toEqual(["/findings/", "/board/", "/leaderboards/", "/sphincs/", "/join/", "/about/"]);
     expect(new Set(NAV.map((e) => e.id)).size).toBe(6);
   });
 
@@ -59,7 +59,7 @@ describe("navigation table", () => {
       "/leads/": "findings", "/leads/LEAD-000001/": "findings", "/graveyard/": "findings",
       "/board/kind/area-review/": "board", "/activity/": "board", "/activity/findings/": "board",
       "/leaderboards/reviews/30d/": "leaderboard", "/people/": "leaderboard", "/people/alice-fixture/": "leaderboard",
-      "/baseline/": "shrincs", "/learn/": "shrincs",
+      "/baseline/": "sphincs", "/learn/": "sphincs",
       "/about/independence/": "about", "/about/governance/": "about", "/about/licenses/": "about", "/status/": "about", "/notices/": "about",
       "/notices/NOT-000001/": "about", "/audit/": "about", "/audit/op/claim/": "about", "/orchestrator/": "about", "/data/": "about",
     };
@@ -69,11 +69,11 @@ describe("navigation table", () => {
     }
   });
 
-  it("sends node pages by id prefix: TASK and REV to Board; SPC, CON and PIN to What is SHRINCS?", () => {
+  it("sends node pages by id prefix: TASK and REV to Board; SPC, CON and PIN to What is SPHINCS?", () => {
     const cases: Record<string, string> = {
       "/node/TASK-000001/": "board", "/node/REV-000001/": "board",
-      "/node/SPC-state-management/": "shrincs", "/node/CON-merkle-tree/": "shrincs", "/node/PIN-R0-bip/": "shrincs",
-      "/node/IMP-bip-impl/": "shrincs", "/node/COD-bip-impl-sign/": "shrincs",
+      "/node/SPC-profiles/": "sphincs", "/node/CON-merkle-tree/": "sphincs", "/node/PIN-R0-spec/": "sphincs",
+      "/node/IMP-signer/": "sphincs", "/node/COD-signer-sign/": "sphincs",
       "/node/FND-000001/": "findings", "/node/QST-000001/": "findings", "/node/LEAD-000001/": "findings", "/node/GRV-000001/": "findings", "/node/DEC-000002/": "findings",
     };
     for (const [path, id] of Object.entries(cases)) {

@@ -127,7 +127,7 @@ describe("internal HMAC routes", () => {
     expect(meta("property", "og:image")).toBe(`${env.ctx.config.siteOrigin}/og.png`);
     expect(meta("property", "og:image")).toMatch(/^https:\/\//);
     expect([meta("property", "og:image:width"), meta("property", "og:image:height")]).toEqual(["1200", "630"]);
-    expect(meta("property", "og:title")).toBe(`[UNVERIFIED CLAIM] ${fnd} · shrincs.review`);
+    expect(meta("property", "og:title")).toBe(`[UNVERIFIED CLAIM] ${fnd} · sphincs.review`);
     for (const k of ["og:type", "og:site_name", "og:description", "og:image:alt"]) expect(meta("property", k), k).toBeTruthy();
     expect(meta("name", "twitter:card")).toBe("summary_large_image");
     expect(meta("name", "twitter:image")).toBe(meta("property", "og:image"));
@@ -160,7 +160,7 @@ describe("internal HMAC routes", () => {
 
 describe("audit log (REQ-611/612/614)", () => {
   it("is hash-chained, append-only, paged, free of secrets; rebuild reproduces leases/IDs/ledger", async () => {
-    const dir = mkdtempSync(join(tmpdir(), "shrincs-api-"));
+    const dir = mkdtempSync(join(tmpdir(), "sphincs-api-"));
     const env = makeEnv({ dbPath: join(dir, "a.sqlite") });
     const t = await contributor(env, 430, "aud");
     const l = (await (await env.req("POST", "/api/v1/leases/claim", { token: t, body: { agent: AGENT, task: "TASK-000001" } })).json()) as any;
@@ -196,7 +196,7 @@ describe("audit log (REQ-611/612/614)", () => {
     expect(byObj.entries.length).toBeGreaterThan(3);
 
     // export -> rebuild into a fresh DB -> compare
-    const out = mkdtempSync(join(tmpdir(), "shrincs-export-"));
+    const out = mkdtempSync(join(tmpdir(), "sphincs-export-"));
     const ex = exportData(env.ctx, out, 5);
     const manifest = JSON.parse(readFileSync(join(out, "api-manifest.json"), "utf8"));
     expect(manifest.chain_ok).toBe(true);
@@ -250,7 +250,7 @@ describe("ledger, reports, badge actions, admin", () => {
   it("admin: reassign only expired/released, revoke active with public reason, approve-runner, control actions", async () => {
     const env = makeEnv();
     const m = await env.browserSignIn(1, "maint");
-    const mh = { cookie: m.cookie, origin: "https://shrincs.review", "x-csrf-token": m.csrf };
+    const mh = { cookie: m.cookie, origin: "https://sphincs.review", "x-csrf-token": m.csrf };
     const t = await contributor(env, 460, "adm");
     const l = (await (await env.req("POST", "/api/v1/leases/claim", { token: t, body: { agent: AGENT, task: "TASK-000001" } })).json()) as any;
     expect(await (await env.req("POST", `/api/v1/admin/leases/${l.lease.id}/reassign`, { headers: mh, body: { reason: "requeue" } })).json()).toMatchObject({ error: "invalid-input" });
@@ -297,7 +297,7 @@ describe("ledger, reports, badge actions, admin", () => {
 describe("public reads", () => {
   it("protocol, status, tasks with live counts, leases, snapshot are cached 15 s", async () => {
     const env = makeEnv();
-    const p = (await (await env.req("GET", "/api/v1/protocol/0.3.2")).json()) as any;
+    const p = (await (await env.req("GET", "/api/v1/protocol/1.0.0")).json()) as any;
     expect(p.sha256).toBe(sha256(p.text));
     expect((await env.req("GET", "/api/v1/protocol/9.9.9")).status).toBe(404);
     const t = await contributor(env, 470, "pub");
@@ -312,7 +312,7 @@ describe("public reads", () => {
     const leases = (await (await env.req("GET", "/api/v1/leases")).json()) as any;
     expect(leases.leases).toHaveLength(1);
     const snap = (await (await env.req("GET", "/api/v1/snapshot")).json()) as any;
-    expect(snap.schema).toBe("shrincs-api-snapshot/1");
+    expect(snap.schema).toBe("sphincs-api-snapshot/1");
     expect(snap.people[0]).not.toHaveProperty("capability");
     expect(Object.keys(snap)).toEqual(["schema", "generated_at", "status", "tasks", "leases", "audit", "ledger", "people", "intake", "orchestrator_runs", "follow_ups", "implementer", "designations"]);
   });

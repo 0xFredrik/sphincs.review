@@ -11,7 +11,7 @@ when **all** of these hold:
 
 1. The candidate has held tier **T3 for at least 60 days**, **or** holds the expert badge.
 2. The candidate has **at least 50 reviews that matched final verdicts**.
-3. The candidate has **no SHRINCS conflict**: not in `governance/conflicts.yaml` (REQ-204).
+3. The candidate has **no SPHINCS conflict**: not in `governance/conflicts.yaml` (REQ-204).
 4. The appointing maintainer records a **public reason** in the PR that adds the roster entry.
 
 Maintainers approve platform PRs, veto or reopen decisions with a public reason (C15, REQ-208), grant badges, set
@@ -31,9 +31,9 @@ modules (C24) and signs off `proved-by` links on security theorems. Four paths:
 | 4. Owner discretion | Granted by the owner with a one-line public reason. |
 
 A maintainer may revoke a badge with a public reason. A badge is suspended automatically, pending review, after an
-independence violation. People in the conflicts register never hold a badge role that decides SHRINCS findings.
+independence violation. People in the conflicts register never hold a badge role that decides SPHINCS findings.
 
 ## Tier overrides (REQ-213)
 
 A maintainer may raise or lower a contributor's tier with a public reason, recorded as an entry with an expiry date
-in `governance/exceptions.yaml` (GOVERNANCE.md, ADR 0019); expired entries fall back to the computed tier. Drops caused by reversed verdicts and the T1 finding-lease probation are automatic.
+in `governance/exceptions.yaml` (GOVERNANCE.md); expired entries fall back to the computed tier. Drops caused by reversed verdicts and the T1 finding-lease probation are automatic.

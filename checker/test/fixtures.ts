@@ -10,8 +10,8 @@ import { loadPolicy } from "../src/policy.ts";
 export const ROOT = fileURLToPath(new URL("../..", import.meta.url));
 export const policy = loadPolicy(ROOT);
 
-export const COMMIT = "5a6878a03bb9e7be713b310f3d7ca31d8a05ec14";
-export const BLOB = "0aa1d997043ebfba4ab4db665eab65dbdb66bee3";
+export const COMMIT = "a6d1db60a25539857124079b45ddc0c08d9fca65";
+export const BLOB = "e0a05f3f0523de74b735e7e696c282b4bf7a1022";
 export const SHA = "a".repeat(40);
 
 export const agent = (autonomy: "autopilot" | "supervised" | "manual" = "supervised") => ({
@@ -41,7 +41,7 @@ export function common(id: string, type: string, extra: Record<string, unknown> 
   };
 }
 
-export function pinRec(key = "bip", extra: Partial<PinFrontMatter> = {}): RecordFile<PinFrontMatter> {
+export function pinRec(key = "spec", extra: Partial<PinFrontMatter> = {}): RecordFile<PinFrontMatter> {
   return rec(`baseline/R0/PIN-R0-${key}.md`, {
     id: `PIN-R0-${key}`,
     type: "baseline-pin",
@@ -50,13 +50,13 @@ export function pinRec(key = "bip", extra: Partial<PinFrontMatter> = {}): Record
     key,
     baseline: "R0",
     role: "spec",
-    repo: "SHRINCS/shrincs-bip",
+    repo: "ethereum/lean-sphincs",
     commit: COMMIT,
     object_format: "sha1",
-    paths: { "SHRINCS.md": BLOB },
+    paths: { "formal/Scheme/Spec.lean": BLOB },
     license: "CC0-1.0 OR MIT",
     family: "A",
-    bip_window: COMMIT,
+    spec_commit: COMMIT,
     constant_time_claim: false,
     date_pinned: "2026-12-10",
     ...extra,
@@ -68,8 +68,8 @@ export function spcRec(slug: string, extra: Record<string, unknown> = {}): Recor
     `graph/spec/SPC-${slug}.md`,
     common(`SPC-${slug}`, "spec-section", {
       baseline: "R0",
-      pins: [{ pin: "PIN-R0-bip", path: "SHRINCS.md", blob: BLOB, lines: "1-10" }],
-      links: [{ type: "part-of", target: "PIN-R0-bip" }],
+      pins: [{ pin: "PIN-R0-spec", path: "formal/Scheme/Spec.lean", blob: BLOB, lines: "1-10" }],
+      links: [{ type: "part-of", target: "PIN-R0-spec" }],
       ...extra,
     }) as unknown as CommonFrontMatter,
   );

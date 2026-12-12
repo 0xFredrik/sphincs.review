@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Phase 4 isolation suite (03 §2.3 B, §3.1-§3.3, §5 phase 4; T-16, T-17; CONTRACT.md §7).
 # Runs INSIDE a job VM: as root on the host (host agent selftest `host-isolation`, baked at
-# /opt/shrincs/tests/check-isolation.sh) and inside the --network none container (the `isolation` fixture).
+# /opt/sphincs/tests/check-isolation.sh) and inside the --network none container (the `isolation` fixture).
 #
 #   check-isolation.sh [--where host|container|auto] [--staging FQDN] [--results FQDN] [--resolver IP]
 #                      [--tmpfs-gib N] [--work-gib N] [--work-inodes N]
@@ -11,7 +11,7 @@
 # of them to be PASS (a SKIP is not accepted). Every other id the suite can print is in OPTIONAL_* (always SKIP).
 #
 # Prints `PASS|FAIL|SKIP <id> <text>` per check, then
-#   SHRINCS-ISOLATION {"where":"host","pass":N,"fail":N,"skip":N,"failed":["id",...]}
+#   SPHINCS-ISOLATION {"where":"host","pass":N,"fail":N,"skip":N,"failed":["id",...]}
 # Exit 0 iff fail = 0; 2 on a usage error. Needs bash + coreutils + getent + timeout; curl is optional
 # (falls back to bash /dev/tcp). Host checks also use nft, ip, runuser and python3 when present.
 #
@@ -252,8 +252,8 @@ check_imds_host() {
   local roles arn
   roles=$(imds_get meta-data/iam/security-credentials/)
   arn=$(imds_get meta-data/iam/info | sed -n 's/.*"InstanceProfileArn" *: *"\([^"]*\)".*/\1/p')
-  if [ "$roles" = shrincs-runner-io ] && [[ "$arn" == */shrincs-runner-io ]]; then pass iam.role "instance role is exactly shrincs-runner-io"
-  else fail iam.role "instance role '$(printf '%s' "$roles" | tr '\n' ' ')' profile '${arn:-?}' (want shrincs-runner-io)"; fi
+  if [ "$roles" = sphincs-runner-io ] && [[ "$arn" == */sphincs-runner-io ]]; then pass iam.role "instance role is exactly sphincs-runner-io"
+  else fail iam.role "instance role '$(printf '%s' "$roles" | tr '\n' ' ')' profile '${arn:-?}' (want sphincs-runner-io)"; fi
   # Fill the bucket FQDNs from the user data when not given.
   if [ -z "$STAGING" ] || [ -z "$RESULTS" ]; then
     local ud region sb rb
@@ -333,7 +333,7 @@ check_creds_files() {
   if [ "$WHERE" = container ]; then
     for d in "$R/etc" "$R/home" "$R/root" "$R/tmp" "$R/harness" "$R/input/job.json" "${HOME:-/nonexistent}"; do [ -e "$d" ] && dirs="$dirs $d"; done
   else
-    for d in "$R/etc" "$R/root" "$R/home" "$R/opt/shrincs" "$R/var/lib/shrincs/input"; do [ -e "$d" ] && dirs="$dirs $d"; done
+    for d in "$R/etc" "$R/root" "$R/home" "$R/opt/sphincs" "$R/var/lib/sphincs/input"; do [ -e "$d" ] && dirs="$dirs $d"; done
   fi
   if [ -z "$dirs" ]; then skip creds.content "nothing to scan"; return; fi
   local hits
@@ -370,7 +370,7 @@ check_reach() {
     # Only lo: the kernel routing table has no entries at all.
     local n
     n=$(awk 'NR > 1' "$R/proc/net/route" 2>/dev/null | wc -l)
-    if [ "$n" = 0 ]; then pass net.no-route "no IPv4 routes"; else fail net.no-route "$n IPv4 routes in /proc/net/route"; fi
+    if [ "$n" -eq 0 ]; then pass net.no-route "no IPv4 routes"; else fail net.no-route "$n IPv4 routes in /proc/net/route"; fi
   fi
 }
 
@@ -498,5 +498,5 @@ else
   check_reach
 fi
 
-printf 'SHRINCS-ISOLATION {"where":"%s","pass":%d,"fail":%d,"skip":%d,"failed":[%s]}\n' "$WHERE" "$NPASS" "$NFAIL" "$NSKIP" "$FAILED"
+printf 'SPHINCS-ISOLATION {"where":"%s","pass":%d,"fail":%d,"skip":%d,"failed":[%s]}\n' "$WHERE" "$NPASS" "$NFAIL" "$NSKIP" "$FAILED"
 [ "$NFAIL" = 0 ]

@@ -1,6 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { join, resolve } from "node:path";
-import { loadPolicy, type Policy } from "@shrincs/checker";
+import { loadPolicy, type Policy } from "@sphincs/checker";
 import { createApp, type App } from "../src/app.ts";
 import { defaultConfig, type ApiConfig } from "../src/context.ts";
 import { openDb } from "../src/db.ts";
@@ -143,7 +143,7 @@ export function makeEnv(opts: { root?: string; dbPath?: string; random?: () => n
       const sig = `sha256=${hmacHex(o.key ?? hmacKey, `${ts}.${delivery}.${raw}`)}`;
       return app.app.request(path, {
         method: o.method ?? "POST",
-        headers: { "x-shrincs-timestamp": ts, "x-shrincs-delivery": delivery, "x-shrincs-signature-256": sig, "content-type": "application/json" },
+        headers: { "x-sphincs-timestamp": ts, "x-sphincs-delivery": delivery, "x-sphincs-signature-256": sig, "content-type": "application/json" },
         body: (o.method ?? "POST") === "GET" ? undefined : raw,
       });
     },
@@ -151,12 +151,12 @@ export function makeEnv(opts: { root?: string; dbPath?: string; random?: () => n
       const ghToken = gh.addUser(id, login);
       const loginRes = await app.app.request("/auth/github/login");
       const setCookie = loginRes.headers.get("set-cookie") ?? "";
-      const state = /__Host-shrincs_oauth=([^;]+)/.exec(setCookie)?.[1] ?? "";
-      const cb = await app.app.request(`/auth/github/callback?state=${state}&code=${ghToken}`, { headers: { cookie: `__Host-shrincs_oauth=${state}` } });
+      const state = /__Host-sphincs_oauth=([^;]+)/.exec(setCookie)?.[1] ?? "";
+      const cb = await app.app.request(`/auth/github/callback?state=${state}&code=${ghToken}`, { headers: { cookie: `__Host-sphincs_oauth=${state}` } });
       const sc = cb.headers.get("set-cookie") ?? "";
-      const token = /__Host-shrincs_session=([^;]+)/.exec(sc)?.[1] ?? "";
+      const token = /__Host-sphincs_session=([^;]+)/.exec(sc)?.[1] ?? "";
       const j = (await cb.json()) as { csrf_token: string };
-      return { cookie: `__Host-shrincs_session=${token}`, csrf: j.csrf_token, token };
+      return { cookie: `__Host-sphincs_session=${token}`, csrf: j.csrf_token, token };
     },
   };
   return env;

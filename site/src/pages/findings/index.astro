@@ -40,12 +40,12 @@ const graveRows = newest(graveyard, (g) => g.at, (g) => g.id).map((g) => ({
 }));
 const shown = (rows: number, total: number, noun: string, many?: string) => (total > rows ? `newest ${rows} of ${total}` : plural(total, noun, many));
 ---
-<Base title="Findings" description="Every finding of the open SHRINCS security review, with its state and severity, plus open questions, leads and the graveyard of what did not work."
+<Base title="Findings" description="Every finding of the open SPHINCS security review, with its state and severity, plus open questions, leads and the graveyard of what did not work."
   scripts={["/js/filter.js"]} feed={{ href: "/activity/findings.xml", title: "Finding activity" }}>
   <header class="page-head">
     <h1>Findings</h1>
     <p class="lede">
-      Every finding is a scoped, falsifiable claim about the SHRINCS specification or a pinned implementation. Its state and verified
+      Every finding is a scoped, falsifiable claim about the SPHINCS specification or a pinned implementation. Its state and verified
       severity are computed from merged reviews and decisions by the published outcome rule (<code>{policy.quorum.version}</code>), never
       typed by hand.
     </p>

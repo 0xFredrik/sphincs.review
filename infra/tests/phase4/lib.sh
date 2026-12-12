@@ -4,7 +4,7 @@
 #
 # Names come from `tofu -chdir=infra/envs/prod output -json` where an output exists, then from the module's
 # naming convention, and every one can be overridden from the environment:
-#   AWS_REGION (us-east-1)  NAME_PREFIX (shrincs-review)  ACCOUNT_ID
+#   AWS_REGION (us-east-1)  NAME_PREFIX (sphincs-review)  ACCOUNT_ID
 #   JOBS_TABLE  JOBS_QUEUE_URL  STAGING_BUCKET  RESULTS_BUCKET  FIS_TEMPLATE_ID  RUNNER_ROLE_ID
 #   DISPATCHER_LOG_GROUP  MAX_RUNNING_VMS (4)  JOB_TYPE (harness-untrusted)
 #   TOFU_OUTPUT_JSON (a file with the `tofu output -json` document, instead of running tofu)
@@ -15,7 +15,7 @@ P4_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_ROOT=$(cd "$P4_DIR/../../.." && pwd)
 export AWS_REGION=${AWS_REGION:-us-east-1}
 export AWS_PAGER=""
-NAME_PREFIX=${NAME_PREFIX:-shrincs-review}
+NAME_PREFIX=${NAME_PREFIX:-sphincs-review}
 JOB_TYPE=${JOB_TYPE:-harness-untrusted}
 P4_POLL_SECONDS=${P4_POLL_SECONDS:-15}
 FIXTURES_DIR=${FIXTURES_DIR:-$P4_DIR/fixtures}
@@ -73,10 +73,10 @@ resolve_names() {
   export JOBS_TABLE STAGING_BUCKET RESULTS_BUCKET JOBS_QUEUE_URL FIS_TEMPLATE_ID DISPATCHER_LOG_GROUP MAX_RUNNING_VMS
 }
 
-# Unique id of IAM role shrincs-runner-io: the per-VM S3 key prefix is `<role-id>:<instance-id>`.
+# Unique id of IAM role sphincs-runner-io: the per-VM S3 key prefix is `<role-id>:<instance-id>`.
 runner_role_id() {
   if [ -z "${RUNNER_ROLE_ID:-}" ]; then
-    RUNNER_ROLE_ID=$(awsj iam get-role --role-name shrincs-runner-io | jq -r .Role.RoleId) || die "iam get-role shrincs-runner-io failed"
+    RUNNER_ROLE_ID=$(awsj iam get-role --role-name sphincs-runner-io | jq -r .Role.RoleId) || die "iam get-role sphincs-runner-io failed"
     [[ "$RUNNER_ROLE_ID" =~ ^AROA[A-Z0-9]{8,}$ ]] || die "unexpected role id '$RUNNER_ROLE_ID'"
     export RUNNER_ROLE_ID
   fi
@@ -140,9 +140,9 @@ instance_state() {
 }
 is_gone() { case "$(instance_state "$1" 2>/dev/null)" in terminated|shutting-down) return 0 ;; *) return 1 ;; esac; }
 
-# console_lines <instance-id> -> the JSON part of every `SHRINCS-AGENT ` line on the serial console
+# console_lines <instance-id> -> the JSON part of every `SPHINCS-AGENT ` line on the serial console
 console_lines() {
-  awsj ec2 get-console-output --instance-id "$1" --latest | jq -r '.Output // ""' | tr -d '\r' | grep -o 'SHRINCS-AGENT {.*}' | sed 's/^SHRINCS-AGENT //' || true
+  awsj ec2 get-console-output --instance-id "$1" --latest | jq -r '.Output // ""' | tr -d '\r' | grep -o 'SPHINCS-AGENT {.*}' | sed 's/^SPHINCS-AGENT //' || true
 }
 
 # fixture_sha <name> -> sha256 from FIXTURES_DIR/fixtures.txt (written by make-fixtures.sh)

@@ -67,7 +67,7 @@ resource "github_repository_ruleset" "main" {
 
     pull_request {
       allowed_merge_methods             = ["squash"] # REQ-541/751: one squash commit keeps the trailers
-      required_approving_review_count   = 0          # approvals are counted by shrincs-gate; CODEOWNERS paths still need maintainers
+      required_approving_review_count   = 0          # approvals are counted by sphincs-gate; CODEOWNERS paths still need maintainers
       require_code_owner_review         = true
       dismiss_stale_reviews_on_push     = true
       require_last_push_approval        = false

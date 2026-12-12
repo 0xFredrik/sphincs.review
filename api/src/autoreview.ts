@@ -2,7 +2,7 @@
 // effect; the `auto-reviewer` Lambda (infra/lambdas/auto-reviewer) owns the excerpt fetch and the model call.
 //
 //   import of main -> enqueue (one job per object and content hash; the first import after enabling records the
-//   backlog without queueing it: `shrincs-admin auto-review backfill` queues that)
+//   backlog without queueing it: `sphincs-admin auto-review backfill` queues that)
 //   sweep (every 30 s) -> dispatch: reserve the per-item worst case against the day and month caps, then invoke the
 //   Lambda asynchronously (InvocationType Event, over the egress proxy as in ADR 0034)
 //   Lambda -> POST /internal/events {type: "auto-review.result"} (HMAC) -> applyResult: validate again, store the
@@ -16,7 +16,7 @@ import { join } from "node:path";
 import {
   designationEffect, isProofRelated, deriveFinding, deriveNodeStatus, envelope, parseAutoReviewOutput, type AutoReviewJob, type AutoReviewKind,
   type CitationRef, type Designation, type RecordFile, type RepoContent, type Severity,
-} from "@shrincs/checker";
+} from "@sphincs/checker";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { all, get, run, tx } from "./db.ts";
@@ -176,7 +176,7 @@ export function enqueueFromImport(ctx: Ctx, repo: RepoContent, requestId: string
   return { queued, backlog };
 }
 
-/** `shrincs-admin auto-review backfill [--kind finding|object] [--dry-run]`: queue backlog and never-seen open items. */
+/** `sphincs-admin auto-review backfill [--kind finding|object] [--dry-run]`: queue backlog and never-seen open items. */
 export function backfill(ctx: Ctx, opts: { kind?: AutoReviewKind; dryRun?: boolean }, actor: string, requestId: string): { would_queue: string[]; queued: number; dry_run: boolean } {
   if (opts.kind && opts.kind !== "finding" && opts.kind !== "object") throw new ApiError("invalid-input", "kind must be finding or object");
   const repo = ctx.repo;
@@ -395,7 +395,7 @@ export function applyResult(ctx: Ctx, ev: Record<string, unknown>, requestId: st
   return { job: j.id, state: "done", object: j.object, verdict: v.verdict, effect, advisory: proofRelated, ledger_posted: posted };
 }
 
-/** `shrincs-admin auto-review confirm <object>`: a maintainer confirms a provisional (high/critical) designation. */
+/** `sphincs-admin auto-review confirm <object>`: a maintainer confirms a provisional (high/critical) designation. */
 export function confirmDesignation(ctx: Ctx, object: string, actor: string, reason: string, requestId: string): Record<string, unknown> {
   const d = designationRow(ctx, object);
   if (!d) throw new ApiError("invalid-input", `not-found: designation ${object}`, undefined, 404);
@@ -417,7 +417,7 @@ function proofRelatedRecord(ctx: Ctx, object: string): boolean {
 }
 
 /**
- * `shrincs-admin auto-review prover-verified <FND> --evidence "…"`: record that a completed proof development compiles
+ * `sphincs-admin auto-review prover-verified <FND> --evidence "…"`: record that a completed proof development compiles
  * and the verifier agrees it is valid. Only then does a proof-related (advisory) designation take effect; high and
  * critical still need `confirm`. The evidence (CI run, commit, verifier) is public in the audit log.
  */
@@ -436,7 +436,7 @@ export function proverVerified(ctx: Ctx, object: string, actor: string, evidence
   return { object, prover_verified: true, ledger_posted: resettle(ctx, requestId) };
 }
 
-/** `shrincs-admin auto-review clear <object>`: withdraw a designation (its effect and ledger entries reverse). */
+/** `sphincs-admin auto-review clear <object>`: withdraw a designation (its effect and ledger entries reverse). */
 export function clearDesignation(ctx: Ctx, object: string, actor: string, reason: string, requestId: string): Record<string, unknown> {
   const d = designationRow(ctx, object);
   if (!d) throw new ApiError("invalid-input", `not-found: designation ${object}`, undefined, 404);
@@ -458,7 +458,7 @@ const LEGACY_REJECTED = /^model call failed: (?:ValidationException: |AccessDeni
 export const failedWithoutUsage = (error: string | null): boolean => !!error && LEGACY_REJECTED.test(error);
 
 /**
- * `shrincs-admin auto-review retry [--object <ID>] [--dry-run]`: requeue `auto-review-failed` jobs. Spend wrongly
+ * `sphincs-admin auto-review retry [--object <ID>] [--dry-run]`: requeue `auto-review-failed` jobs. Spend wrongly
  * booked for a call the provider rejected before inference is reset to zero; any other recorded spend stays on the
  * row and the retry's cost is added to it. One audit row per requeued job.
  */
@@ -487,7 +487,7 @@ export function retryFailed(ctx: Ctx, opts: { object?: string; dryRun?: boolean 
 }
 
 /**
- * Status. `env` is the process environment of the caller: the shrincs-admin CLI builds a context without the
+ * Status. `env` is the process environment of the caller: the sphincs-admin CLI builds a context without the
  * dispatcher runtime, so it reports the configuration the API service would start with (same api.env).
  */
 export function autoReviewStatus(ctx: Ctx, env?: Record<string, string | undefined>): Record<string, unknown> {

@@ -42,7 +42,7 @@ function prJson(over: Record<string, unknown> = {}) {
     ...over,
   };
 }
-const gateRun = (over: Record<string, unknown> = {}) => ({ name: "shrincs-gate", head_sha: HEAD, status: "completed", conclusion: "success", started_at: "2026-12-10T10:00:00Z", app: { slug: "shrincs-review-bot" }, ...over });
+const gateRun = (over: Record<string, unknown> = {}) => ({ name: "sphincs-gate", head_sha: HEAD, status: "completed", conclusion: "success", started_at: "2026-12-10T10:00:00Z", app: { slug: "sphincs-review-bot" }, ...over });
 
 function sandbox(f: Fixture = {}) {
   const base = mkdtempSync(join(tmpdir(), "enqueue-pr-"));
@@ -77,12 +77,12 @@ describe("scripts/maintainer/enqueue-pr.sh", () => {
 
   it("approved + gate green + head matches: runs enqueuePullRequest pinned to the head oid", () => {
     const s = sandbox();
-    const r = s.run(["51", "--repo", "shrincsnet/shrincs.review", "--sha", HEAD]);
+    const r = s.run(["51", "--repo", "0xFredrik/sphincs.review", "--sha", HEAD]);
     expect(r.code, r.err).toBe(0);
-    expect(r.out).toMatch(/approved by maint, shrincs-gate success/);
+    expect(r.out).toMatch(/approved by maint, sphincs-gate success/);
     expect(r.out).toMatch(/enqueued: PR #51 at merge queue position 2 \(QUEUED\)/);
-    expect(r.calls[0]!.slice(0, 5)).toEqual(["pr", "view", "51", "--repo", "shrincsnet/shrincs.review"]);
-    expect(r.calls.some((c) => c[1] === `repos/shrincsnet/shrincs.review/commits/${HEAD}/check-runs?check_name=shrincs-gate&per_page=100`)).toBe(true);
+    expect(r.calls[0]!.slice(0, 5)).toEqual(["pr", "view", "51", "--repo", "0xFredrik/sphincs.review"]);
+    expect(r.calls.some((c) => c[1] === `repos/0xFredrik/sphincs.review/commits/${HEAD}/check-runs?check_name=sphincs-gate&per_page=100`)).toBe(true);
     const g = graphqlCalls(r.calls);
     expect(g).toHaveLength(1);
     expect(g[0]!.find((a) => a.startsWith("query="))).toMatch(/enqueuePullRequest\(input: \{pullRequestId: \$id, expectedHeadOid: \$oid\}\)/);
@@ -128,13 +128,13 @@ describe("scripts/maintainer/enqueue-pr.sh", () => {
       expect(r.calls).toEqual([]);
     }
     expect(sandbox().run(["51", "--repo", "not a repo"]).code).toBe(1);
-    for (const repo of ["bitcoin/bips", "SHRINCS/shrincs-bip", "alice/shrincs.review"]) {
+    for (const repo of ["example/other", "ethereum/lean-sphincs", "alice/sphincs.review"]) {
       const o = sandbox().run(["51", "--repo", repo]); // protocol F4, ADR 0018
       expect(o.code).toBe(1);
-      expect(o.err).toMatch(/outside the shrincsnet organisation/);
+      expect(o.err).toMatch(/outside the 0xfredrik\/sphincs\.review repository/);
       expect(o.calls).toEqual([]);
     }
-    expect(sandbox().run(["51", "--repo", "ShrincsNet/shrincs.review", "--sha", "0".repeat(40)]).err).not.toMatch(/outside the shrincsnet/);
+    expect(sandbox().run(["51", "--repo", "0xFredrik/sphincs.review", "--sha", "0".repeat(40)]).err).not.toMatch(/outside the 0xfredrik/);
     expect(sandbox().run(["51", "--sha", "abc"]).code).toBe(1);
     const f = sandbox({ graphqlFail: true }).run(["51"]);
     expect(f.code).toBe(1);

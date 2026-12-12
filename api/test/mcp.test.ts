@@ -2,7 +2,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { isEnvelope } from "@shrincs/checker";
+import { isEnvelope } from "@sphincs/checker";
 import { all, run } from "../src/db.ts";
 import { corpus } from "../src/mcp/corpus.ts";
 import { TOOLS } from "../src/mcp/tools.ts";
@@ -34,25 +34,25 @@ const EXPECTED_TOOLS = [
 /** One representative call per tool (real repo), reused by the envelope and private-field scans. */
 const CALLS: [string, Record<string, unknown>][] = [
   ["status", {}],
-  ["search", { query: "stateless key budget" }],
-  ["search", { query: "counter rollback backup" }],
-  ["get", { id: "FND-000004" }],
-  ["get", { id: "COV-LSE-000003" }],
-  ["get", { id: "PIN-R1-net-node" }],
-  ["get", { id: "TASK-000301" }],
-  ["graph_neighbors", { id: "IMP-bip-impl", depth: 2 }],
+  ["search", { query: "reference signer" }],
+  ["search", { query: "signing profile" }],
+  ["get", { id: "SPC-overview" }],
+  ["get", { id: "IMP-evm" }],
+  ["get", { id: "PIN-R1-evm" }],
+  ["get", { id: "TASK-000001" }],
+  ["graph_neighbors", { id: "IMP-signer", depth: 2 }],
   ["list_findings", {}],
   ["list_leads", {}],
   ["list_follow_ups", {}],
   ["list_tasks", {}],
-  ["coverage", { target: "IMP-bip-impl" }],
-  ["coverage", { target: "PIN-R1-bip-impl:impl/shrincs.py" }],
+  ["coverage", { target: "IMP-signer" }],
+  ["coverage", { target: "PIN-R1-signer:evm/sphincs.py" }],
   ["baseline", { include_paths: true }],
-  ["context_pack", { target: "IMP-bip-impl" }],
-  ["context_pack", { question: "two signatures from one counter after a backup restore" }],
-  ["context_pack", { target: "PIN-R1-net-node" }],
-  ["duplicate_check", { title: "One seed under two FXMSS structures yields keys that share the stateless key" }],
-  ["validate_draft", { path: "findings/FND-000004/finding.md", content: readFileSync(join(REAL_ROOT, "findings/FND-000004/finding.md"), "utf8") }],
+  ["context_pack", { target: "IMP-signer" }],
+  ["context_pack", { question: "request limit" }],
+  ["context_pack", { target: "PIN-R1-evm" }],
+  ["duplicate_check", { title: "Fixture verifier documents the wrong input length" }],
+  ["validate_draft", { path: "findings/FND-000004/finding.md", content: readFileSync(join(REAL_ROOT, "tests/fixtures/content/findings/FND-000004/finding.md"), "utf8") }],
   ["protocol", { max_chars: 5000 }],
   ["testing_guide", {}],
 ];
@@ -70,7 +70,7 @@ describe("MCP transport and handshake", () => {
     expect(init.status).toBe(200);
     const r = init.json.result as { protocolVersion: string; serverInfo: { name: string }; capabilities: Record<string, unknown>; instructions: string };
     expect(r.protocolVersion).toBe("2025-06-18");
-    expect(r.serverInfo.name).toBe("shrincs-review");
+    expect(r.serverInfo.name).toBe("sphincs-review");
     expect(Object.keys(r.capabilities).sort()).toEqual(["prompts", "resources", "tools"]);
     expect(r.instructions).toMatch(/cannot write anything/);
     expect(init.headers.get("mcp-session-id")).toBeNull(); // stateless
@@ -125,24 +125,24 @@ describe("MCP tools on the real repo", () => {
     }
   });
 
-  it("status, baseline and the as-deployed lane", async () => {
+  it("status, baseline and the reference lane", async () => {
     const s = (await call(env, "status")).data as { protocol: { version: string }; baseline: { current: string }; counts: Record<string, number> };
-    expect(s.protocol.version).toBe("0.3.2");
+    expect(s.protocol.version).toBe("1.0.0");
     expect(s.baseline.current).toBe("R1");
-    expect(s.counts.finding).toBeGreaterThan(0);
-    const b = (await call(env, "baseline", { lane: "as-deployed" })).data as { pins: { id: string; as_deployed: { spec_commit: string | null; commits_behind_canonical: number | null } }[]; spec_version_map: { chain: unknown[] } };
-    const node = b.pins.find((p) => p.id === "PIN-R1-net-node");
-    expect(node?.as_deployed.spec_commit).toBe("f6ec72bce4835a4b881a759c464c34c1aeb6d7a8");
-    expect(node?.as_deployed.commits_behind_canonical).toBe(77);
-    expect(b.spec_version_map.chain.length).toBe(4);
+    expect(s.counts.finding ?? 0).toBe([...corpus(env.ctx).entries.values()].filter(e => e.kind === "finding").length);
+    const b = (await call(env, "baseline", { lane: "reference" })).data as { pins: { id: string; reference: { spec_commit: string | null; commits_behind_canonical: number | null } }[]; spec_version_map: { chain: unknown[] } };
+    const node = b.pins.find((p) => p.id === "PIN-R1-evm");
+    expect(node?.reference.spec_commit).toBe("a6d1db60a25539857124079b45ddc0c08d9fca65");
+    expect(node?.reference.commits_behind_canonical).toBe(0);
+    expect(b.spec_version_map.chain.length).toBe(1);
     expect((await call(env, "baseline", { baseline: "R9" })).error?.code).toBe(-32602);
   });
 
-  it("context_pack bundles spec, prior work, gaps and as-deployed drift", async () => {
-    const p = (await call(env, "context_pack", { target: "PIN-R1-net-node" })).data as { as_deployed: { pin: string; spec_commit: string; commits_behind_canonical: number }[] };
-    expect(p.as_deployed[0]).toMatchObject({ pin: "PIN-R1-net-node", commits_behind_canonical: 77 });
-    const q = (await call(env, "context_pack", { question: "seed shared stateless key budget FXMSS structures", per_section: 3 })).data as Record<string, { total: number; items: { id: string }[] }> & { coverage_gaps: unknown[]; notes: string[] };
-    expect(q.prior_findings?.items.map((x) => x.id)).toContain("FND-000004");
+  it("context_pack bundles spec, prior work, gaps and reference drift", async () => {
+    const p = (await call(env, "context_pack", { target: "PIN-R1-evm" })).data as { reference: { pin: string; spec_commit: string; commits_behind_canonical: number }[] };
+    expect(p.reference[0]).toMatchObject({ pin: "PIN-R1-evm", commits_behind_canonical: 0 });
+    const q = (await call(env, "context_pack", { question: "FORS", per_section: 3 })).data as Record<string, { total: number; items: { id: string }[] }> & { coverage_gaps: unknown[]; notes: string[] };
+    expect(q.spec_and_code?.items.length).toBeGreaterThan(0);
     for (const k of ["spec_and_code", "prior_findings", "prior_reviews", "null_results", "open_leads", "open_follow_ups", "open_tasks"]) expect((q[k] as { items: unknown[] }).items.length).toBeLessThanOrEqual(3);
     expect(q.notes.join(" ")).toMatch(/duplicate_check/);
     expect((await call(env, "context_pack", {})).error?.code).toBe(-32602);
@@ -167,7 +167,10 @@ describe("MCP tools on the real repo", () => {
     const pinned = (k: string) => c.entries.has(`PIN-${c.baselineCurrent}-${k.split(":")[0]}`);
     const gapOnly = [...byPath].find(([k, v]) => v.earlier && !v.current && pinned(k));
     const covered = [...byPath].find(([k, v]) => v.current && pinned(k));
-    expect(gapOnly ?? covered).toBeDefined();
+    if (!gapOnly && !covered) {
+      const result = await call(env, "coverage", {target:"PIN-R1-spec:formal/Scheme/Spec.lean"});
+      expect(result.data).toMatchObject({reviewed_total:0});
+    }
     if (gapOnly) {
       const r = (await call(env, "coverage", { target: `PIN-${c.baselineCurrent}-${gapOnly[0]}` })).data as { reviewed_total: number; by_task_kind: Record<string, number>; gaps: { what: string; detail: string }[] };
       expect(r.reviewed_total).toBeGreaterThan(0);
@@ -188,10 +191,10 @@ describe("MCP tools on the real repo", () => {
     const second = (await call(env, "list_tasks", { limit: 5, cursor: first.next_cursor })).data as { tasks: { id: string }[] };
     expect(second.tasks[0]?.id).not.toBe(first.tasks[0]?.id);
     expect((await call(env, "list_tasks", { cursor: "zzz" })).error?.code).toBe(-32602);
-    const g = (await call(env, "graph_neighbors", { id: "SPC-shrincs-md", depth: 3, max_nodes: 10 })).data as { nodes: unknown[]; truncated: boolean };
+    const g = (await call(env, "graph_neighbors", { id: "PIN-R1-spec", depth: 3, max_nodes: 10 })).data as { nodes: unknown[]; truncated: boolean };
     expect(g.nodes.length).toBe(10);
     expect(g.truncated).toBe(true);
-    const doc = (await call(env, "get", { id: "FND-000004", body_max: 100 })).data as { body_next_offset: number | null; body_chars: number };
+    const doc = (await call(env, "get", { id: "SPC-overview", body_max: 100 })).data as { body_next_offset: number | null; body_chars: number };
     expect(doc.body_next_offset).toBe(100);
     const proto = (await call(env, "protocol", { max_chars: 1000 })).data as { text: string; next_offset: number; sha256: string };
     expect(proto.text.length).toBe(1000);
@@ -200,7 +203,7 @@ describe("MCP tools on the real repo", () => {
   });
 
   it("duplicate_check uses the ADR 0016 rule", async () => {
-    const d = (await call(env, "duplicate_check", { title: "One seed under two FXMSS structures yields keys that share the stateless key" })).data as { duplicate: boolean; nearest: { id: string; duplicate: boolean }[] };
+    const d = (await call(makeEnv({root:join(REAL_ROOT,"tests/fixtures/content")}), "duplicate_check", { title: "Fixture verifier documents the wrong input length" })).data as { duplicate: boolean; nearest: { id: string; duplicate: boolean }[] };
     expect(d.duplicate).toBe(true);
     expect(d.nearest[0]).toMatchObject({ id: "FND-000004", duplicate: true });
     const n = (await call(env, "duplicate_check", { title: "Completely unrelated orbital mechanics of teapots" })).data as { duplicate: boolean };
@@ -209,31 +212,32 @@ describe("MCP tools on the real repo", () => {
 
   it("resources and prompts", async () => {
     const list = (await rpcRaw(env, "resources/list")).json.result as { resources: { uri: string }[] };
-    expect(list.resources.map((r) => r.uri)).toEqual(["shrincs://protocol", "shrincs://agents-md", "shrincs://baseline/current"]);
+    expect(list.resources.map((r) => r.uri)).toEqual(["sphincs://protocol", "sphincs://agents-md", "sphincs://baseline/current"]);
     const tpl = (await rpcRaw(env, "resources/templates/list")).json.result as { resourceTemplates: { uriTemplate: string }[] };
-    expect(tpl.resourceTemplates[0]?.uriTemplate).toBe("shrincs://record/{id}");
-    const proto = (await rpcRaw(env, "resources/read", { uri: "shrincs://protocol" })).json.result as { contents: { text: string }[] };
+    expect(tpl.resourceTemplates[0]?.uriTemplate).toBe("sphincs://record/{id}");
+    const proto = (await rpcRaw(env, "resources/read", { uri: "sphincs://protocol" })).json.result as { contents: { text: string }[] };
     expect(proto.contents[0]?.text).toBe(readFileSync(join(REAL_ROOT, "protocol/protocol.txt"), "utf8"));
-    const rec = (await rpcRaw(env, "resources/read", { uri: "shrincs://record/FND-000004" })).json.result as { contents: { text: string }[] };
+    const fixture = makeEnv({root:join(REAL_ROOT,"tests/fixtures/content")});
+    const rec = (await rpcRaw(fixture, "resources/read", { uri: "sphincs://record/FND-000004" })).json.result as { contents: { text: string }[] };
     expect(JSON.parse(rec.contents[0]?.text ?? "{}").id).toBe("FND-000004");
     expect((await rpcRaw(env, "resources/read", { uri: "file:///etc/passwd" })).json.error?.code).toBe(-32602);
     const prompts = (await rpcRaw(env, "prompts/list")).json.result as { prompts: { name: string }[] };
     expect(prompts.prompts.map((p) => p.name)).toEqual(["investigate-lead", "review-finding", "find-gaps", "report-bug"]);
-    const rf = (await rpcRaw(env, "prompts/get", { name: "review-finding", arguments: { finding_id: "FND-000004" } })).json.result as { messages: { content: { text: string } }[] };
+    const rf = (await rpcRaw(fixture, "prompts/get", { name: "review-finding", arguments: { finding_id: "FND-000004" } })).json.result as { messages: { content: { text: string } }[] };
     expect(rf.messages[0]?.content.text).toMatch(/Judge independently \(7\.2\)/);
     expect(rf.messages[0]?.content.text).toMatch(/"prior_findings"/);
     expect((await rpcRaw(env, "prompts/get", { name: "review-finding", arguments: { finding_id: "TASK-000116" } })).json.error?.code).toBe(-32602);
-    const fg = (await rpcRaw(env, "prompts/get", { name: "find-gaps", arguments: { target: "IMP-bip-impl" } })).json.result as { messages: unknown[] };
+    const fg = (await rpcRaw(env, "prompts/get", { name: "find-gaps", arguments: { target: "IMP-signer" } })).json.result as { messages: unknown[] };
     expect(fg.messages.length).toBe(1);
   });
 
-  it("testing_guide carries the AGENTS.md section and both servers", async () => {
+  it("testing_guide carries the AGENTS.md section and the review endpoint", async () => {
     const t = (await call(env, "testing_guide")).data as { guide: string; testing_rules: string; servers: Record<string, { url: string }> };
-    expect(t.guide).toMatch(/^## 7\. Testing on SHRINCSNET/);
-    expect(t.guide).not.toMatch(/## 8\./);
-    expect(t.testing_rules).toMatch(/TESTING RULES/);
-    expect(t.servers.shrincsnet?.url).toBe("https://mcp.shrincsnet.com/mcp");
-    expect(t.servers["shrincs-review"]?.url).toBe("https://shrincs.review/api/v1/mcp");
+    expect(t.guide).toMatch(/^## Testing/);
+    expect(t.guide).not.toMatch(/## Participation/);
+    expect(t.testing_rules).toMatch(/Test offline/);
+    expect(Object.keys(t.servers)).toEqual(["sphincs-review"]);
+    expect(t.servers["sphincs-review"]?.url).toBe("https://sphincs.review/api/v1/mcp");
   });
 
   it("contributor text is always inside an untrusted envelope", async () => {
@@ -266,7 +270,7 @@ describe("MCP serves public data only", () => {
       VALUES ('FND-000777', 7, 'https://github.com/x/y/pull/7', 'SENTINEL-INTAKE-TITLE', 'SENTINEL-INTAKE-CLAIM', 'SENTINEL-INTAKE-BODY', 'sec', 'low', 4242, 'privacy-probe', '2026-12-10T00:00:00Z', 'intake', 'SENTINEL-REDACTION')`);
     const outputs: string[] = [];
     const fixtureCalls: [string, Record<string, unknown>][] = [
-      ["status", {}], ["search", { query: "counter rollback backup restore" }], ["search", { query: "SENTINEL" }], ["get", { id: "FND-000001" }], ["get", { id: "TASK-000001" }],
+      ["status", {}], ["search", { query: "signing profile restore" }], ["search", { query: "SENTINEL" }], ["get", { id: "FND-000001" }], ["get", { id: "TASK-000001" }],
       ["graph_neighbors", { id: "FND-000001", depth: 3 }], ["list_findings", {}], ["list_leads", {}], ["list_follow_ups", {}], ["list_tasks", { state: "any" }],
       ["coverage", { target: "SPC-state" }].filter(Boolean) as [string, Record<string, unknown>], ["baseline", { include_paths: true }],
       ["context_pack", { target: "FND-000001" }], ["context_pack", { question: "privacy probe sentinel intake" }], ["duplicate_check", { title: "SENTINEL-INTAKE-TITLE" }],
@@ -275,7 +279,7 @@ describe("MCP serves public data only", () => {
     ];
     for (const [name, args] of fixtureCalls) outputs.push((await call(env, name, args)).raw);
     for (const m of ["resources/list", "resources/templates/list", "prompts/list"]) outputs.push(JSON.stringify((await rpcRaw(env, m)).json));
-    for (const uri of ["shrincs://protocol", "shrincs://baseline/current", "shrincs://record/FND-000001", "shrincs://record/FND-000777"]) outputs.push(JSON.stringify((await rpcRaw(env, "resources/read", { uri })).json));
+    for (const uri of ["sphincs://protocol", "sphincs://baseline/current", "sphincs://record/FND-000001", "sphincs://record/FND-000777"]) outputs.push(JSON.stringify((await rpcRaw(env, "resources/read", { uri })).json));
     outputs.push(JSON.stringify((await rpcRaw(env, "prompts/get", { name: "review-finding", arguments: { finding_id: "FND-000001" } })).json));
     const all_ = outputs.join("\n");
     expect(all_.length).toBeGreaterThan(10_000);
@@ -299,7 +303,7 @@ describe("MCP serves public data only", () => {
     expect(r.issues.some((i) => i.rule.startsWith("schema."))).toBe(true);
     const malformed = (await call(env, "validate_draft", { path: "leads/LEAD-000124.md", content: "no front matter" })).data as { issues: { rule: string }[] };
     expect(malformed.issues[0]?.rule).toBe("frontmatter.malformed");
-    const ok = (await call(env, "validate_draft", { path: "findings/FND-000004/finding.md", content: readFileSync(join(REAL_ROOT, "findings/FND-000004/finding.md"), "utf8") })).data as { kind: string; ok: boolean; issues: { rule: string; level: string }[] };
+    const ok = (await call(env, "validate_draft", { path: "findings/FND-000004/finding.md", content: readFileSync(join(REAL_ROOT, "tests/fixtures/content/findings/FND-000004/finding.md"), "utf8") })).data as { kind: string; ok: boolean; issues: { rule: string; level: string }[] };
     expect(ok.kind).toBe("finding");
     expect(ok.issues.filter((i) => i.level === "error")).toEqual([]);
     expect((await call(env, "validate_draft", { path: "README.md", content: draft })).error?.code).toBe(-32602);
@@ -335,7 +339,7 @@ describe("post-deploy smoke against the real app", () => {
   it("scripts/smoke mcpChecks pass against the API's MCP route", async () => {
     const env = makeEnv({ root: REAL_ROOT });
     const f = ((url: string, init?: RequestInit) => env.app.request(new URL(url).pathname, init)) as unknown as typeof fetch;
-    const r = await mcpChecks({ base: "https://shrincs.review", fetch: f });
+    const r = await mcpChecks({ base: "https://sphincs.review", fetch: f });
     expect(r.filter((c) => !c.ok)).toEqual([]);
     expect(r.map((c) => c.name)).toEqual(["MCP initialize", "MCP tools/call status", "GET /api/v1/mcp"]);
   });

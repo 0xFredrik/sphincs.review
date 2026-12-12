@@ -7,5 +7,5 @@ export const getStaticPaths: GetStaticPaths = () => Object.keys(OBJECT_TYPES).ma
 
 export const GET: APIRoute = ({ params }) => {
   const type = String(params.type);
-  return atomFeed(`shrincs.review: ${OBJECT_TYPES[type] ?? type} activity`, `/activity/${type}.xml`, activity.filter((a) => a.objectType === type));
+  return atomFeed(`sphincs.review: ${OBJECT_TYPES[type] ?? type} activity`, `/activity/${type}.xml`, activity.filter((a) => a.objectType === type));
 };

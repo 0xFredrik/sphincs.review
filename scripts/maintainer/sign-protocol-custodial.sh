@@ -12,13 +12,13 @@
 #
 # Guards: refuses under CI (CI / GITHUB_ACTIONS set) and when the working directory is not a tmpfs; refuses when the
 # protocol text of <version> names a minisign key ID other than the current one in protocol/signing-keys.json (a
-# custodial signature would contradict the text it signs). 0.3.0 was amended to name EB9481D5488883E6 (ADR 0028).
+# custodial signature would contradict the text it signs).
 # Never prints key material: secrets go from `aws` stdout straight to 0600 files; only paths and parameter names are
 # logged. Every SSM read is logged by CloudTrail.
 #
 # Env: AWS_REGION (default us-east-1), SIGN_TMPFS (default $XDG_RUNTIME_DIR, else /dev/shm),
-#      SSM_MINISIGN (default /shrincs/protocol-signing/minisign-secret),
-#      SSM_TAG_SSH (default /shrincs/protocol-signing/tag-ssh-secret).
+#      SSM_MINISIGN (default /sphincs/protocol-signing/minisign-secret),
+#      SSM_TAG_SSH (default /sphincs/protocol-signing/tag-ssh-secret).
 # Exit: 0 ok, 1 failed, 2 usage, 3 refused (CI), 4 precondition.
 set -euo pipefail
 umask 077
@@ -43,8 +43,8 @@ done
 
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 region="${AWS_REGION:-us-east-1}"
-p_minisign="${SSM_MINISIGN:-/shrincs/protocol-signing/minisign-secret}"
-p_ssh="${SSM_TAG_SSH:-/shrincs/protocol-signing/tag-ssh-secret}"
+p_minisign="${SSM_MINISIGN:-/sphincs/protocol-signing/minisign-secret}"
+p_ssh="${SSM_TAG_SSH:-/sphincs/protocol-signing/tag-ssh-secret}"
 allowed="$repo/protocol/allowed_signers"
 
 for tool in aws minisign git shred bun; do
@@ -71,7 +71,7 @@ base="${SIGN_TMPFS:-${XDG_RUNTIME_DIR:-/dev/shm}}"
 fstype="$(stat -f -c %T "$base" 2>/dev/null || echo unknown)"
 case "$fstype" in tmpfs|ramfs) ;; *) say "refusing: $base is $fstype, not tmpfs; secrets must never touch a disk (set SIGN_TMPFS)"; exit 4 ;; esac
 
-dir="$(mktemp -d "$base/shrincs-sign.XXXXXX")"
+dir="$(mktemp -d "$base/sphincs-sign.XXXXXX")"
 cleanup() {
   local f
   for f in "$dir"/*; do [ -e "$f" ] && shred -u -z "$f" 2>/dev/null || rm -f "$f"; done

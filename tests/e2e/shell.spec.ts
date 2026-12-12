@@ -10,14 +10,14 @@ import { expect, test, type Page } from "@playwright/test";
 const ROUTES = [...(readFileSync(resolve(process.cwd(), "tests/e2e/site.spec.ts"), "utf8").match(/const ROUTES = \[([\s\S]*?)\];/)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]!);
 
 const ENTRIES: [label: string, href: string][] = [
-  ["Findings", "/findings/"], ["Board", "/board/"], ["Leaderboard", "/leaderboards/"], ["What is SHRINCS?", "/shrincs/"], ["Join", "/join/"], ["About", "/about/"],
+  ["Findings", "/findings/"], ["Board", "/board/"], ["Leaderboard", "/leaderboards/"], ["What is SPHINCS?", "/sphincs/"], ["Join", "/join/"], ["About", "/about/"],
 ];
 // One drill-down per section and kind (full list, facet page, detail page, node page by id prefix, old About sub-page).
 const DRILL_DOWNS: [route: string, label: string][] = [
   ["/findings/FND-000001/", "Findings"], ["/findings/state/intake/", "Findings"], ["/questions/", "Findings"], ["/leads/LEAD-000001/", "Findings"], ["/graveyard/", "Findings"],
   ["/board/kind/area-review/", "Board"], ["/activity/", "Board"], ["/node/TASK-000001/", "Board"], ["/node/REV-000001/", "Board"],
   ["/leaderboards/reviews/30d/", "Leaderboard"], ["/people/", "Leaderboard"], ["/people/alice-fixture/", "Leaderboard"],
-  ["/baseline/", "What is SHRINCS?"], ["/learn/", "What is SHRINCS?"], ["/node/SPC-state-management/", "What is SHRINCS?"], ["/node/CON-merkle-tree/", "What is SHRINCS?"], ["/node/PIN-R0-bip/", "What is SHRINCS?"],
+  ["/baseline/", "What is SPHINCS?"], ["/learn/", "What is SPHINCS?"], ["/node/SPC-profiles/", "What is SPHINCS?"], ["/node/CON-merkle-tree/", "What is SPHINCS?"], ["/node/PIN-R0-spec/", "What is SPHINCS?"],
   ["/status/", "About"], ["/audit/", "About"], ["/orchestrator/", "About"], ["/data/", "About"], ["/about/independence/", "About"], ["/about/governance/", "About"], ["/about/licenses/", "About"],
 ];
 
@@ -38,7 +38,7 @@ test("header: brand, exactly six entries in order, one theme button; no More men
     await expect(links).toHaveText(ENTRIES.map(([label]) => label));
     expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual(ENTRIES.map(([, href]) => href));
     const brand = header.locator("a.brand");
-    await expect(brand).toHaveText("shrincs.review");
+    await expect(brand).toHaveText("sphincs.review");
     await expect(brand).toHaveAttribute("href", "/");
     await expect(brand).toHaveCSS("font-weight", "600");
     expect(await brand.evaluate((el) => getComputedStyle(el).fontFamily)).toContain("IBM Plex Mono");
@@ -183,7 +183,7 @@ test("theme: one button, dark by default, switches and persists; an old 'system'
   await expect(btn).toHaveText("Dark theme");
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(html).toHaveCSS("background-color", LIGHT);
-  expect(await page.evaluate(() => localStorage.getItem("shrincs-theme"))).toBe("light");
+  expect(await page.evaluate(() => localStorage.getItem("sphincs-theme"))).toBe("light");
 
   // The choice holds on another page and after a reload, from the first paint on.
   await page.goto("/findings/");
@@ -196,10 +196,10 @@ test("theme: one button, dark by default, switches and persists; an old 'system'
   await expect(btn).toHaveText("Light theme");
   await expect(html).toHaveAttribute("data-theme", "dark");
   await expect(html).toHaveCSS("background-color", DARK);
-  expect(await page.evaluate(() => localStorage.getItem("shrincs-theme"))).toBe("dark");
+  expect(await page.evaluate(() => localStorage.getItem("sphincs-theme"))).toBe("dark");
 
   // A value stored by the old three-way control.
-  await page.evaluate(() => localStorage.setItem("shrincs-theme", "system"));
+  await page.evaluate(() => localStorage.setItem("sphincs-theme", "system"));
   await page.reload();
   await expect(html).toHaveAttribute("data-theme", "light");
   await expect(btn).toHaveText("Dark theme");
@@ -211,7 +211,7 @@ test("theme: one button, dark by default, switches and persists; an old 'system'
 
 test("no flash of the wrong theme: the stored theme is set before the body is parsed", async ({ page, javaScriptEnabled }) => {
   test.skip(!javaScriptEnabled, "the stored theme needs JS");
-  await page.addInitScript(() => { try { localStorage.setItem("shrincs-theme", "light"); } catch { /* opaque origin before navigation */ } });
+  await page.addInitScript(() => { try { localStorage.setItem("sphincs-theme", "light"); } catch { /* opaque origin before navigation */ } });
   await page.goto("/");
   // theme.js is a blocking script in <head>, ahead of every deferred script.
   const scripts = await page.locator("head script").evaluateAll((els) => els.map((s) => ({ src: s.getAttribute("src"), blocking: !s.hasAttribute("defer") && !s.hasAttribute("async") })));

@@ -39,8 +39,8 @@ export function configFromEnv(env: Record<string, string | undefined>): SweeperC
     return n;
   };
   return {
-    gateCheckName: env.GATE_CHECK_NAME ?? "shrincs-gate",
-    gateAppSlug: env.GATE_APP_SLUG ?? "shrincs-review-bot",
+    gateCheckName: env.GATE_CHECK_NAME ?? "sphincs-gate",
+    gateAppSlug: env.GATE_APP_SLUG ?? "sphincs-review-bot",
     findingsCategory: env.FINDINGS_CATEGORY ?? "findings",
     staleWarnDays: int("STALE_WARN_DAYS", 3),
     staleCloseDays: int("STALE_CLOSE_DAYS", 7),

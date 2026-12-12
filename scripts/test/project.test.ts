@@ -1,0 +1,37 @@
+import { createHash } from "node:crypto";
+import { readFileSync, readdirSync } from "node:fs";
+import { expect, it } from "vitest";
+import { parseFrontMatter } from "../../checker/src/frontmatter.ts";
+
+const read = (file: string) => readFileSync(file, "utf8");
+
+it("keeps the active protocol, versioned copy and public checksums in sync", () => {
+  const { protocolVersion } = JSON.parse(read("config/project.json"));
+  const text = read("protocol/protocol.txt");
+  expect(text).toContain(`Version: ${protocolVersion}\n`);
+  const hash = createHash("sha256").update(text).digest("hex");
+  for (const file of ["protocol.txt", `versions/protocol-v${protocolVersion}.txt`]) {
+    expect(read(`protocol/${file}`)).toBe(text);
+    expect(read("protocol/SHA256SUMS").split("\n")).toContain(`${hash}  ${file}`);
+  }
+  expect(read("README.md")).toContain(hash);
+});
+
+it("ties the original leanSPHINCS review targets to one upstream revision", () => {
+  const root = "baseline/R1";
+  const pins = readdirSync(root).filter(f => f.startsWith("PIN-")).map(f => parseFrontMatter(read(`${root}/${f}`)).data);
+  const [revision] = JSON.parse(read(`${root}/spec-versions.json`)).chain;
+  expect(pins.map(p => p.id).sort()).toEqual([...revision.used_by].sort());
+  for (const pin of pins) {
+    expect(pin.repo).toBe("ethereum/lean-sphincs");
+    expect(pin.commit).toBe(revision.commit);
+    expect(pin.first_party).not.toBe(true);
+  }
+  for (const [key, file] of Object.entries({
+    spec: "formal/Scheme/Spec.lean", signer: "evm/sphincs.py", evm: "evm/src/LeanSphincs.sol",
+    proofs: "formal/Proof/Rpm/Security.lean", model: "formal/SECURITYMODEL.md", tooling: "scripts/check.py",
+  })) {
+    const paths = pins.find(p => p.key === key)?.paths as Record<string, string>;
+    expect(paths[file], file).toMatch(/^[a-f0-9]{40}$/);
+  }
+});

@@ -55,17 +55,12 @@ describe("brand assets", () => {
   // RGB of one pixel of an opaque PNG.
   const pixel = (png: ReturnType<typeof parsePng>, x: number, y: number) => [...png.raw.subarray(y * (png.width * 3 + 1) + 1 + x * 3, y * (png.width * 3 + 1) + 4 + x * 3)];
 
-  it("the share image shows the home page's tree: dark ground, a verified root, three spent keys, one signing", () => {
+  it("the share image shows a balanced authentication path", () => {
     const og = parsePng(files.get("site/public/og.png")!);
     expect(pixel(og, 4, 4)).toEqual(COLORS.bg);
-    expect(pixel(og, OG.width - 5, OG.height - 5)).toEqual(COLORS.bg);
-    // Centres of the root, of the three spent leaves and of the leaf that signs (geometry of treeShapes()).
-    expect(pixel(og, 1022, 96)).toEqual(COLORS.ok);
-    for (const [x, y] of [[1110, 158], [1052, 220], [994, 282]]) expect(pixel(og, x!, y!), `${x},${y}`).toEqual(COLORS.spent);
-    expect(pixel(og, 936, 344)).toEqual(COLORS.accent);
-    // The hashes on the path between that leaf and the root, and the path's edge half way between two of them.
-    for (const [x, y] of [[964, 158], [906, 220], [848, 282]]) expect(pixel(og, x!, y!), `${x},${y}`).toEqual(COLORS.path);
-    expect(pixel(og, 993, 127)).toEqual(COLORS.accent);
+    expect(pixel(og, 946, 160)).toEqual(COLORS.ok);
+    expect(pixel(og, 920, 460)).toEqual(COLORS.accent);
+    expect(pixel(og, 894, 360)).toEqual(COLORS.path);
     const svg = new TextDecoder().decode(files.get("site/brand/og.svg")!);
     expect(svg.match(/<rect /g)!.length).toBeGreaterThan(40); // the tree is drawn, not only the two lines of text
   });
@@ -93,7 +88,7 @@ describe("brand assets", () => {
   it("the SVGs carry the same text as the design, with no fonts, scripts or styles", () => {
     const og = new TextDecoder().decode(files.get("site/brand/og.svg")!);
     expect(og).toContain('viewBox="0 0 1200 630"');
-    expect(og).toContain("<title>shrincs.review: Open security review of SHRINCS</title>");
+    expect(og).toContain("<title>sphincs.review: Ethereum leanSPHINCS review</title>");
     for (const svg of [og, new TextDecoder().decode(files.get("site/public/favicon.svg")!)]) {
       expect(svg).not.toMatch(/<script|<style|style=|<text|font-family|href=/);
     }

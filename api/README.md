@@ -1,4 +1,4 @@
-# @shrincs/api — Task API (01 §6)
+# @sphincs/api — Task API (01 §6)
 
 Hono + SQLite (`node:sqlite`, WAL, `busy_timeout=5000`, `BEGIN IMMEDIATE` per mutation; ADR 0002) on Bun.
 
@@ -44,8 +44,8 @@ Maintainer (browser session ≤15 min, Origin + `X-CSRF-Token` for cookies): `PO
 (also orchestrator), `/admin/leases/:id/revoke`, `/admin/prs/:pr/approve-runner`. **`POST /admin/control` and `GET /admin/controls` are off
 by default** (ADR 0030): unless the host sets `ADMIN_HTTP_CONTROLS=1` they are not registered and answer the normal 404
 route-not-found. The operator runs the same actions on the API host over AWS SSM with
-`sudo shrincs-admin control <action> --reason "<why>" [key=value ...]` and reads the listing with
-`sudo shrincs-admin controls` (`infra/host/shrincs-admin.sh`, which runs `app/hostctl.js control|controls`; operator_audit
+`sudo sphincs-admin control <action> --reason "<why>" [key=value ...]` and reads the listing with
+`sudo sphincs-admin controls` (`infra/host/sphincs-admin.sh`, which runs `app/hostctl.js control|controls`; operator_audit
 actor `operator:ssm`). Actions
 (`pause|resume|mode|cap|suspend|flag-cluster|redact|reimport|throughput|implementer-reserve|verify-fixed`, each with `reason`;
 `verify-fixed` on the operator path also takes `maintainer=<person id>`;

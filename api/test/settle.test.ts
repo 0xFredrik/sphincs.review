@@ -1,7 +1,7 @@
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { all } from "../src/db.ts";
-import { loadRepo } from "@shrincs/checker";
+import { loadRepo } from "@sphincs/checker";
 import { importRepo } from "../src/tasks.ts";
 import { REAL_ROOT, makeEnv } from "./helpers.ts";
 

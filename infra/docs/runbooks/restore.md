@@ -13,14 +13,14 @@
    instead:
    ```sh
    aws s3 ls s3://<backups>/backups/web-snapshots/ --recursive | tail -3
-   # on the host, as root, with shrincs-api stopped:
-   aws s3 cp s3://<backups>/backups/web-snapshots/<path>.sqlite.zst /var/lib/shrincs/restore.sqlite.zst
-   zstd -d /var/lib/shrincs/restore.sqlite.zst -o /var/lib/shrincs/api.sqlite
-   sqlite3 /var/lib/shrincs/api.sqlite 'PRAGMA integrity_check;'
-   chown shrincs:shrincs /var/lib/shrincs/api.sqlite && systemctl start litestream shrincs-api
+   # on the host, as root, with sphincs-api stopped:
+   aws s3 cp s3://<backups>/backups/web-snapshots/<path>.sqlite.zst /var/lib/sphincs/restore.sqlite.zst
+   zstd -d /var/lib/sphincs/restore.sqlite.zst -o /var/lib/sphincs/api.sqlite
+   sqlite3 /var/lib/sphincs/api.sqlite 'PRAGMA integrity_check;'
+   chown sphincs:sphincs /var/lib/sphincs/api.sqlite && systemctl start litestream sphincs-api
    ```
    The host has no AWS CLI. Run the copy from the admin machine to a presigned URL, or use
-   `/opt/shrincs/current/bin/bun /opt/shrincs/current/app/hostctl.js` (see `infra/host/README.md`).
+   `/opt/sphincs/current/bin/bun /opt/sphincs/current/app/hostctl.js` (see `infra/host/README.md`).
 5. If the database is lost entirely, rebuild it from the repo plus the audit-log export under `data/api/*`
    (REQ-614). Live auth tokens can't be recovered, so users sign in again.
 6. After a compromise, rotate the host's secrets: the sign-in App client secret, `address-hash-key`,
@@ -29,10 +29,9 @@
 7. Exit test (phase 1): show that a replacement restores the data. Create a lease on staging, replace the host,
    and check that the lease is still there.
 
-**EBS restore.** DLM keeps 7 daily snapshots tagged `shrincs:backup=daily`. Create a volume from one and swap it in.
+**EBS restore.** DLM keeps 7 daily snapshots tagged `sphincs:backup=daily`. Create a volume from one and swap it in.
 
 **Git and Discussions.** GitHub is the record. The nightly mirror and GraphQL sync (`broker-backup`) are disabled
 for now (ADR 0009). After the public flip, `git clone --mirror` needs no token.
 
-**CloudTrail** is kept for 90 days under COMPLIANCE lock and can't be erased from inside the account. The
-organization trail in `884773773973` is the second copy.
+**CloudTrail** is kept for 90 days under COMPLIANCE lock and can't be erased from inside the account.

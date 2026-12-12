@@ -6,7 +6,7 @@ import { REQUIRED_ENV } from "../edge-not-found/main.ts";
 const S3_XML = '<?xml version="1.0" encoding="UTF-8"?>\n<Error><Code>AccessDenied</Code><Message>Access Denied</Message></Error>';
 const PAGE = '<!doctype html><meta name="robots" content="noindex"><h1>Page not found</h1>';
 
-function ev(status: string, method = "GET", domainName = "shrincs-review-site-staging.s3.us-east-1.amazonaws.com"): OriginResponseEvent {
+function ev(status: string, method = "GET", domainName = "sphincs-review-site-staging.s3.us-east-1.amazonaws.com"): OriginResponseEvent {
   return {
     Records: [{
       cf: {
@@ -39,7 +39,7 @@ describe("edge-not-found", () => {
   });
 
   it("locates the page from the S3 origin", () => {
-    expect(pageLocation("shrincs-review-site-staging.s3.us-east-1.amazonaws.com", "/site")).toEqual({ bucket: "shrincs-review-site-staging", key: "site/404.html", region: "us-east-1" });
+    expect(pageLocation("sphincs-review-site-staging.s3.us-east-1.amazonaws.com", "/site")).toEqual({ bucket: "sphincs-review-site-staging", key: "site/404.html", region: "us-east-1" });
     expect(pageLocation("b-1.s3.amazonaws.com", "")).toEqual({ bucket: "b-1", key: "404.html", region: "us-east-1" });
     expect(pageLocation("b-1.s3-eu-west-1.amazonaws.com", "/a/b/")).toEqual({ bucket: "b-1", key: "a/b/404.html", region: "eu-west-1" });
     expect(pageLocation("example.com", "/site")).toBeNull();
@@ -54,7 +54,7 @@ describe("edge-not-found", () => {
       reads.push(loc);
       return PAGE;
     });
-    expect(reads).toEqual([{ bucket: "shrincs-review-site-staging", key: "site/404.html", region: "us-east-1" }]);
+    expect(reads).toEqual([{ bucket: "sphincs-review-site-staging", key: "site/404.html", region: "us-east-1" }]);
     expect(r.status).toBe("404");
     expect(r.body).toBe(PAGE);
     expect(r.bodyEncoding).toBe("text");

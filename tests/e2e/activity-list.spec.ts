@@ -60,7 +60,7 @@ test("/activity/ at 390px passes the accessibility scan in both themes", async (
   test.skip(testInfo.project.name !== "chromium", "the theme is set from storage by a script");
   await page.setViewportSize({ width: 390, height: 844 });
   for (const theme of ["dark", "light"]) {
-    await page.addInitScript((t) => localStorage.setItem("shrincs-theme", t), theme);
+    await page.addInitScript((t) => localStorage.setItem("sphincs-theme", t), theme);
     await page.goto("/activity/");
     await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
     expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);

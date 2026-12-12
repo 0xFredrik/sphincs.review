@@ -69,14 +69,14 @@ resource "aws_cloudwatch_log_metric_filter" "webhook_bad_signature" {
   pattern        = "\"bad-signature\"" # outcome string logged by webhook-ingest
   metric_transformation {
     name      = "WebhookBadSignature"
-    namespace = "Shrincs/Webhook"
+    namespace = "Sphincs/Webhook"
     value     = "1"
   }
 }
 
 resource "aws_cloudwatch_metric_alarm" "webhook_bad_signature" {
   alarm_name          = "${var.name_prefix}-webhook-bad-signature"
-  namespace           = "Shrincs/Webhook"
+  namespace           = "Sphincs/Webhook"
   metric_name         = "WebhookBadSignature"
   statistic           = "Sum"
   period              = 300
@@ -122,8 +122,8 @@ resource "aws_cloudwatch_metric_alarm" "orchestrator_passes" {
 resource "aws_cloudwatch_metric_alarm" "running_vms_over_cap" {
   count               = var.runner_alarms_enabled ? 1 : 0
   alarm_name          = "${var.name_prefix}-job-vms-over-cap"
-  namespace           = "Shrincs/Runners"
-  metric_name         = "RunningVMs" # published by the reaper (interface: Shrincs/Runners RunningVMs)
+  namespace           = "Sphincs/Runners"
+  metric_name         = "RunningVMs" # published by the reaper (interface: Sphincs/Runners RunningVMs)
   statistic           = "Maximum"
   period              = 60
   evaluation_periods  = 1
@@ -136,7 +136,7 @@ resource "aws_cloudwatch_metric_alarm" "running_vms_over_cap" {
 resource "aws_cloudwatch_metric_alarm" "oldest_vm" {
   count               = var.runner_alarms_enabled ? 1 : 0
   alarm_name          = "${var.name_prefix}-job-vm-too-old"
-  namespace           = "Shrincs/Runners"
+  namespace           = "Sphincs/Runners"
   metric_name         = "OldestVmAgeMinutes" # published by the reaper
   statistic           = "Maximum"
   period              = 300
@@ -294,14 +294,14 @@ resource "aws_cloudwatch_log_metric_filter" "site_deployer_rejected" {
   pattern        = "{ $.msg = \"site-deployer.rejected\" }" # exactly one line per rejection
   metric_transformation {
     name      = "SiteDeployerRejected"
-    namespace = "Shrincs/Site"
+    namespace = "Sphincs/Site"
     value     = "1"
   }
 }
 
 resource "aws_cloudwatch_metric_alarm" "site_deployer_rejected" {
   alarm_name          = "${var.name_prefix}-site-deployer-rejected"
-  namespace           = "Shrincs/Site"
+  namespace           = "Sphincs/Site"
   metric_name         = "SiteDeployerRejected"
   statistic           = "Sum"
   period              = 3600

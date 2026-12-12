@@ -2,7 +2,7 @@
 // or a maintainer's short emergency grant (control `throughput:<id>`, at most 7 days). Expiry is enforced at read
 // time: an expired assignment falls back to the tier defaults. Each assignment's apply and expiry is audited once.
 // Throughput only: nothing here is read by quorum, independence, review assignment, points, eligibility or probation.
-import { resolveThroughput, throughputGrant, type ThroughputLimits } from "@shrincs/checker";
+import { resolveThroughput, throughputGrant, type ThroughputLimits } from "@sphincs/checker";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { getControl } from "./controls.ts";

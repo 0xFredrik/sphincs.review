@@ -25,7 +25,7 @@ describe("budgets: alerts, and only CI/runner work may stall (ADR 5080)", () => 
     const v = "bootstrap/variables.tf";
     expect(variableDefault(v, "monthly_budget_usd")).toBe("3000");
     expect(variableDefault(v, "budget_alert_thresholds_usd")).toBe("[500, 1000, 2000, 3000]");
-    expect(variableDefault(v, "alert_email")).toBe('"ops+alerts@shrincs.review"');
+    expect(variableDefault(v, "alert_email")).toBe('"ops+alerts@sphincs.review"');
     const b = block("bootstrap/main.tf", "aws_budgets_budget", "monthly");
     expect(b).toMatch(/threshold_type\s*=\s*"ABSOLUTE_VALUE"/);
     expect(b).toMatch(/notification_type\s*=\s*"ACTUAL"/);
@@ -93,8 +93,8 @@ describe("DNS never touches mail records (ADR 5081)", () => {
   it("DMARC is p=reject with strict DKIM alignment and the ops+dmarc@ rua", () => {
     const dns = code("modules/dns/main.tf");
     expect(dns).toMatch(/"v=DMARC1; p=reject; adkim=s; rua=mailto:\$\{var\.dmarc_rua_email\};"/);
-    expect(variableDefault("envs/prod/variables.tf", "dmarc_rua_email")).toBe('"ops+dmarc@shrincs.review"');
-    expect(variableDefault("envs/prod/variables.tf", "caa_iodef_email")).toBe('"ops+caa@shrincs.review"');
+    expect(variableDefault("envs/prod/variables.tf", "dmarc_rua_email")).toBe('"ops+dmarc@sphincs.review"');
+    expect(variableDefault("envs/prod/variables.tf", "caa_iodef_email")).toBe('"ops+caa@sphincs.review"');
   });
 });
 
@@ -127,7 +127,7 @@ describe("mail root: imports, least privilege, own state (ADRs 5082, 5083)", () 
     expect(pol).toMatch(/resources\s*=\s*\["\$\{aws_s3_bucket\.mail\.arn\}\/\$\{var\.mail_object_prefix\}\*"\]/);
     expect(pol).toMatch(/variable\s*=\s*"ses:FromAddress"\s*\n\s*values\s*=\s*\[var\.forward_from\]/);
     expect(pol).not.toMatch(/"\*"/);
-    expect(variableDefault("envs/mail/variables.tf", "forward_from")).toBe('"forwarder@shrincs.review"');
+    expect(variableDefault("envs/mail/variables.tf", "forward_from")).toBe('"forwarder@sphincs.review"');
   });
   it("forward_to has no default, and the forwarder subscribes next to (not instead of) the existing subscription", () => {
     const fwdTo = /variable\s+"forward_to"\s*\{([\s\S]*?)\n\}/.exec(code("envs/mail/variables.tf"))?.[1] ?? "";
@@ -140,11 +140,11 @@ describe("mail root: imports, least privilege, own state (ADRs 5082, 5083)", () 
 });
 
 describe("no personal email addresses in infra (common rules)", () => {
-  it("every address is an ops+/forwarder@ shrincs.review address, a placeholder, or example.*", () => {
+  it("every address is an ops+/forwarder@ sphincs.review address, a placeholder, or example.*", () => {
     const files = walk().filter((p) => !/\.(zip|lock\.hcl)$/.test(p) && !rel(p).startsWith("tests/"));
     for (const p of files) {
       for (const a of read(p).match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+/g) ?? []) {
-        expect(a, rel(p)).toMatch(/^(ops(\+[a-z]+)?|forwarder)@shrincs\.review$|@example\.(com|net|org|invalid)$|@users\.noreply\.github\.com$/);
+        expect(a, rel(p)).toMatch(/^(ops(\+[a-z]+)?|forwarder)@sphincs\.review$|@example\.(com|net|org|invalid)$|@users\.noreply\.github\.com$/);
       }
     }
   });

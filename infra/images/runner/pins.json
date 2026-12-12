@@ -1,6 +1,6 @@
 {
   "$comment": "Pins for the runner AMI bake (bake.sh on the deploy box, provision.sh on the bake VM). Same pattern as infra/host/pins.json (ADR 5011): an empty string means 'not pinned yet' (TOFU: the bake records the value it saw in the manifest and prints it for the infra PR); a non-empty value is enforced and the bake refuses to run or fails when it does not match. See README.md 'Promoting TOFU values'.",
-  "schema": "shrincs-runner-pins-1",
+  "schema": "sphincs-runner-pins-1",
   "base_ami": {
     "owner": "099720109477",
     "name_pattern": "ubuntu/images/hvm-ssd-gp3/ubuntu-resolute-26.04-amd64-server-*",
@@ -38,7 +38,7 @@
     "include": ["bash", "coreutils", "tar", "gzip", "python3-minimal"],
     "components": ["main"],
     "rootfs_tar_sha256": "",
-    "how": "Built on the bake VM from the same signed archive and keyring as the host packages. The rootfs tar sha256 and the package list are recorded (tofu-recorded) and the image tag is localhost/shrincs-harness:<first 12 hex of that sha256>. The tar is NOT reproducible across days (the archive moves; -updates and -security change versions), so rootfs_tar_sha256 is informational and never enforced; review the recorded package list instead. minbase also brings apt and the Essential set."
+    "how": "Built on the bake VM from the same signed archive and keyring as the host packages. The rootfs tar sha256 and the package list are recorded (tofu-recorded) and the image tag is localhost/sphincs-harness:<first 12 hex of that sha256>. The tar is NOT reproducible across days (the archive moves; -updates and -security change versions), so rootfs_tar_sha256 is informational and never enforced; review the recorded package list instead. minbase also brings apt and the Essential set."
   },
   "bundle": {
     "trust": "verified",

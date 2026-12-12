@@ -1,25 +1,8 @@
-# Workflows
+# GitHub Actions
 
-All hosted workflows use only the read-only `GITHUB_TOKEN`. There are no Actions secrets and no cloud credentials
-(03 §2.3 D, §2.3 E). `scripts/test/workflows.test.ts` enforces these rules as part of `bun run check`.
+See [deployment](../../DEPLOY.md) for fork setup. The read-only CI runs the full suite on pull requests and pushes to main or build/**. Merge groups run a shorter suite. The infra job checks formatting and validates the AWS modules without cloud credentials.
 
-| File | Trigger | Jobs |
-|---|---|---|
-| `ci.yml` | `pull_request`, `merge_group`, `push` to `main` and `build/**` | `check` (the full suite, as in `scripts/check-all.sh`; not on `merge_group`), `ci-merge-group` (fast batch verification, `merge_group` only), `infra` (`tofu fmt -check`, `init -backend=false`, `validate` for `infra/bootstrap` and `infra/envs/prod`) |
-| `site.yml` | `push` to `main`; `workflow_dispatch` (both jobs refuse any ref but `main`) | `build` (read-only, uploads `site.tgz`), `site-publish` (runs no repo code; attests `site.tgz` and updates the rolling `site-current` release) |
-
-## Rules
-
-- Every deployment, including staging, must require both the bot's `shrincs-gate` and GitHub Actions'
-  `ci-merge-group` in the live `main` rules, even with `verify_merge_group_ci = false` (ADR 0036).
-- Every `uses:` is a full 40-character commit SHA from the reviewed list below, with the version as a comment.
-  Bumps are normal PRs and need CODEOWNERS approval on `.github/**` (T-24).
-- `permissions: contents: read` at the top. Only `site-publish` gets `contents: write`, `id-token: write` and
-  `attestations: write`.
-- `persist-credentials: false` on every checkout. No `pull_request_target`. A `timeout-minutes` on every job.
-  No `${{ github.event.* }}` inside `run:`.
-- No secret scan job: gitleaks would need an action or binary outside the pin list. GitHub Secret Scanning and
-  Push Protection are on for the org.
+The site workflow validates and builds on pushes to main and manual runs on main. Only the two deployment jobs request write access. They run only in 0xFredrik/sphincs.review. Set the repository variable SITE_TARGET to pages for the static site or aws for the attested release. Leave it unset for build only.
 
 ## Reviewed action pins
 
@@ -32,11 +15,7 @@ All hosted workflows use only the read-only `GITHUB_TOKEN`. There are no Actions
 | actions/attest-build-provenance | v4.2.2 | `4d101475d8b20a2381f78447822ac1eab6504dd8` |
 | oven-sh/setup-bun | v2.2.0 | `0c5077e51419868618aeaa5fe8019c62421857d6` |
 | opentofu/setup-opentofu | v2.0.2 | `a1320f892987e89d278cc92dc5adc984fb93aca4` |
-
-## Repository variables used by `site.yml`
-
-`SITE_ORIGIN` (default `https://staging.shrincs.review`), `CONTENT_REPO` and `PLATFORM_REPO` (default: this
-repository), and the optional `API_SNAPSHOT_URL`. They are variables, not secrets.
+| actions/deploy-pages | v5.0.1 | `368f82528645a54fb793d4d04e342629a3f51346` |
 
 ## The `site-current` release
 
@@ -48,14 +27,4 @@ repository), and the optional `API_SNAPSHOT_URL`. They are variables, not secret
 
 The `site-deployer` Lambda (`infra/lambdas/site-deployer/`) verifies the bundle before it syncs the site to S3.
 
-`site-publish` changes release assets only. It never moves the `site-current` git tag, which Ruleset
-`T1-protected-tags-site-current` protects with maintainers as the only bypass (ADR 5091). The first run creates the
-release. Once T1 is on, a maintainer creates it if it is ever missing (`docs/runbooks/creating-main.md`).
-
-`site-publish` updates the pointer only when the commit is ahead of the published one, or is the same commit with a
-different `site.tgz` (a manual rebuild, e.g. after `SITE_ORIGIN` changes at launch). Behind or diverged commits are
-never published.
-
-**Private repo:** Artifact Attestations on a private repository need GitHub Enterprise Cloud. Without it
-`site-publish` fails before the public flip; use the operator-only fallback `scripts/site/deploy-manual.sh` (it skips
-attestation) until then.
+The publisher only advances the pointer to a newer commit or a new build at the same commit. It never moves the tag. See [deployment](../../DEPLOY.md) before enabling this path.

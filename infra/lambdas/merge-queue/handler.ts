@@ -1,7 +1,7 @@
 // merge-queue (01 REQ-751, REQ-752, REQ-753, REQ-755; 03 §2.3 D step 6, §3.2; T-31; ADR 5034).
 // Reserved concurrency 1. Triggered by webhook-ingest (an event naming a PR) or by the 15-minute schedule (full,
-// bounded scan). Adds open PRs to GitHub's native merge queue when the required `shrincs-gate` check from
-// `shrincs-review-bot` passed on the current head SHA and GitHub reports the PR mergeable. It never approves,
+// bounded scan). Adds open PRs to GitHub's native merge queue when the required `sphincs-gate` check from
+// `sphincs-review-bot` passed on the current head SHA and GitHub reports the PR mergeable. It never approves,
 // merges directly, pushes or touches rulesets; the rulesets still decide what can merge. Idempotent: PRs already
 // in the queue are skipped, and the enqueue is pinned to the head SHA that was checked (`expectedHeadOid`).
 import { BudgetExhaustedError } from "../lib/github.ts";

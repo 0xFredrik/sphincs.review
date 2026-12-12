@@ -24,11 +24,11 @@ test.describe("about: one page", () => {
   test("/about/ holds the four merged sections in order, then Operations with one line per page", async ({ page }) => {
     await page.goto("/about/");
     await expect(page.locator("main h1")).toHaveCount(1);
-    await expect(page.locator("main h1")).toHaveText("About shrincs.review");
+    await expect(page.locator("main h1")).toHaveText("About sphincs.review");
     await expect(page.locator("main h2[id]")).toHaveText([...SECTIONS.map(([, heading]) => heading), "Operations"]);
     expect(await page.locator("main h2[id]").evaluateAll((hs) => hs.map((h) => h.id))).toEqual([...SECTIONS.map(([id]) => id), "operations"]);
     // Each merged section brings its content, not just a heading.
-    await expect(page.locator("[data-about='project'] [data-provenance]")).toBeVisible();
+    await expect(page.locator("[data-about='project'] #clean-room")).toBeVisible();
     await expect(page.locator("[data-sponsorship]")).toBeVisible();
     await expect(page.locator("[data-conflicts]")).toBeVisible();
     await expect(page.locator("[data-quorum-table]")).toBeVisible();
@@ -165,7 +165,7 @@ test.describe("join", () => {
     const facts = page.locator("dl[data-protocol-facts]");
     await expect(facts.locator("dt").first()).toHaveText("Version");
     expect(await facts.locator("[data-protocol-sha]").innerText()).toMatch(HEX64);
-    await expect(page.locator("[data-protocol-checks] > li")).toHaveCount(3);
+    await expect(page.locator("#proto-check + p")).toContainText("sha256sum protocol.txt");
     const fold = page.locator("details[data-protocol-fold]");
     expect(await fold.evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
     for (const size of await page.locator("main :is(p, li, dd, dt, summary)").evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => parseFloat(getComputedStyle(e).fontSize)))) expect(size).toBeGreaterThanOrEqual(13);
@@ -432,7 +432,7 @@ test.describe("baseline, learn and the operations pages", () => {
   test("/baseline/ says what it is before any table", async ({ page }) => {
     await page.goto("/baseline/");
     const what = page.locator("[data-baseline-what]");
-    await expect(what).toContainText("The baseline is the exact, pinned versions of the SHRINCS specification and code that this review examines.");
+    await expect(what).toContainText("The baseline is the exact, pinned versions of the SPHINCS specification and code that this review examines.");
     expect(await page.evaluate(() => {
       const lede = document.querySelector("[data-baseline-what]")!;
       const h1 = document.querySelector("main h1")!;
@@ -493,11 +493,11 @@ test.describe("baseline, learn and the operations pages", () => {
 
   test("/learn/ sends newcomers to the primer", async ({ page }) => {
     await page.goto("/learn/");
-    const primer = page.locator("main a[href='/shrincs/']:not([data-back-link])");
+    const primer = page.locator("main a[href='/sphincs/']:not([data-back-link])");
     await expect(primer).toHaveCount(1);
-    await expect(primer).toHaveText("What is SHRINCS?");
+    await expect(primer).toHaveText("What is SPHINCS?");
     // No link on the page calls itself the explainer while pointing back here.
-    expect(await page.locator("main a").evaluateAll((as) => as.filter((a) => /explainer/i.test(a.textContent ?? "")).map((a) => a.getAttribute("href")).filter((h) => h !== "/shrincs/"))).toEqual([]);
+    expect(await page.locator("main a").evaluateAll((as) => as.filter((a) => /explainer/i.test(a.textContent ?? "")).map((a) => a.getAttribute("href")).filter((h) => h !== "/sphincs/"))).toEqual([]);
   });
 
   test("/audit/: full hashes that wrap, a filter that is a row of plain links, counts that agree", async ({ page }) => {

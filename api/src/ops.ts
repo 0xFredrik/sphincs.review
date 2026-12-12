@@ -1,7 +1,7 @@
 // Profile, reports, ledger, admin controls, badge actions and internal (HMAC) operations.
 import { applyResult } from "./autoreview.ts";
-import type { LeaseVerifyResult, QuotaResult } from "@shrincs/checker/internal-dto";
-import { verifyInternal } from "@shrincs/checker/internal-hmac";
+import type { LeaseVerifyResult, QuotaResult } from "@sphincs/checker/internal-dto";
+import { verifyInternal } from "@sphincs/checker/internal-hmac";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { deleteControl, getControl, setControl } from "./controls.ts";
@@ -16,7 +16,7 @@ import { EMERGENCY_MAX_DAYS } from "./throughput.ts";
 import { ApiError, DAY, HOUR, TIER_RANK, canonical, hmacHex, iso, isStringArray, parseJson, randomToken, sha256, utcDay } from "./util.ts";
 
 /** Fields the capability profile no longer accepts (ADR 0019: no employer, funder or author-tie self-declarations). */
-const DROPPED_PROFILE_FIELDS = ["employers", "funders", "shrincs_author_ties"];
+const DROPPED_PROFILE_FIELDS = ["employers", "funders", "sphincs_author_ties"];
 
 /** PUT /me/profile: the capability profile only (tracks, tools, time budget, languages). */
 export function updateProfile(ctx: Ctx, person: number, body: Record<string, unknown>, requestId: string): Record<string, unknown> {
@@ -370,7 +370,7 @@ export function recordDelivery(ctx: Ctx, delivery: string): void {
   if (Number(ins.changes) === 0) throw new ApiError("idempotency-conflict", "duplicate-delivery", undefined, 409);
 }
 
-/** Verify the internal HMAC headers with the shared implementation (`@shrincs/checker/internal-hmac`, ADR 0007/4002). */
+/** Verify the internal HMAC headers with the shared implementation (`@sphincs/checker/internal-hmac`, ADR 0007/4002). */
 export function verifyHmac(ctx: Ctx, h: HmacHeaders, body: string, opts: { dedupe: boolean }): string {
   const r = verifyInternal(ctx.secrets.internalHmacKey, h, body, ctx.now());
   if (!r.ok) throw new ApiError("unauthenticated", r.reason);

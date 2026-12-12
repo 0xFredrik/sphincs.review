@@ -10,9 +10,9 @@ export interface Ec2Instance {
 }
 
 export interface ReaperEc2Port {
-  /** DescribeInstances filtered on `tag:shrincs:role = job` (all pages). */
+  /** DescribeInstances filtered on `tag:sphincs:role = job` (all pages). */
   describeJobInstances(): Promise<Ec2Instance[]>;
-  /** TerminateInstances (IAM: only instances tagged shrincs:role=job|checker). */
+  /** TerminateInstances (IAM: only instances tagged sphincs:role=job|checker). */
   terminateInstances(ids: string[]): Promise<void>;
 }
 
@@ -32,7 +32,7 @@ export interface ReaperDeps {
   sqs: { sendMessage(req: { MessageBody: string; DelaySeconds: number }): Promise<void> };
   /** Invoke result-collector asynchronously (InvocationType Event). */
   invokeCollector(payload: Record<string, unknown>): Promise<void>;
-  /** PutMetricData in namespace `Shrincs/Runners`. */
+  /** PutMetricData in namespace `Sphincs/Runners`. */
   putMetricData(m: { MetricName: string; Value: number; Unit: "Count" }[]): Promise<void>;
   now(): Date;
   log(msg: string, data?: Record<string, unknown>): void;

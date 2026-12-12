@@ -17,7 +17,7 @@ test("the route list of site.spec.ts is found", () => {
 for (const theme of ["dark", "light"] as const) {
   for (const path of ROUTES) {
     test(`a11y ${theme} ${path}`, async ({ page }) => {
-      await page.addInitScript((t) => { try { window.localStorage.setItem("shrincs-theme", t); } catch { /* storage is off */ } }, theme);
+      await page.addInitScript((t) => { try { window.localStorage.setItem("sphincs-theme", t); } catch { /* storage is off */ } }, theme);
       await page.goto(path);
       await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
       const r = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

@@ -4,7 +4,7 @@ set -euo pipefail
 commit="${1:-HEAD}"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 sha="$(git -C "$repo" rev-parse "$commit")"
-dir="$(mktemp -d /tmp/shrincs-ckpt-XXXXXX)"
+dir="$(mktemp -d /tmp/sphincs-ckpt-XXXXXX)"
 git clone -q "$repo" "$dir/repo"
 git -C "$dir/repo" checkout -q "$sha"
 ( cd "$dir/repo" && bash scripts/check-all.sh ) 2>&1 | tee "$dir/check.log" | tail -40

@@ -47,7 +47,7 @@ const isPeopleKey = (k: string) => ["asker", "answerer", "asker_credit", "holder
 const isPeople = (k: string, v: unknown): v is number | number[] => isPeopleKey(k) && (typeof v === "number" || (Array.isArray(v) && v.length > 0 && v.every((x) => typeof x === "number")));
 const isScalar = (x: unknown): x is string | number | boolean => ["string", "number", "boolean"].includes(typeof x);
 const isScalarList = (v: unknown): v is (string | number | boolean)[] => Array.isArray(v) && v.length > 0 && v.every(isScalar);
-// A flat map such as a pin's paths ({ "SHRINCS.md": "<blob id>" }) reads better as rows than as JSON.
+// A flat map such as a pin's paths ({ "formal/Scheme/Spec.lean": "<blob id>" }) reads better as rows than as JSON.
 const isScalarMap = (v: unknown): v is Record<string, string | number | boolean> => typeof v === "object" && v !== null && !Array.isArray(v) && Object.keys(v).length > 0 && Object.values(v).every(isScalar);
 const updated = typeof node.data.updated === "string" ? node.data.updated : "";
 ---

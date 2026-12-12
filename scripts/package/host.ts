@@ -89,7 +89,7 @@ export interface HostBuildOptions {
 }
 
 export interface HostManifest {
-  schema: "shrincs-api-host-manifest/1";
+  schema: "sphincs-api-host-manifest/1";
   version: string;
   git_commit: string;
   artifact: string;
@@ -116,7 +116,7 @@ export async function packageHost(o: HostBuildOptions): Promise<HostManifest> {
   else throw new Error("REFUSING: no Litestream binary. Pass --litestream <path to the release asset> or --download-litestream.");
   add("bin/litestream", litestreamFrom(lsFile, o.pins.litestream), 0o755);
 
-  const work = mkdtempSync(join(tmpdir(), "shrincs-host-"));
+  const work = mkdtempSync(join(tmpdir(), "sphincs-host-"));
   try {
     bunBuild("api/src/server.ts", join(work, "server.js"), o.repoRoot, { target: "bun" });
     bunBuild("infra/host/src/hostctl.ts", join(work, "hostctl.js"), o.repoRoot, { target: "bun" });
@@ -143,7 +143,7 @@ export async function packageHost(o: HostBuildOptions): Promise<HostManifest> {
   const commit = run("git", ["rev-parse", "HEAD"], o.repoRoot).trim();
   // git_commit_date: the API boots from synced main content only when it is newer than this (ADR 0031).
   const commitDate = run("git", ["show", "-s", "--format=%cI", "HEAD"], o.repoRoot).trim();
-  const release = { schema: "shrincs-api-host-release/1", version: o.version, git_commit: commit, git_commit_date: commitDate, bun: o.pins.bun.version, litestream: o.pins.litestream.version };
+  const release = { schema: "sphincs-api-host-release/1", version: o.version, git_commit: commit, git_commit_date: commitDate, bun: o.pins.bun.version, litestream: o.pins.litestream.version };
   add("release.json", Buffer.from(`${JSON.stringify(release, null, 2)}\n`));
   const sums = [...entries]
     .sort((a, b) => (a.name < b.name ? -1 : 1))
@@ -166,7 +166,7 @@ export async function packageHost(o: HostBuildOptions): Promise<HostManifest> {
   const sha = sha256Hex(tar);
   writeFileSync(join(o.outDir, `${artifact}.sha256`), `${sha}  ${artifact}\n`);
   const manifest: HostManifest = {
-    schema: "shrincs-api-host-manifest/1", version: o.version, git_commit: commit, artifact, sha256: sha, bytes: tar.length,
+    schema: "sphincs-api-host-manifest/1", version: o.version, git_commit: commit, artifact, sha256: sha, bytes: tar.length,
     bun_version: o.pins.bun.version, litestream_version: o.pins.litestream.version, files: entries.length - dirs.size,
   };
   writeFileSync(join(o.outDir, "manifest.json"), `${JSON.stringify(manifest, null, 2)}\n`);

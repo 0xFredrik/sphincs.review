@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isEnvelope, type Tier } from "@shrincs/checker";
+import { isEnvelope, type Tier } from "@sphincs/checker";
 import { setControl } from "../src/controls.ts";
 import { declaredFamilies, familyClash, modelFamily, parseAgent } from "../src/leases.ts";
 import { refreshTier } from "../src/people.ts";
@@ -105,7 +105,7 @@ describe("leasing", () => {
     expect(r.task?.kind).not.toBe("finding-review");
   });
 
-  it("conflicted SHRINCS authors only get unsolicited-finding (REQ-204)", async () => {
+  it("conflicted SPHINCS authors only get unsolicited-finding (REQ-204)", async () => {
     const env = makeEnv({ policy: LEGACY_POLICY });
     const a = await contributor(env, 666, "author");
     expect(await (await env.req("POST", "/api/v1/leases/next", { token: a, body: { agent: AGENT } })).json()).toMatchObject({ error: "not-eligible", reason: "conflict" });

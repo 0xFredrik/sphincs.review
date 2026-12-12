@@ -59,7 +59,7 @@ output "runner_io_role_arn" {
 }
 
 output "runner_role_id" {
-  description = "Unique ID of shrincs-runner-io; per-VM S3 keys are <id>:<instance-id> (CONTRACT §0)."
+  description = "Unique ID of sphincs-runner-io; per-VM S3 keys are <id>:<instance-id> (CONTRACT §0)."
   value       = aws_iam_role.runner_io.unique_id
 }
 

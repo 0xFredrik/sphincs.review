@@ -1,11 +1,11 @@
 // Host helper for the API host, bundled into app/hostctl.js and run by the shipped Bun binary from systemd units:
-//   hostctl fetch-secrets --out /run/shrincs/api-secrets.env   (shrincs-api.service ExecStartPre)
-//   hostctl snapshot                                          (shrincs-snapshot.service, every 15 min)
-//   hostctl export                                            (shrincs-export.service, every 15 min)
+//   hostctl fetch-secrets --out /run/sphincs/api-secrets.env   (sphincs-api.service ExecStartPre)
+//   hostctl snapshot                                          (sphincs-snapshot.service, every 15 min)
+//   hostctl export                                            (sphincs-export.service, every 15 min)
 //   hostctl control <action> --reason <text> [key=value ...]  operator controls over AWS SSM (ADR 0030)
 //   hostctl controls                                          the controls listing (private; prints JSON)
 //   hostctl auto-review status|backfill|retry|confirm|clear          automatic AI review (ADR 0035)
-// Configuration comes from /etc/shrincs/api.env (see infra/host/README.md).
+// Configuration comes from /etc/sphincs/api.env (see infra/host/README.md).
 import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { dirname, join } from "node:path";
@@ -27,7 +27,7 @@ type Env = Record<string, string | undefined>;
 
 function req(env: Env, k: string): string {
   const v = env[k];
-  if (!v) throw new Error(`missing ${k} in the environment (/etc/shrincs/api.env)`);
+  if (!v) throw new Error(`missing ${k} in the environment (/etc/sphincs/api.env)`);
   return v;
 }
 
@@ -48,7 +48,7 @@ export async function fetchSecrets(env: Env, f: Fetch, out: string, sleep: Sleep
   const names = pairs.map(([n]) => n);
   const missing = REQUIRED_SECRETS.filter((r) => !names.includes(r));
   if (missing.length) throw new Error(`SECRET_ARNS lacks ${missing.join(", ")}`);
-  if (!out.startsWith("/run/") && !out.startsWith("/dev/shm/") && env.SHRINCS_ALLOW_DISK_SECRETS !== "1") {
+  if (!out.startsWith("/run/") && !out.startsWith("/dev/shm/") && env.SPHINCS_ALLOW_DISK_SECRETS !== "1") {
     throw new Error(`refusing to write secrets outside tmpfs (/run, /dev/shm): ${out}`);
   }
   // On first boot the egress proxy (or IMDS credentials) may not be ready yet: retry with backoff.
@@ -137,7 +137,7 @@ export function planUploads(files: ManifestFile[], uploaded: Set<string>): Manif
 
 export function exportCtx(env: Env) {
   // The newer of the release content and the content synced from main (ADR 0031), as the API itself boots.
-  const contentRoot = env.CONTENT_SYNC === "0" ? req(env, "CONTENT_ROOT") : bootContentRoot(req(env, "CONTENT_ROOT"), env.CONTENT_STATE_DIR ?? "/var/lib/shrincs/content").root;
+  const contentRoot = env.CONTENT_SYNC === "0" ? req(env, "CONTENT_ROOT") : bootContentRoot(req(env, "CONTENT_ROOT"), env.CONTENT_STATE_DIR ?? "/var/lib/sphincs/content").root;
   const project = JSON.parse(readFileSync(join(contentRoot, "config", "project.json"), "utf8")) as { siteOrigin: string; apiBase: string; protocolVersion: string; contentRepo: string; minisignPubkey?: string | null };
   const siteOrigin = env.SITE_ORIGIN ?? project.siteOrigin;
   const config = defaultConfig({
@@ -157,7 +157,7 @@ export function exportCtx(env: Env) {
 }
 
 export async function exportAndUpload(env: Env, f: Fetch): Promise<{ uploaded: number; manifest: string }> {
-  const dir = env.EXPORT_DIR ?? "/var/lib/shrincs/export";
+  const dir = env.EXPORT_DIR ?? "/var/lib/sphincs/export";
   const bucket = req(env, "SITE_BUCKET");
   const ctx = exportCtx(env);
   let files: ManifestFile[];
@@ -310,7 +310,7 @@ export async function main(argv: string[], env: Env = process.env): Promise<void
   switch (cmd) {
     case "fetch-secrets": {
       const i = rest.indexOf("--out");
-      const out = i >= 0 ? rest[i + 1] : "/run/shrincs/api-secrets.env";
+      const out = i >= 0 ? rest[i + 1] : "/run/sphincs/api-secrets.env";
       if (!out) throw new Error("--out needs a path");
       const names = await fetchSecrets(env, f, out);
       console.log(`wrote ${names.length} secrets (${names.join(", ")}) to ${out}`);

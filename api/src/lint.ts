@@ -1,7 +1,7 @@
 // REQ-576 content lint for lease notes. Delegates to the checker's lint so the API, CI and the local checker
 // apply one rule set (REQ-565). Control/bidi characters are rejected (notes are stored as data, not front matter,
 // but the protocol forbids them in any submitted text).
-import { FORBIDDEN_CHARS, lintContent, type Policy } from "@shrincs/checker";
+import { FORBIDDEN_CHARS, lintContent, type Policy } from "@sphincs/checker";
 
 export interface LintResult {
   reject: string | null;

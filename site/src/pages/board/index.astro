@@ -2,7 +2,8 @@
 // The Board section, on one page (owner amendment 6): the task board, the proposed follow-ups that are not tasks
 // yet (ADR 0016 puts them on the public board), then the latest activity with a link to the full log.
 import "../../styles/pages-board.css";
-import { SKILL_TRACKS, TASK_KINDS, TASK_STATES } from "@shrincs/checker";
+import { SKILL_TRACKS, TASK_KINDS, TASK_STATES } from "@sphincs/checker";
+import { browseOnly } from "../../lib/config.ts";
 import Base from "../../layouts/Base.astro";
 import ActivityList from "../../components/ActivityList.astro";
 import BoardView from "../../components/BoardView.astro";
@@ -20,6 +21,7 @@ const facets: [BoardFacet, readonly string[]][] = [["kind", TASK_KINDS], ["track
 <Base title="Task board" description="Every review task by state, who holds it, and the latest activity." feed={{ href: "/activity/tasks.xml", title: "Task activity" }}>
   <div class="page-head">
     <h1>Task board</h1>
+    {browseOnly && <p class="callout">Browse the task descriptions below. Leasing is offline.</p>}
     <p class="lede">Every task by state. Tasks are files in the repo, handed out by the task API as time-limited leases.
       Review tasks often have several slots on purpose, so that several independent people look at the same area.</p>
   </div>

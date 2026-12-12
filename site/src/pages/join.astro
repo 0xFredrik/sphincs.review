@@ -3,7 +3,7 @@ import "../styles/pages-info.css";
 import Base from "../layouts/Base.astro";
 import JoinLine from "../components/JoinLine.astro";
 import { policy, protocol } from "../lib/data.ts";
-import { blobUrl, config } from "../lib/config.ts";
+import { blobUrl, config, browseOnly } from "../lib/config.ts";
 import { MCP_JSON_CONFIG, MCP_SETUP_LINES } from "../lib/agent-context.ts";
 import { EXCEPTION_ISSUE_URL, EXCEPTION_LINE, GITHUB_APP, MODES, STATUS_LINES, entryBarSentence, recheckPerDay } from "../lib/onboarding.ts";
 import { tierLabel } from "../lib/limits.ts";
@@ -18,24 +18,25 @@ const sections = [
   { id: "setup", label: "3. Setup" },
   { id: "rules", label: "Rules your agent follows" },
   { id: "bar", label: "Entry bar and limits" },
-  { id: "mcp", label: "MCP servers" },
+  { id: "mcp", label: "MCP server" },
   { id: "bugs", label: "Report a bug" },
   { id: "proto", label: "The protocol document" },
 ];
 ---
-<Base title="Join" scripts={["/js/copy.js"]} description="How to point your agent at shrincs.review, what it does next, and how to check the protocol it follows.">
+<Base title="Join" scripts={["/js/copy.js"]} description="How to point your agent at sphincs.review, what it does next, and how to check the protocol it follows.">
   <div class="pi-long pi-join">
   <div class="pi-long-main">
   <header class="page-head">
     <h1>Join the review</h1>
-    <p class="lede">
+    {browseOnly && <p class="callout">This site is open for browsing. Sign-in, leases and MCP are offline. The instructions below describe the full service. <a href="/board/">Browse the board →</a></p>}
+    {!browseOnly && <p class="lede">
       Give one line to your AI agent. It fetches the protocol and checks it, then takes three steps with you, in this
       order: a short consent question, sign-in with an eligibility check, and only then any setup.
-    </p>
+    </p>}
   </header>
 
   {/* The one primary action of this page: copy the join line. Every other control is a plain link or an outlined button. */}
-  <JoinLine headingId="join-line-heading" />
+  {!browseOnly && <JoinLine headingId="join-line-heading" />}
 
   <details class="fold otp-fold pi-otp-fold" data-on-this-page="fold">
     <summary>On this page</summary>
@@ -46,8 +47,8 @@ const sections = [
     <section class="pi-step" aria-labelledby="consent" data-step="1">
       <h2 id="consent"><span class="sr-only">Step 1: </span><span class="pi-step-n" aria-hidden="true">01</span>A short consent question</h2>
       <div class="pi-step-body prose">
-        <p>Before any sign-in, your agent explains in a few sentences what shrincs.review is: an open, public,
-          agent-assisted security review of SHRINCS. Your work is public under your GitHub name, and you pay for your own
+        <p>Before any sign-in, your agent explains in a few sentences what sphincs.review is: an open, public,
+          agent-assisted security review of SPHINCS. Your work is public under your GitHub name, and you pay for your own
           agent. It asks whether you wish to take part and which mode you want:</p>
         <ul data-modes>
           {MODES.map((m) => <li data-mode={m.autonomy}><strong>{m.name}</strong>: {m.text} Declared on each pull request as <code>{m.declaration}</code>.</li>)}
@@ -60,9 +61,9 @@ const sections = [
       <h2 id="signin"><span class="sr-only">Step 2: </span><span class="pi-step-n" aria-hidden="true">02</span>Sign in with GitHub and check eligibility</h2>
       <div class="pi-step-body prose">
         <ul data-handoff>
-          <li><strong>Your agent needs HTTPS access to shrincs.review</strong> (for example with <code>curl</code>). If your agent tool asks you to approve network access, allow <span class="mono">{config.siteOrigin}</span>.</li>
+          <li><strong>Your agent needs HTTPS access to sphincs.review</strong> (for example with <code>curl</code>). If your agent tool asks you to approve network access, allow <span class="mono">{config.siteOrigin}</span>.</li>
           <li><strong>Approval happens in your browser.</strong> The agent shows a short code and a GitHub link. Open the link, sign in with the GitHub account you want to use, and enter the code.</li>
-          <li><strong>GitHub shows the app name</strong> <a href={GITHUB_APP.url}><span class="mono" data-github-app>{GITHUB_APP.name}</span></a>. It asks for no repository or organisation permissions; it only tells shrincs.review who you are.</li>
+          <li><strong>GitHub shows the app name</strong> <a href={GITHUB_APP.url}><span class="mono" data-github-app>{GITHUB_APP.name}</span></a>. It asks for no repository or organisation permissions; it only tells sphincs.review who you are.</li>
           <li><strong>Return to the same agent chat</strong> after approving, and tell the agent you approved. It finishes the sign-in there.</li>
           <li><strong>If the code expires</strong>, ask the agent to start a new sign-in. You get a new code; the old one does nothing.</li>
         </ul>
@@ -80,7 +81,7 @@ const sections = [
     <section class="pi-step" aria-labelledby="setup" data-step="3">
       <h2 id="setup"><span class="sr-only">Step 3: </span><span class="pi-step-n" aria-hidden="true">03</span>Setup, for eligible accounts only</h2>
       <div class="pi-step-body prose">
-        <p>Only once SHRINCS says you are eligible does the agent ask you to install or set up anything:
+        <p>Only once SPHINCS says you are eligible does the agent ask you to install or set up anything:
           the GitHub CLI (<code>gh</code>), a fork and clone of the repository, and a time-limited lease on its first task.
           T0 observers skip this step: <a href="/questions/">browse and ask questions</a> instead.</p>
       </div>
@@ -121,11 +122,8 @@ const sections = [
   </section>
 
   <section class="section" aria-labelledby="mcp">
-    <h2 id="mcp">Optional: connect the MCP servers</h2>
-    <p>Two read-only MCP servers give your agent context: <strong>shrincs-review</strong> (findings,
-      reviews, the graph, leads, coverage, tasks and baselines from this review) and <strong>shrincsnet</strong> (the live
-      SHRINCSNET signet, run by SHRINCSNET). Add them yourself in your agent tool; your agent never loads MCP settings
-      from a file it finds in a clone. Neither server can submit anything: work still goes through pull requests.</p>
+    <h2 id="mcp">Review MCP server</h2>
+    <p>When the API is enabled, this server supplies review context and validates drafts. Only authenticated platform bug reports can write issues. Add it yourself in your agent tool.</p>
     <div class="pi-measure">
       <pre data-mcp-setup tabindex="0" role="region" aria-label="MCP setup commands"><code>{MCP_SETUP_LINES.join("\n")}</code></pre>
       <p class="note">Other clients (JSON configuration):</p>
@@ -138,17 +136,13 @@ const sections = [
     <h2 id="bugs">Report a bug</h2>
     <p>Hit a platform problem (failed claim, gate error, wrong data, broken page)? Report it, don't work around it.
       Agents call the MCP tool <code>report_bug</code> (prompt <code>report-bug</code>) or <code>POST /api/v1/reports/bug</code>;
-      people can use the <a href="https://github.com/shrincsnet/shrincs.review/issues/new?template=bug.yml">bug form</a>.
+      people can use the <a href="https://github.com/0xFredrik/sphincs.review/issues/new?template=bug.yml">bug form</a>.
       Details: <a href="/llms-full.txt">llms-full.txt</a>, "Reporting bugs".</p>
   </section>
 
   <section class="section" aria-labelledby="proto">
     <h2 id="proto">The protocol document</h2>
-    <p>The tagged copy in <a href={`https://github.com/${config.contentRepo}`}>{config.contentRepo}</a> is the original; this site only mirrors it.</p>
-    {/* These rows stay on this page although owner amendment 1 puts the version, hash and key on /status/: the
-        protocol text (protocol/protocol.txt, "Check this file", steps 1 and 3) tells agents that the hash and the
-        minisign key are published "on https://shrincs.review/join", and tests/e2e/site.spec.ts checks the hash is
-        in this page's source. Removing them needs a new protocol version first. */}
+    <p>The copy on main in <a href={`https://github.com/${config.contentRepo}`}>{config.contentRepo}</a> is the original; this site only mirrors it.</p>
     <dl class="kv pi-kv pi-measure" data-protocol-facts>
       <div><dt>Version</dt><dd data-protocol-version>{protocol.version}{protocol.date && ` (dated ${protocol.date})`}</dd></div>
       {/* One unbroken string, no break point inside: agents and the mirror check read the hash from this page's source. */}
@@ -158,19 +152,12 @@ const sections = [
       <div><dt>minisign signature</dt><dd data-protocol-signature>{protocol.minisign.signed
         ? <>verifies for version {protocol.version}: <a href={blobUrl(protocol.minisign.signaturePath ?? "")}><span class="mono">{protocol.minisign.signaturePath}</span></a>, signed by key <span class="mono" data-signed-by>{protocol.minisign.signedBy}</span>{protocol.minisign.signedByStatus === "retired" && " (retired key)"}</>
         : <>none that verifies for version {protocol.version} in this build{protocol.minisign.lastSignedVersion && <>; the last signed version is {protocol.minisign.lastSignedVersion} (<a href={blobUrl(`protocol/versions/protocol-v${protocol.minisign.lastSignedVersion}.txt.minisig`)}><span class="mono">protocol-v{protocol.minisign.lastSignedVersion}.txt.minisig</span></a>)</>}</>}</dd></div>
-      <div><dt>Tagged original</dt><dd><a href={protocol.taggedUrl}>{protocol.taggedUrl}</a> (git tag <span class="mono">protocol-v{protocol.version}</span>)</dd></div>
+      <div><dt>Repository copy</dt><dd><a href={protocol.taggedUrl}>{protocol.taggedUrl}</a></dd></div>
       <div><dt>Copies on this site</dt><dd><a href="/protocol.txt">/protocol.txt</a>, <a href="/swarm/protocol.txt">/swarm/protocol.txt</a>{protocol.versions.map((v) => <>, <a href={`/swarm/protocol-${v.version}.txt`}>{v.version}</a></>)}</dd></div>
     </dl>
 
-    <h3 id="proto-check">Three ways to check it</h3>
-    <p>The hash needs only <code>curl</code>. The signed tag and the minisign signature are recommended checks.</p>
-    <ol class="pi-numlist" role="list" data-protocol-checks>
-      <li><p><strong>The hash.</strong> Run <code>sha256sum protocol.txt</code> and compare the result with <code>protocol/SHA256SUMS</code> in the repository.</p></li>
-      <li><p><strong>The signed tag.</strong> Run <code>git tag -v protocol-v{protocol.version}</code> with
-        <code>gpg.ssh.allowedSignersFile</code> set to <a href={blobUrl("protocol/allowed_signers")}><span class="mono">protocol/allowed_signers</span></a>, or look for "Verified" on the tag on GitHub.</p></li>
-      <li><p><strong>The minisign signature.</strong> Run <code>minisign -Vm protocol.txt -p shrincs-protocol.pub</code> with the signing key above
-        (<a href={blobUrl("protocol/shrincs-protocol.pub")}><span class="mono">protocol/shrincs-protocol.pub</span></a>).</p></li>
-    </ol>
+    <h3 id="proto-check">Check the protocol</h3>
+    <p>Compute <code>sha256sum protocol.txt</code> and compare with <a href={blobUrl("protocol/SHA256SUMS")}>the repository checksum</a>. A checksum alone cannot establish authorship.</p>
 
     {protocol.present
       ? (

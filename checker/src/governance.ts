@@ -122,14 +122,14 @@ function implementerIssues(list: Implementer[], path: string): Issue[] {
     if (Array.isArray(e.scope)) {
       if (e.scope.length === 0) out.push(err(path, "governance.implementer-scope", `implementers[${i}]: scope needs at least one implementation key`));
       for (const k of e.scope) {
-        if (typeof k === "string" && !IMPLEMENTER_SCOPE_RE.test(k)) out.push(err(path, "governance.implementer-scope", `implementers[${i}]: scope "${k}" must be a baseline pin key such as bip, bip-impl or net-node`));
+        if (typeof k === "string" && !IMPLEMENTER_SCOPE_RE.test(k)) out.push(err(path, "governance.implementer-scope", `implementers[${i}]: scope "${k}" must be a baseline pin key such as spec, signer or evm`));
       }
     }
   });
   return out;
 }
 
-/** A scope key: the part of a pin ID after `PIN-R<n>-` (e.g. `bip-impl`, `net-node`, `net-wallet`). */
+/** A scope key: the part of a pin ID after `PIN-R<n>-` (e.g. `signer`, `evm`, `signer`). */
 export const IMPLEMENTER_SCOPE_RE = /^[a-z0-9][a-z0-9-]{0,40}$/;
 
 /** Roster entries in force on `now` (granted_at <= today < expires, UTC dates). */
@@ -138,7 +138,7 @@ export function activeImplementers(g: Pick<GovernanceRoster, "implementers">, no
   return (g.implementers ?? []).filter((e) => e.granted_at <= today && today < e.expires);
 }
 
-/** Whether a pin ID (`PIN-R1-net-node`) falls in an implementer scope key (`net-node`). Exact key match. */
+/** Whether a pin ID (`PIN-R1-evm`) falls in an implementer scope key (`evm`). Exact key match. */
 export function pinInScope(pin: string, scope: readonly string[]): boolean {
   const m = /^PIN-R\d+-(.+)$/.exec(pin);
   return !!m && scope.includes(m[1] as string);

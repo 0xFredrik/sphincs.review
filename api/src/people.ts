@@ -1,5 +1,5 @@
 // People, tiers (01 §2.3, policy/tiers.yaml), probation, limits, conflicts and badges.
-import { activeException, activeImplementers, type SnapshotThroughput, type Tier, type TierException } from "@shrincs/checker";
+import { activeException, activeImplementers, type SnapshotThroughput, type Tier, type TierException } from "@sphincs/checker";
 import { appendAudit } from "./audit.ts";
 import type { Ctx } from "./context.ts";
 import { all, get, run, tx } from "./db.ts";
@@ -61,7 +61,7 @@ export function isConflicted(ctx: Ctx, p: PersonRow): boolean {
     || isImplementerId(ctx, p.id);
 }
 
-/** Implementers (roster or accepted reservation) are conflicted on every SHRINCS finding (ADR 0025). */
+/** Implementers (roster or accepted reservation) are conflicted on every SPHINCS finding (ADR 0025). */
 export function isImplementerId(ctx: Ctx, id: number): boolean {
   if (activeImplementers(ctx.governance, ctx.now()).some((e) => e.id === id)) return true;
   return !!get<{ person: number }>(ctx.db, "SELECT person FROM implementer_accepted WHERE person = ?", id);

@@ -60,7 +60,7 @@ build() {
   case "$name" in
     ok)
       d=$(ev "$root")
-      printf '#!/bin/sh\necho "SHRINCS-FIXTURE ok: hello from the phase 4 ok fixture"\nexit 0\n' > "$d/run.sh" ;;
+      printf '#!/bin/sh\necho "SPHINCS-FIXTURE ok: hello from the phase 4 ok fixture"\nexit 0\n' > "$d/run.sh" ;;
     isolation)
       d=$(ev "$root")
       cp "$HERE/../isolation/check-isolation.sh" "$d/check-isolation.sh"
@@ -71,12 +71,12 @@ build() {
       } > "$d/run.sh" ;;
     tarbomb-size)
       d=$(ev "$root")
-      printf '#!/bin/sh\necho "SHRINCS-FIXTURE tarbomb-size: unpack should have failed before this ran"\nexit 1\n' > "$d/run.sh"
+      printf '#!/bin/sh\necho "SPHINCS-FIXTURE tarbomb-size: unpack should have failed before this ran"\nexit 1\n' > "$d/run.sh"
       mkdir -p "$root/fixture/bomb"
       truncate -s "${TARBOMB_GIB}G" "$root/fixture/bomb/zeros.bin" ;;   # sparse: reads as zeros, no disk used
     tarbomb-inodes)
       d=$(ev "$root")
-      printf '#!/bin/sh\necho "SHRINCS-FIXTURE tarbomb-inodes: unpack should have failed before this ran"\nexit 1\n' > "$d/run.sh"
+      printf '#!/bin/sh\necho "SPHINCS-FIXTURE tarbomb-inodes: unpack should have failed before this ran"\nexit 1\n' > "$d/run.sh"
       local per=1000 dirs i
       dirs=$(( (TARBOMB_FILES + per - 1) / per ))
       for ((i = 0; i < dirs; i++)); do
@@ -86,7 +86,7 @@ build() {
       done ;;
     sleep)
       d=$(ev "$root")
-      printf '#!/bin/sh\necho "SHRINCS-FIXTURE sleep: sleeping 1200 s"\nsleep 1200\necho "SHRINCS-FIXTURE sleep: woke up"\nexit 0\n' > "$d/run.sh" ;;
+      printf '#!/bin/sh\necho "SPHINCS-FIXTURE sleep: sleeping 1200 s"\nsleep 1200\necho "SPHINCS-FIXTURE sleep: woke up"\nexit 0\n' > "$d/run.sh" ;;
     *) echo "unknown fixture $name" >&2; exit 2 ;;
   esac
   find "$root" -exec touch -h -d "${MTIME}" {} + 2>/dev/null || true

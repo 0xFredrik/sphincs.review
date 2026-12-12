@@ -29,11 +29,11 @@ describe("CODEOWNERS (REQ-701)", () => {
     for (const p of REQ_701) {
       expect(co.get(p), p).toBeDefined();
       expect(co.get(p)!.length, p).toBeGreaterThan(0);
-      // ADR 0010: the sole maintainer by name until the shrincsnet maintainers team exists.
-      for (const o of co.get(p)!) expect(["@Rob1Ham", "@shrincsnet/maintainers"], p).toContain(o);
+      // ADR 0010: the sole maintainer by name until the 0xfredrik maintainers team exists.
+      for (const o of co.get(p)!) expect(["@0xFredrik", "@0xfredrik/maintainers"], p).toContain(o);
     }
   });
-  it("leaves tasks/, leads/ and content paths to shrincs-gate and the merge queue", () => {
+  it("leaves tasks/, leads/ and content paths to sphincs-gate and the merge queue", () => {
     for (const p of co.keys()) expect(REQ_701, `unexpected CODEOWNERS rule ${p}`).toContain(p);
   });
 });
@@ -56,7 +56,7 @@ describe("issue and discussion forms (REQ-721, §7.3)", () => {
   });
   it("config names the sign-in App and the exception form that exist here (ADR 0019)", () => {
     const project = JSON.parse(readFileSync(join(ROOT, "config", "project.json"), "utf8")) as { githubAppName: string; exceptionTemplate: string };
-    const manifest = JSON.parse(readFileSync(join(GH, "apps", "shrincs-review-login.json"), "utf8")) as { name: string };
+    const manifest = JSON.parse(readFileSync(join(GH, "apps", "sphincs-review-login.json"), "utf8")) as { name: string };
     expect(project.githubAppName).toBe(manifest.name);
     expect(readdirSync(join(GH, "ISSUE_TEMPLATE"))).toContain(project.exceptionTemplate);
     expect((parse(readFileSync(join(GH, "ISSUE_TEMPLATE", project.exceptionTemplate), "utf8")) as { name: string }).name).toBe("Eligibility exception request");
@@ -88,7 +88,7 @@ describe("Ruleset M and the merge queue agree with the checklist and the workflo
     return tf.slice(i, next === -1 ? undefined : next);
   };
 
-  it("M: default branch, repo-admin bypass only, shrincs-gate from the bot only, squash merge queue", () => {
+  it("M: default branch, repo-admin bypass only, sphincs-gate from the bot only, squash merge queue", () => {
     const m = block("main");
     expect(m).toMatch(/include = \["~DEFAULT_BRANCH"\]/);
     // Owner decision 2026-12-10 (ADR 0010, 5092): exactly one bypass, the repository Admin role, always.
@@ -109,7 +109,7 @@ describe("Ruleset M and the merge queue agree with the checklist and the workflo
     expect(checks).toHaveLength(1);
     expect(checks[0]).toMatch(/context\s+= var\.required_check/);
     expect(checks[0]).toMatch(/integration_id = var\.bot_app_id/);
-    expect(vars).toMatch(/variable "required_check"[\s\S]*?default\s+= "shrincs-gate"/);
+    expect(vars).toMatch(/variable "required_check"[\s\S]*?default\s+= "sphincs-gate"/);
   });
 
   it("no ruleset lets GitHub Actions bypass; the T1 site-current bypass is maintainers only", () => {
@@ -126,8 +126,8 @@ describe("Ruleset M and the merge queue agree with the checklist and the workflo
     for (const [i, s] of steps.entries()) expect(at[i], s).toBeGreaterThan(0);
     expect([...at].sort((a, b) => a - b)).toEqual(at);
     expect(readme).toContain('"Pull request title and commit details"');
-    expect(readme).toContain("**`shrincs-gate`**");
-    expect(readme).toContain("**`shrincs-review-bot`**");
+    expect(readme).toContain("**`sphincs-gate`**");
+    expect(readme).toContain("**`sphincs-review-bot`**");
     // Every ci.yml job is named in the checklist as not required, so a rename shows up here.
     for (const job of Object.keys(ci.jobs)) expect(readme, job).toContain(`\`${job}\``);
     expect(ci.jobs["ci-merge-group"]!.if).toContain("merge_group");
@@ -194,7 +194,7 @@ describe("squash commit on main keeps the REQ-541 trailers (ADR 1005, 5092)", ()
     expect(rules("Agent: x/y\nTask: none\n\nSigned-off-by: a <a@b>")).toEqual(["main.trailers"]); // no subject
     expect(rules("T (#1)\n\nAgent: x/y\n\nSigned-off-by: a <a@b>")).toEqual(["main.trailer-task"]);
     expect(rules("T (#1)\n\nAgent: x/y\nTask: none\n\nSigned-off-by: nobody")).toEqual(["main.trailer-dco"]);
-    // The PR rule is unchanged: a PR commit in the split shape fails shrincs-gate.
+    // The PR rule is unchanged: a PR commit in the split shape fails sphincs-gate.
     expect(checkCommits([{ message: split("T") }]).map((i) => i.rule)).toEqual(["pr.trailer-agent", "pr.trailer-task"]);
   });
 });

@@ -138,7 +138,7 @@ data "aws_iam_policy_document" "lambda_assume" {
 resource "aws_iam_role" "forwarder" {
   name               = local.fn
   assume_role_policy = data.aws_iam_policy_document.lambda_assume.json
-  tags               = { "shrincs:role" = "mail-forwarder" }
+  tags               = { "sphincs:role" = "mail-forwarder" }
 }
 
 resource "aws_cloudwatch_log_group" "forwarder" {
@@ -214,7 +214,7 @@ resource "aws_lambda_function" "forwarder" {
   }
 
   depends_on = [aws_cloudwatch_log_group.forwarder, aws_iam_role_policy.forwarder]
-  tags       = { "shrincs:role" = "mail-forwarder" }
+  tags       = { "sphincs:role" = "mail-forwarder" }
 }
 
 resource "aws_lambda_permission" "sns" {

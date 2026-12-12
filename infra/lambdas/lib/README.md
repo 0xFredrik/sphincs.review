@@ -1,6 +1,6 @@
 # `infra/lambdas/lib`: shared adapters for the Lambdas
 
-Workspace package `@shrincs/lambdas` (`infra/lambdas/package.json`). It pins the AWS SDK v3 clients, and they are
+Workspace package `@sphincs/lambdas` (`infra/lambdas/package.json`). It pins the AWS SDK v3 clients, and they are
 bundled into each zip. Design notes: ADRs 5020–5025.
 
 ## Layout
@@ -20,7 +20,7 @@ bundled into each zip. Design notes: ADRs 5020–5025.
 | `github.ts` `GitHubClient` | REST + GraphQL over fetch. Covers pulls, files, commits, reviews, contents (raw), tree, compare, check runs, labels, close, `enqueuePullRequest`, tarball/zipball, releases and assets, search count, plus App-level hook deliveries and installation tokens (JWT, broker only). Has retries, rate-limit waits and a per-invocation budget (`used`, `remaining`) |
 | `task-api.ts` `TaskApiClient` | `postEvent(ev, delivery?)`, `consumeQuota`, `verifyLease`, `leasesWithGrace`, `orchestratorCredential`, `publicGet`. Signed with `signInternalNow` |
 | `broker-client.ts` | `BrokerTokenSource(invoker, BROKER_FUNCTION_NAME)` (the caller's broker; no scope sent), `StaticTokenSource` |
-| `env.ts` | `readEnv(REQUIRED, OPTIONAL, env)` throws `EnvError` listing every missing or invalid name. `*_REPO` must be `owner/name` and `TASK_API_BASE` an https origin. Also `intEnv`, `DEFAULT_REPO` = `shrincsnet/shrincs.review`, and `makeLogger()` (JSON lines; redacts secret-named keys, GitHub tokens, JWTs, PEM, `sha256=` HMACs) |
+| `env.ts` | `readEnv(REQUIRED, OPTIONAL, env)` throws `EnvError` listing every missing or invalid name. `*_REPO` must be `owner/name` and `TASK_API_BASE` an https origin. Also `intEnv`, `DEFAULT_REPO` = `0xFredrik/sphincs.review`, and `makeLogger()` (JSON lines; redacts secret-named keys, GitHub tokens, JWTs, PEM, `sha256=` HMACs) |
 | `proxy.ts` | Egress proxy from `HTTPS_PROXY`/`NO_PROXY`. `proxiedFetch(cfg)` uses undici `fetch` with a `ProxyAgent`. `sdkRequestHandler(cfg, host)` returns a `NodeHttpHandler` with an `HttpsProxyAgent`; pass it as `requestHandler` to any SDK v3 client. `awsHost(prefix, region)` gives the host for NO_PROXY checks. Neither Node fetch nor the SDK reads `HTTPS_PROXY` by itself |
 | `tar.ts` | `extractTarGz(stream, dir, limits)`: GitHub tarball → dir. Regular files only; top directory stripped; no traversal; size and entry limits |
 | `fakes.ts` | Test only: `MemoryObjectStore`, `MemoryQueue`, `StaticSecrets`, `FakeKmsSigner` (real RSA key, `publicKey`), `FakeInvoker`, `FakeCompute`, `MemoryTable`, `FakeCdn`, `FakeMailSender` (`sent`, `reject` codes), `fakeFetch(...routes)` (records `requests`), `jsonResponse` |
@@ -74,7 +74,7 @@ Rules:
 | webhook-ingest | `webhook-ingest/main.ts` | Lambda function URL | `WEBHOOK_SECRET_ARN AUDIT_BUCKET JOB_QUEUE_URL ORCHESTRATOR_QUEUE_URL HYGIENE_FUNCTION_NAME MERGE_QUEUE_FUNCTION_NAME SITE_DEPLOYER_FUNCTION_NAME TASK_API_BASE INTERNAL_HMAC_SECRET_ARN CONTENT_REPO PLATFORM_REPO AWS_REGION` / `SITE_WORKFLOW_PATH BOT_SENDER_IDS DEDUP_LOCK_TTL_SECONDS` (dedup: ADR 5026) |
 | site-deployer | `site-deployer/main.ts` | anything (webhook-ingest's `NormalizedEvent`, a schedule, or `{}`); returns `DeployResult` | `SITE_BUCKET DISTRIBUTION_ID PLATFORM_REPO ATTESTATION_SIGNER_WORKFLOW BROKER_FUNCTION_NAME AWS_REGION` / `SITE_PREFIX RELEASE_TAG WORKFLOW_PATH ATTESTATION_REF MIN_SITE_SHA GITHUB_API_BASE GITHUB_CALL_BUDGET` |
 | hygiene | `hygiene/main.ts` | `NormalizedEvent` (async invoke) | `CONTENT_REPO TASK_API_BASE INTERNAL_HMAC_SECRET_ARN BROKER_FUNCTION_NAME AWS_REGION` / `DEFAULT_BRANCH GITHUB_API_BASE GITHUB_CALL_BUDGET DISCUSSION_QUEUE_URL` |
-| mail-forwarder | `mail-forwarder/main.ts` | SNS records carrying SES "Received" notifications (topic `shrincs-review-mail-inbound`; root `infra/envs/mail`) | `MAIL_BUCKET FORWARD_TO FORWARD_FROM AWS_REGION` / `MAIL_PREFIX MAX_RAW_BYTES` (ADR 5082) |
+| mail-forwarder | `mail-forwarder/main.ts` | SNS records carrying SES "Received" notifications (topic `sphincs-review-mail-inbound`; root `infra/envs/mail`) | `MAIL_BUCKET FORWARD_TO FORWARD_FROM AWS_REGION` / `MAIL_PREFIX MAX_RAW_BYTES` (ADR 5082) |
 
 Messages from webhook-ingest are the JSON `NormalizedEvent` (`webhook-ingest/core.ts`) on every route. That covers SQS
 bodies on `JOB_QUEUE_URL` and `ORCHESTRATOR_QUEUE_URL`, and the async-invoke payloads for hygiene, merge-queue and

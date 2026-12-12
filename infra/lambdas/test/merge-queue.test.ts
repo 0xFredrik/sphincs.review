@@ -19,7 +19,7 @@ function pr(n: number, over: Partial<FakePr> = {}): FakePr {
   return {
     number: n, node_id: `PR_${n}`, draft: false, head: { sha: sha(n), ref: `t/TASK-000001/${n}/FND-0000${10 + n}` }, base: { ref: "main" }, labels: [],
     state: "open", mergeable: true, mergeable_state: "blocked", files: [`findings/FND-0000${10 + n}/finding.md`],
-    checks: [{ id: 10 + n, name: "shrincs-gate", head_sha: sha(n), status: "completed", conclusion: "success", app: { slug: "shrincs-review-bot" } }],
+    checks: [{ id: 10 + n, name: "sphincs-gate", head_sha: sha(n), status: "completed", conclusion: "success", app: { slug: "sphincs-review-bot" } }],
     ...over,
   };
 }
@@ -28,7 +28,7 @@ function setup(prs: FakePr[], over: Partial<MergeQueueDeps["config"]> = {}) {
   const calls = { enqueued: [] as { pullRequestId: string; expectedHeadOid: string }[], pages: [] as number[] };
   const byNum = new Map(prs.map((p) => [p.number, p]));
   const deps: MergeQueueDeps = {
-    config: { baseRef: "main", gateCheckName: "shrincs-gate", gateAppSlug: "shrincs-review-bot", maxEnqueuePerRun: 50, maxApiCalls: 200, pageSize: 2, ...over },
+    config: { baseRef: "main", gateCheckName: "sphincs-gate", gateAppSlug: "sphincs-review-bot", maxEnqueuePerRun: 50, maxApiCalls: 200, pageSize: 2, ...over },
     github: {
       listPulls: async ({ page, per_page }) => {
         calls.pages.push(page);
@@ -55,7 +55,7 @@ function setup(prs: FakePr[], over: Partial<MergeQueueDeps["config"]> = {}) {
 }
 
 describe("merge-queue", () => {
-  it("enqueues PRs whose shrincs-gate passed on the head SHA, pinned to that SHA, across pages", async () => {
+  it("enqueues PRs whose sphincs-gate passed on the head SHA, pinned to that SHA, across pages", async () => {
     const { mq, calls } = setup([pr(1), pr(2), pr(3)]);
     const r = await mq.run();
     expect(r.enqueued).toEqual([1, 2, 3]);
@@ -152,7 +152,7 @@ describe("merge-queue", () => {
   });
 
   it("skips failing, pending, missing, stale-SHA and foreign-App gate checks", async () => {
-    const other = (n: number, c: Partial<CheckRun>) => [{ id: 50 + n, name: "shrincs-gate", head_sha: sha(n), status: "completed", conclusion: "success", app: { slug: "shrincs-review-bot" }, ...c }];
+    const other = (n: number, c: Partial<CheckRun>) => [{ id: 50 + n, name: "sphincs-gate", head_sha: sha(n), status: "completed", conclusion: "success", app: { slug: "sphincs-review-bot" }, ...c }];
     const { mq } = setup([
       pr(1, { checks: other(1, { conclusion: "failure" }) }),
       pr(2, { checks: other(2, { status: "in_progress", conclusion: null }) }),
@@ -172,7 +172,7 @@ describe("merge-queue", () => {
       pr(3, { labels: [{ name: "hygiene:lease-unverified" }] }),
       pr(4, { files: ["api/src/app.ts"] }),
       pr(5, { mergeable: null }),
-      pr(6, { files: ["baseline/R1/PIN-R1-bip.md"] }), // CODEOWNERS-approved baseline PRs do go in (REQ-755)
+      pr(6, { files: ["baseline/R1/PIN-R1-spec.md"] }), // CODEOWNERS-approved baseline PRs do go in (REQ-755)
       pr(7, { base: { ref: "develop" } }),
     ]);
     const r = await mq.run();
@@ -219,11 +219,11 @@ describe("merge-queue", () => {
 
   it("baseline is the only platform path the queue accepts", () => {
     const f = (p: string) => isPlatformPath(p, policy);
-    expect(touchesPlatform(["baseline/R0/PIN-R0-bip.md"], f)).toBe(false);
+    expect(touchesPlatform(["baseline/R0/PIN-R0-spec.md"], f)).toBe(false);
     expect(touchesPlatform(["findings/FND-000001/finding.md", ".github/CODEOWNERS"], f)).toBe(true);
   });
 
   it("main parses configuration", async () => {
-    expect(configFromEnv(Object.fromEntries(REQUIRED_ENV.map((k) => [k, "x"])))).toMatchObject({ gateCheckName: "shrincs-gate", maxEnqueuePerRun: 50 });
+    expect(configFromEnv(Object.fromEntries(REQUIRED_ENV.map((k) => [k, "x"])))).toMatchObject({ gateCheckName: "sphincs-gate", maxEnqueuePerRun: 50 });
   });
 });

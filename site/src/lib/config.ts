@@ -58,7 +58,10 @@ export const githubUser = (login: string) => `https://github.com/${encodeURIComp
 export const discussionSearchUrl = (id: string) => `${repoUrl()}/discussions?discussions_q=${encodeURIComponent(id)}`;
 
 /** GitHub App shown on the device approval page (config/project.json `githubAppName`). */
-const appName = config.githubAppName ?? "shrincs-review-login";
+const appName = config.githubAppName ?? "sphincs-review-login";
 export const GITHUB_APP = { name: appName, url: `https://github.com/apps/${encodeURIComponent(appName)}` };
 /** New-issue URL for the eligibility exception request form (ADR 0019). */
 export const EXCEPTION_ISSUE_URL = `${repoUrl()}/issues/new?template=${encodeURIComponent(config.exceptionTemplate ?? "eligibility-exception.yml")}`;
+
+/** GitHub Pages serves the static archive only. */
+export const browseOnly = process.env.REVIEW_MODE !== "live";

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Print the host agent's console events (CONTRACT §6): the JSON of every `SHRINCS-AGENT ` line from
+# Print the host agent's console events (CONTRACT §6): the JSON of every `SPHINCS-AGENT ` line from
 # `aws ec2 get-console-output --latest`.   console.sh <instance-id>
 source "$(dirname "$0")/lib.sh"
 need aws jq

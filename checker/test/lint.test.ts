@@ -9,7 +9,7 @@ const notify = (t: string) => lintNotifications(t, "PR body", policy.contentLint
 const quotes = policy.quotes as unknown as QuotesPolicy;
 const pins = [pinRec().data, pinRec("sa", { commit: "c".repeat(40), license: "CC-BY-4.0" }).data, pinRec("gen", { commit: "d".repeat(40), license: "none" }).data];
 const words = (n: number) => Array.from({ length: n }, (_, i) => `w${i}`).join(" ");
-const attrA = (sha = COMMIT) => `> Quoted from \`SHRINCS/shrincs-bip\` at commit \`${sha}\`, \`SHRINCS.md\` lines \`1–2\`. Licensed as stated in that document: \`CC0-1.0 OR MIT\`. Not copied into this repository.`;
+const attrA = (sha = COMMIT) => `> Quoted from \`ethereum/lean-sphincs\` at commit \`${sha}\`, \`formal/Scheme/Spec.lean\` lines \`1–2\`. Licensed as stated in that document: \`CC0-1.0 OR MIT\`. Not copied into this repository.`;
 
 describe("content lint (REQ-576) returns flags only", () => {
   it("translates (?i) patterns", () => {
@@ -27,13 +27,10 @@ describe("content lint (REQ-576) returns flags only", () => {
     expect(content("see https://evil.example.com/x and https://eprint.iacr.org/2024/1")).toEqual(["content.host"]);
     expect(lintContent("<!-- x -->", "x.md", policy.contentLint).every((i) => i.level === "flag")).toBe(true);
   });
-  it("flags mainnet addresses and committed wallet secrets (AGENTS.md testing rules)", () => {
-    expect(content("sent to bc1qar0srrr7xfkvy5l643lydnw9re59gtzzwf5mdq")).toEqual(["content.mainnet-address"]);
-    expect(content("paid bc1p5d7rjq7g6rdk2yhzks9smlaqtedr4dekq08ge8ztwac72sfr9rusxg3297")).toEqual(["content.mainnet-address"]);
-    expect(content("signet tb1qw508d6qejxtdg4y5r3zarvary0c5xw7kxpjzsx, regtest bcrt1qw508d6qejxtdg4y5r3zarvary0c5xw7kygt080, mainnet prefix `bc1z...`")).toEqual([]);
-    expect(content('{"secrets": {"shrincs": "..."}}')).toEqual(["content.wallet-secrets"]);
-    expect(content("secrets: { seed: x }")).toEqual(["content.wallet-secrets"]);
-    expect(content("The wallet never logs its secrets: it is stateless.")).toEqual([]);
+  it("flags labelled private keys and secret envelopes", () => {
+    expect(content("private_key: 0x" + "1".repeat(64))).toEqual(["content.wallet-secrets"]);
+    expect(content('{"secrets": {}}')).toEqual(["content.wallet-secrets"]);
+    expect(content("root: 0x" + "1".repeat(64))).toEqual([]);
   });
 });
 
@@ -41,17 +38,17 @@ describe("notification lint (REQ-1218)", () => {
   it("rejects standalone mentions, cross-repo refs and upstream issue/PR URLs", () => {
     expect(notify("thanks @alice for the hint")).toEqual(["notify.mention"]);
     expect(notify("@org/team please look")).toEqual(["notify.mention"]);
-    expect(notify("see SHRINCS/shrincs-bip#29")).toEqual(["notify.cross-ref"]);
-    expect(notify("see https://github.com/SHRINCS/shrincs-bip/issues/29")).toEqual(["notify.upstream-url"]);
-    expect(notify("see https://github.com/shrincs/shrincs-bip/pull/3/files")).toEqual(["notify.upstream-url"]);
+    expect(notify("see ethereum/lean-sphincs#29")).toEqual(["notify.cross-ref"]);
+    expect(notify("see https://github.com/ethereum/lean-sphincs/issues/29")).toEqual(["notify.upstream-url"]);
+    expect(notify("see https://github.com/ethereum/lean-sphincs/pull/3/files")).toEqual(["notify.upstream-url"]);
   });
   it("allows trailer emails, code spans, fences, sha attributions and blob URLs", () => {
     expect(notify("Signed-off-by: A Person <a@example.org>")).toEqual([]);
     expect(notify("Signed-off-by: A Person <@weird>")).toEqual([]);
-    expect(notify("use `@[simp]` and `@alice` and `SHRINCS/shrincs-bip` issue 29")).toEqual([]);
-    expect(notify("```\n@decorator\nSHRINCS/x#1\n```\n")).toEqual([]);
-    expect(notify(`pinned SHRINCS/shrincs-bip@${COMMIT} ok`)).toEqual([]);
-    expect(notify(`https://github.com/SHRINCS/shrincs-bip/blob/${COMMIT}/SHRINCS.md#L1`)).toEqual([]);
+    expect(notify("use `@[simp]` and `@alice` and `ethereum/lean-sphincs` issue 29")).toEqual([]);
+    expect(notify("```\n@decorator\nSPHINCS/x#1\n```\n")).toEqual([]);
+    expect(notify(`pinned ethereum/lean-sphincs@${COMMIT} ok`)).toEqual([]);
+    expect(notify(`https://github.com/ethereum/lean-sphincs/blob/${COMMIT}/formal/Scheme/Spec.lean#L1`)).toEqual([]);
     expect(notify("mail me at bob@example.org")).toEqual([]);
   });
   it("maskCode keeps line positions", () => {
@@ -67,10 +64,10 @@ describe("quotation limits (REQ-314)", () => {
     const body = `Intro.\n\n> ${words(10)}\n>\n${attrA()}\n`;
     const q = findQuotes(body, pins, quotes).quotes;
     expect(q).toHaveLength(1);
-    expect(q[0]).toMatchObject({ words: 10, template: "A", license: "CC0-1.0 OR MIT", pin: "PIN-R0-bip", className: "permissive" });
+    expect(q[0]).toMatchObject({ words: 10, template: "A", license: "CC0-1.0 OR MIT", pin: "PIN-R0-spec", className: "permissive" });
   });
   it("accepts an attribution on the line after the quote", () => {
-    const body = `> ${words(5)}\n\nQuoted from \`o/r\` at commit \`${"d".repeat(40)}\`, \`docs/state.md\`. Licensed as stated in that document: \`no license stated\`.\n`;
+    const body = `> ${words(5)}\n\nQuoted from \`o/r\` at commit \`${"d".repeat(40)}\`, \`docs/guide.md\`. Licensed as stated in that document: \`no license stated\`.\n`;
     expect(findQuotes(body, pins, quotes).quotes[0]).toMatchObject({ words: 5, className: "restricted", license: "none" });
   });
   it("enforces per-quote limits by class", () => {

@@ -13,7 +13,7 @@ output "api_host_instance_id" {
 }
 
 output "api_env" {
-  description = "Rendered /etc/shrincs/api.env (non-secret)."
+  description = "Rendered /etc/sphincs/api.env (non-secret)."
   value       = module.web_host.api_env
 }
 
@@ -123,6 +123,6 @@ output "runner_role_id" {
 }
 
 output "auto_reviewer_function_name" {
-  description = "ADR 0035: AUTO_REVIEW_FUNCTION_NAME for /etc/shrincs/api.env (null when enable_auto_reviewer = false)."
+  description = "ADR 0035: AUTO_REVIEW_FUNCTION_NAME for /etc/sphincs/api.env (null when enable_auto_reviewer = false)."
   value       = one(module.auto_reviewer[*].function_name)
 }

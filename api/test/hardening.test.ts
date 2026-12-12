@@ -14,9 +14,9 @@ function signedRaw(hmacKey: string, nowSec: number, raw: string, delivery = "del
   const ts = String(nowSec);
   const sig = `sha256=${hmacHex(hmacKey, `${ts}.${delivery}.${raw}`)}`;
   return {
-    "x-shrincs-timestamp": ts,
-    "x-shrincs-delivery": delivery,
-    "x-shrincs-signature-256": sig,
+    "x-sphincs-timestamp": ts,
+    "x-sphincs-delivery": delivery,
+    "x-sphincs-signature-256": sig,
     "content-type": "application/json",
   };
 }
@@ -186,7 +186,7 @@ describe("HttpGitHubClient hardening", () => {
 
 describe("server graceful shutdown", () => {
   it("exits 0 cleanly on SIGTERM after serving /healthz", async () => {
-    const tmp = mkdtempSync(join(tmpdir(), "shrincs-api-sigterm-"));
+    const tmp = mkdtempSync(join(tmpdir(), "sphincs-api-sigterm-"));
     const port = await freePort();
     const serverTs = resolve(import.meta.dirname, "..", "src", "server.ts");
     const proc = spawn("bun", [serverTs], {

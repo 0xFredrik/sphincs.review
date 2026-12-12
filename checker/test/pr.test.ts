@@ -78,8 +78,8 @@ describe("path rules (REQ-563) and platform paths (REQ-701/753)", () => {
     expect(isPlatformPath("checker/src/cli.ts", policy)).toBe(true);
     expect(isPlatformPath("proofs/lean/lakefile.toml", policy)).toBe(true);
     expect(isPlatformPath("graph/concepts/CON-a.md", policy)).toBe(false);
-    const c = classifyPaths([{ path: "tasks/TASK-000001.md" }, { path: "baseline/R0/PIN-R0-bip.md" }, { path: "graph/x.md" }], policy);
-    expect(c).toEqual({ platform: ["baseline/R0/PIN-R0-bip.md"], approvalGated: ["tasks/TASK-000001.md", "baseline/R0/PIN-R0-bip.md"], content: ["graph/x.md"] });
+    const c = classifyPaths([{ path: "tasks/TASK-000001.md" }, { path: "baseline/R0/PIN-R0-spec.md" }, { path: "graph/x.md" }], policy);
+    expect(c).toEqual({ platform: ["baseline/R0/PIN-R0-spec.md"], approvalGated: ["tasks/TASK-000001.md", "baseline/R0/PIN-R0-spec.md"], content: ["graph/x.md"] });
   });
 });
 
@@ -198,10 +198,10 @@ describe("org-only tick (protocol F4, ADR 0018)", () => {
   const leased = { branch: "t/TASK-000001/12/FND-000003", title: "FND-000003 sec: a claim", commits: [{ message: msg() }], files: [{ path: "findings/FND-000003/finding.md", bytes: 100 }], taskKind: "area-review" as const };
   it("requires the ticked box on contributor PRs", () => {
     expect(rules(checkOrgOnlyTick("no box here", parseBranch(leased.branch)))).toEqual(["pr.org-only-tick"]);
-    expect(rules(checkOrgOnlyTick("- [ ] No writes outside the `shrincsnet` organisation: ...", parseBranch(leased.branch)))).toEqual(["pr.org-only-tick"]);
-    expect(checkOrgOnlyTick("- [x] No writes outside the `shrincsnet` organisation: ...", parseBranch(leased.branch))).toEqual([]);
-    expect(checkOrgOnlyTick("  * [X] No writes outside the shrincsnet organisation", parseBranch(leased.branch))).toEqual([]);
-    expect(checkPr({ ...leased, body: "- [x] No writes outside the `shrincsnet` organisation" }, policy).issues).toEqual([]);
+    expect(rules(checkOrgOnlyTick("- [ ] No writes outside the `0xFredrik/sphincs.review` repository: ...", parseBranch(leased.branch)))).toEqual(["pr.org-only-tick"]);
+    expect(checkOrgOnlyTick("- [x] No writes outside the `0xFredrik/sphincs.review` repository: ...", parseBranch(leased.branch))).toEqual([]);
+    expect(checkOrgOnlyTick("  * [X] No writes outside the 0xFredrik/sphincs.review repository", parseBranch(leased.branch))).toEqual([]);
+    expect(checkPr({ ...leased, body: "- [x] No writes outside the `0xFredrik/sphincs.review` repository" }, policy).issues).toEqual([]);
   });
   it("does not apply to maintainer or orchestrator PRs", () => {
     expect(checkOrgOnlyTick("none", parseBranch("m/site"))).toEqual([]);

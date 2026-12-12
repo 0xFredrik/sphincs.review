@@ -4,7 +4,7 @@ import tailwindcss from "@tailwindcss/vite";
 // Static build (ADR 0003). Inputs: CONTENT_ROOT, API_SNAPSHOT, CONTENT_REPO, PLATFORM_REPO, SITE_ORIGIN (see site/src/lib/config.ts).
 // CSP-friendly output: no inline styles or scripts (stylesheets always external; scripts are public/js files or Vite-bundled modules).
 export default defineConfig({
-  site: (process.env.SITE_ORIGIN || "https://shrincs.review").replace(/\/+$/, ""),
+  site: (process.env.SITE_ORIGIN || "https://sphincs.review").replace(/\/+$/, ""),
   output: "static",
   trailingSlash: "ignore",
   build: { format: "directory", inlineStylesheets: "never" },

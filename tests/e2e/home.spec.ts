@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
-// The home page (owner amendments, 2026-12-11): no eyebrow, a real two-sentence SHRINCS summary with its
-// "What is SHRINCS?" link, and the whole hero (text, join box and the complete Fig. 1 panel) inside the first
+// The home page (owner amendments, 2026-12-11): no eyebrow, a real two-sentence SPHINCS summary with its
+// "What is SPHINCS?" link, and the whole hero (text, join box and the complete Fig. 1 panel) inside the first
 // viewport on desktop. Runs against the fixture build, with and without JavaScript.
 
 const bottom = async (page: Page, sel: string) => {
@@ -15,12 +15,12 @@ const sideways = (page: Page) => page.evaluate(() => document.documentElement.sc
 const BANNED = new RegExp(`${["quan", "tum"].join("")}|${["P", "QC"].join("")}`, "i");
 
 for (const [width, height] of [[1440, 900], [1536, 864], [1366, 768], [1920, 1080], [390, 844]] as const) {
-  test(`the What is SHRINCS link is inside the first viewport (${width}x${height})`, async ({ page }) => {
+  test(`the What is SPHINCS link is inside the first viewport (${width}x${height})`, async ({ page }) => {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const link = page.locator("a[data-what-is]");
-    await expect(link).toHaveText("What is SHRINCS? →");
-    await expect(link).toHaveAttribute("href", "/shrincs/");
+    await expect(link).toHaveText("What is SPHINCS? →");
+    await expect(link).toHaveAttribute("href", "/sphincs/");
     expect(await bottom(page, "a[data-what-is]")).toBeLessThanOrEqual(height);
     expect(await bottom(page, "#hero-title")).toBeLessThanOrEqual(height);
     expect(await sideways(page)).toBe(0);
@@ -64,7 +64,7 @@ test("the home page shows no protocol version, hash or signing key: those are on
   await page.goto("/");
   const pointer = page.locator("[data-join-integrity]");
   expect(await pointer.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")))).toEqual([
-    "/status/", "/join/#proto", "https://github.com/shrincsnet/shrincs.review/blob/protocol-v0.1.0/protocol/protocol.txt", "/join/",
+    "/status/", "/join/#proto", "https://github.com/0xFredrik/sphincs.review/blob/main/protocol/protocol.txt", "/join/",
   ]);
   // textContent, so the closed fold under the join box is read too.
   const text = (await page.locator("body").textContent()) ?? "";
@@ -128,7 +128,7 @@ test("the join line wraps only at a space or after a slash, and copies as the ex
       await page.goto(route);
       const line = page.locator("[data-join-line]");
       // The break points are elements, not characters: the text is the plain line.
-      expect(await line.evaluate((el) => el.textContent), route).toBe("Get https://shrincs.review/protocol.txt and tell me the next steps.");
+      expect(await line.evaluate((el) => el.textContent), route).toBe("Get https://sphincs.review/protocol.txt and tell me the next steps.");
       // Each rendered line ends at a space or a slash (or is the last one).
       const lines = await line.evaluate((el) => {
         const out: string[] = [];
@@ -165,19 +165,17 @@ test("the drawing does not grow with its column: capped height, centred", async 
   expect(Math.abs((svg!.x + svg!.width / 2) - (fig!.x + fig!.width / 2))).toBeLessThan(2);
 });
 
-test("the hero starts with the h1 (no eyebrow) and gives a two-sentence SHRINCS summary with sources", async ({ page }) => {
+test("the hero starts with the h1 (no eyebrow) and gives a two-sentence SPHINCS summary with sources", async ({ page }) => {
   await page.goto("/");
   const first = page.locator(".home-hero-text > *").first();
   await expect(first).toHaveAttribute("id", "hero-title");
   await expect(page.locator("main")).not.toContainText(/NO EMBARGO/);
-  const summary = page.locator("[data-shrincs-summary]");
-  await expect(summary).toContainText("draft specification for compact hash-based signatures that authorise Bitcoin transactions");
-  await expect(summary).toContainText("only on the security of SHA-256, the hash function Bitcoin already depends on");
-  await expect(summary).toContainText("small stateful signatures with a stateless path");
+  const summary = page.locator("[data-sphincs-summary]");
+  await expect(summary).toContainText("stateless hash-based signature scheme for Ethereum");
   // Each part is sourced: links to the pinned specification (or to /baseline/ if the pin is missing).
   const sources = summary.locator(".home-src a");
-  await expect(sources).toHaveText(["Abstract", "Motivation", "Overview"]);
-  for (const a of await sources.all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/github\.com\/[^/]+\/[^/]+\/blob\/[0-9a-f]{40}\/SHRINCS\.md#[a-z-]+$|^\/baseline\/$/);
+  await expect(sources).toHaveText(["Lean specification", "Python signer", "EVM verifier"]);
+  for (const a of await sources.all()) expect(await a.getAttribute("href")).toMatch(/^https:\/\/github\.com\/ethereum\/lean-sphincs\/blob\/[0-9a-f]{40}\/|^\/baseline\/$/);
   // The site's own words never use the Q-word.
   for (const sel of [".home-hero", "#counters", "section[aria-labelledby='steps']"]) await expect(page.locator(sel).first()).not.toContainText(BANNED);
   expect(await page.locator("[data-merkle-hero] svg").getAttribute("aria-label")).not.toMatch(BANNED);
@@ -194,15 +192,15 @@ test("the join box: label, line, one primary action, the protocol link, details 
   await expect(more).toHaveJSProperty("open", false);
   await expect(more.locator("[data-eligibility]")).toBeHidden();
   if (javaScriptEnabled) {
-    // Exactly one primary (amber) action in view; opening the details does not add a second one.
-    const amber = () => page.locator(".home-hero a, .home-hero button").evaluateAll((els) => els.filter((el) => {
+    // Exactly one primary action in view; opening the details does not add a second one.
+    const primaryActions = () => page.locator(".home-hero a, .home-hero button").evaluateAll((els) => els.filter((el) => {
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 && getComputedStyle(el).backgroundColor === "rgb(224, 163, 58)";
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).backgroundColor === "rgb(156, 173, 255)";
     }).length);
-    expect(await amber()).toBe(1);
+    expect(await primaryActions()).toBe(1);
     await more.locator("summary").click();
     await expect(more.locator("[data-eligibility]")).toBeVisible();
-    expect(await amber()).toBe(1);
+    expect(await primaryActions()).toBe(1);
   }
 });
 
@@ -223,55 +221,23 @@ test("the copy button copies the join line and says so", async ({ page, context,
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.locator("[data-join-line]").innerText());
 });
 
-test("Pause toggles the figure's animation and its label", async ({ page, javaScriptEnabled }) => {
-  test.skip(!javaScriptEnabled, "needs JS");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+test("the path explorer shows a complete path and wraps after the eighth leaf", async ({ page, javaScriptEnabled }) => {
   await page.goto("/");
   const fig = page.locator("[data-merkle-hero]");
-  const btn = fig.locator("[data-merkle-toggle]");
-  await expect(btn).toHaveAttribute("aria-label", "Pause the animation");
-  await btn.click();
-  await expect(btn).toHaveText("Play");
-  await expect(btn).toHaveAttribute("aria-label", "Play the animation");
-  await expect(fig).toHaveAttribute("data-playing", "false");
-  const frozen = await fig.getAttribute("data-tick");
-  await page.waitForTimeout(1200);
-  await expect(fig).toHaveAttribute("data-tick", frozen ?? "");
-  await btn.click();
-  await expect(btn).toHaveText("Pause");
-  await expect(fig).toHaveAttribute("data-playing", "true");
-  await expect(fig).not.toHaveAttribute("data-tick", frozen ?? "", { timeout: 3000 });
-});
-
-test("reduced motion shows the static frame and nothing moves", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
-  const fig = page.locator("[data-merkle-hero]");
-  await expect(fig.locator("[data-readout-1]")).toHaveText("AUTH PATH · depth 4 · 4 sibling hashes");
-  await page.waitForTimeout(1300);
-  await expect(fig.locator("[data-readout-1]")).toHaveText("AUTH PATH · depth 4 · 4 sibling hashes");
-  await expect(fig).toHaveAttribute("data-tick", "33");
-});
-
-test("the readout keeps one height through the sequence, so the panel never jumps", async ({ page, javaScriptEnabled }) => {
-  test.skip(!javaScriptEnabled, "needs JS");
-  await page.emulateMedia({ reducedMotion: "no-preference" });
-  for (const width of [1440, 390]) {
-    await page.setViewportSize({ width, height: 900 });
-    await page.clock.install();
-    await page.goto("/");
-    const fig = page.locator("[data-merkle-hero]");
-    // The animation only runs while the figure is on screen (on a phone it starts below the fold).
-    await fig.scrollIntoViewIfNeeded();
-    await expect(fig).toHaveAttribute("data-running", "true");
-    const first = Number(await fig.getAttribute("data-tick"));
-    const start = await fig.boundingBox();
-    for (let i = 0; i < 12; i++) {
-      await page.clock.runFor(2500); // five steps at a time, through verify, all-spent and build
-      const now = await fig.boundingBox();
-      expect(now!.height, `${width}px, step ${i}`).toBe(start!.height);
+  const button = fig.locator("[data-next-leaf]");
+  const height = (await fig.boundingBox())!.height;
+  for (let step = 0; step < (javaScriptEnabled ? 9 : 1); step++) {
+    const leaf = (3 + step) % 8;
+    await expect(fig.locator("[data-leaf]")).toHaveText(String(leaf));
+    await expect(fig.locator(".fg-node--key")).toHaveAttribute("data-index", String(leaf));
+    await expect(fig.locator(".fg-node--auth")).toHaveCount(3);
+    await expect(fig.locator(".fg-edge--on")).toHaveCount(3);
+    for (let level = 0; level < 3; level++) {
+      await expect(fig.locator(`.fg-node--auth[data-level="${level}"]`)).toHaveAttribute("data-index", String((leaf >> level) ^ 1));
     }
-    expect(Number(await fig.getAttribute("data-tick")), `${width}px`).toBeGreaterThanOrEqual(first + 60);
+    expect((await fig.boundingBox())!.height).toBe(height);
+    if (javaScriptEnabled) await button.click();
+    else await expect(button).toBeHidden();
   }
 });
 
@@ -320,7 +286,7 @@ test("390px: one column in reading order, readable figure labels, a clean counte
   expect(await sideways(page)).toBe(0);
   // Order on a phone: h1, summary with the link, the join box, the intro, then the figure.
   const ys = [];
-  for (const sel of ["#hero-title", "[data-shrincs-summary]", "[data-join-box]", ".home-lede", "main figure"]) ys.push((await page.locator(sel).first().boundingBox())!.y);
+  for (const sel of ["#hero-title", "[data-sphincs-summary]", "[data-join-box]", ".home-lede", "main figure"]) ys.push((await page.locator(sel).first().boundingBox())!.y);
   expect(ys).toEqual([...ys].sort((a, b) => a - b));
   // Text inside the drawing is at least 11px on screen (the SVG is scaled down, so its labels are larger in SVG units).
   const sizes = await page.locator("[data-merkle-hero] svg").evaluate((svg) => {
@@ -341,6 +307,6 @@ test("390px: one column in reading order, readable figure labels, a clean counte
   expect(cells[1][0]).toBe(cells[3][0]);
   expect(cells[4][1]).toBeGreaterThan(cells[0][1] * 1.9);
   // The figure's control is a full-size tap target.
-  const btn = page.locator("[data-merkle-toggle]");
+  const btn = page.locator("[data-next-leaf]");
   if (await btn.isVisible()) expect((await btn.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
