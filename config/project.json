@@ -5,8 +5,8 @@
   "artifactsOrigin": "https://artifacts.sphincs.review",
   "apiBase": "https://sphincs.review/api/v1",
   "protocolVersion": "1.0.0",
-  "minisignPubkey": null,
-  "minisignKeyId": null,
+  "minisignPubkey": "RWSqIl6Q9Gk+QCZMuIP/sTJSc0UfQB3J7ywCTAd1rFZedD9wzeI/ytcN",
+  "minisignKeyId": "403E69F4905E22AA",
   "githubAppName": "sphincs-review-login",
   "exceptionTemplate": "eligibility-exception.yml"
 }
