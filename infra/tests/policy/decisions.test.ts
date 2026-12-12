@@ -230,12 +230,15 @@ describe("DNS: nothing at the apex or www unless launch (ADR 5003)", () => {
     const client = variableDefault("envs/prod/variables.tf", "github_login_client_id");
     expect(client).toBe('"Iv23li2n9TNymMftUELs"');
     expect(l).toContain(`github_login_client_id = ${client}`);
-    const bot = variableDefault("envs/prod/variables.tf", "bot_app_id");
-    expect(bot).toBe('"6187302"');
-    expect(l).toContain(`bot_app_id = ${bot}`);
-    const installation = variableDefault("envs/prod/variables.tf", "bot_installation_id");
-    expect(installation).toBe('"192181274"');
-    expect(l).toContain(`bot_installation_id = ${installation}`);
+    for (const [name, id] of Object.entries({
+      bot_app_id: "6187302",
+      bot_installation_id: "192181274",
+      orchestrator_app_id: "6187367",
+      orchestrator_installation_id: "192182282",
+    })) {
+      expect(variableDefault("envs/prod/variables.tf", name)).toBe(`"${id}"`);
+      expect(l).toContain(`${name} = "${id}"`);
+    }
     for (const name of ["enable_runner_fleet", "enable_orchestrator", "enable_auto_reviewer"]) {
       expect(l).toContain(`${name} = false`);
     }

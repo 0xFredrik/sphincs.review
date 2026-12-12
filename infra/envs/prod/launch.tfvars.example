@@ -16,8 +16,8 @@ runner_ami_id = ""
 enable_orchestrator = false
 orchestrator_dry_run = true
 enable_auto_reviewer = false
-orchestrator_app_id = ""
-orchestrator_installation_id = ""
+orchestrator_app_id = "6187367"
+orchestrator_installation_id = "192182282"
 
 # Configure the GitHub rules manually or in a separate admin session.
 enable_github = false

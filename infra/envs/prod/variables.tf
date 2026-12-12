@@ -228,13 +228,15 @@ variable "bot_installation_id" {
 }
 
 variable "orchestrator_app_id" {
-  type    = string
-  default = ""
+  description = "Numeric App ID for the sphincs-review-orchestrator registration owned by leansphincs."
+  type        = string
+  default     = "6187367"
 }
 
 variable "orchestrator_installation_id" {
-  type    = string
-  default = ""
+  description = "Installation of sphincs-review-orchestrator on the leansphincs organization."
+  type        = string
+  default     = "192182282"
 }
 
 variable "orchestrator_providers" {
