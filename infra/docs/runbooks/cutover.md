@@ -1,9 +1,7 @@
-# Switch the public domain to CloudFront
+# Production DNS and rollback
 
-Complete the [staging checks](../../../DEPLOY.md) before switching the public domain.
-
-1. Export existing DNS records and their TTLs, including mail, verification TXT, CAA and DMARC. Check delegation and lower TTLs in advance if needed.
-2. Verify staging over HTTPS and confirm ACM covers the public hostnames. Check that the login App accepts the production callback. Keep the existing site available during transition.
-3. Review launch.tfvars.example against the working staging variables. Set launch true and put sphincs.review first. Inspect the saved plan for apex aliases, www, CAA and DMARC. Resolve conflicting DNS records explicitly. Preserve mail delivery and the GitHub verification TXT record.
-4. After approval, apply the reviewed plan. Update SITE_ORIGIN and API_BASE in /etc/sphincs/api.env over SSM, restart the service, update the Actions site variables and rebuild. Verify the apex, www redirect, certificate, board, API version and mail.
-5. For rollback, restore staging settings and review the plan with launch false. Restore the exact previous DNS records, application settings and publishing target. Verify both the previous site and mail before retiring any endpoint.
+1. Export existing records, TTLs and delegation before provisioning. Verify the public Route 53 zone, registrar delegation and DNSSEC. Preserve mail and verification records.
+2. Use [the production configuration](../../envs/prod/launch.tfvars.example) with sphincs.review as the only site hostname and launch explicitly true. CloudFront also redirects www. The artifacts hostname is separate for untrusted logs. Confirm the login App accepts https://sphincs.review/auth/github/callback.
+3. Review the saved plan before applying. Apex A/AAAA, CAA and www can overwrite previous records. Check artifacts and certificate validation records and review the new DMARC reject policy against your mail configuration. An existing DMARC record requires explicit reconciliation.
+4. The first full apply exposes the API. Check ACM, HTTPS, /healthz, /api/v1/status and mail. Keep SITE_TARGET unset until the API reports the signed protocol. Follow [publication and verification](../../../DEPLOY.md#4-publish-from-actions-and-enable-review-automation). Verify the apex, www redirect, login and board.
+5. For rollback, clear SITE_TARGET, pause active work and disable webhook delivery if needed. Restore the last working release or restore the saved DNS records and reconcile the infrastructure state before another apply. Preserve the database and backups. Verify mail and DNS before retiring endpoints.

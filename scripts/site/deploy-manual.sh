@@ -16,7 +16,7 @@
 # `<prefix>_deploy/state.json`. The next site-deployer run deploys `site-current` over this if it is newer.
 #
 # Usage:
-#   scripts/site/deploy-manual.sh --bucket <bucket> --distribution <id> --origin https://staging.sphincs.review \
+#   scripts/site/deploy-manual.sh --bucket <bucket> --distribution <id> --origin https://sphincs.review \
 #     [--prefix site/] [--dist <dir> --no-build] [--jobs 8] [--dry-run] [--yes]
 # Env: CONTENT_REPO / PLATFORM_REPO (default leansphincs/sphincs.review), API_SNAPSHOT (optional), AWS_* as usual.
 set -euo pipefail
@@ -51,7 +51,7 @@ case "/$PREFIX" in */../*|*/./*) die "--prefix may not contain . or .." ;; esac
 case "$PREFIX" in data/*) die "--prefix may not be inside data/" ;; esac
 [[ "$JOBS" =~ ^[0-9]+$ ]] && [ "$JOBS" -ge 1 ] || die "--jobs must be a positive integer"
 if [ "$BUILD" = 1 ]; then
-  [[ "$ORIGIN" =~ ^https://[a-z0-9.-]+$ ]] || die "--origin must be an https origin such as https://staging.sphincs.review"
+  [[ "$ORIGIN" =~ ^https://[a-z0-9.-]+$ ]] || die "--origin must be an https origin such as https://sphincs.review"
 fi
 command -v aws > /dev/null || die "aws cli not found"
 

@@ -175,7 +175,6 @@ describe("egress proxy allow-lists (03 §2.3 C; ADR 5002)", () => {
         "lambda.us-east-1.amazonaws.com",
         "logs.us-east-1.amazonaws.com",
         "sphincs.review",
-        "staging.sphincs.review",
       ].sort(),
     );
   });
@@ -217,19 +216,23 @@ describe("DNS: nothing at the apex or www unless launch (ADR 5003)", () => {
     expect(code(dns)).toMatch(/caa_names\s*=\s*concat\([^)]*var\.launch \? \[var\.apex_domain\] : \[\]\)/);
     expect(code(dns)).toMatch(/site_names\s*=\s*\[for h in var\.site_hostnames : h if h != var\.apex_domain && h != local\.www\]/);
   });
-  it("launch and hostnames are variables with the staging defaults", () => {
+  it("production hostnames require explicit DNS activation", () => {
     const v = "envs/prod/variables.tf";
     expect(variableDefault(v, "launch")).toBe("false");
-    expect(variableDefault(v, "site_hostnames")).toBe('["staging.sphincs.review"]');
+    expect(variableDefault(v, "site_hostnames")).toBe('["sphincs.review"]');
     expect(variableDefault(v, "artifacts_hostname")).toBe('"artifacts.sphincs.review"');
     expect(code("envs/prod/main.tf")).toMatch(/var\.launch \? \[local\.apex, local\.www\] : \[\]/);
   });
-  it("tfvars examples show both hostname sets", () => {
-    const s = read(join(INFRA, "envs/prod/staging.tfvars.example"));
+  it("uses the registered login client and keeps workers offline on the first production apply", () => {
     const l = read(join(INFRA, "envs/prod/launch.tfvars.example"));
-    expect(s).toMatch(/launch\s*=\s*false/);
-    expect(l).toMatch(/launch\s*=\s*true/);
-    expect(l).toMatch(/"sphincs\.review"/);
+    expect(l).toMatch(/^launch\s*=\s*true$/m);
+    expect(l).toMatch(/^site_hostnames\s*=\s*\["sphincs\.review"\]$/m);
+    const client = variableDefault("envs/prod/variables.tf", "github_login_client_id");
+    expect(client).toBe('"Iv23li2n9TNymMftUELs"');
+    expect(l).toContain(`github_login_client_id = ${client}`);
+    for (const name of ["enable_runner_fleet", "enable_orchestrator", "enable_auto_reviewer"]) {
+      expect(l).toContain(`${name} = false`);
+    }
   });
 });
 
@@ -289,7 +292,7 @@ describe("Lambdas (shared contract)", () => {
     expect(b).not.toMatch(/hook-deliveries"/);
     expect(b).toMatch(/webhost\s+= \{ enabled = var\.enable_prelaunch_brokers/);
     expect(b).toMatch(/deployer\s+= \{ enabled = var\.enable_prelaunch_brokers/);
-    expect(variableDefault("envs/prod/variables.tf", "enable_prelaunch_brokers")).toBe("true");
+    expect(variableDefault("envs/prod/variables.tf", "enable_prelaunch_brokers")).toBe("false");
   });
   it("broker-reporter: always on, bot App, fixed scope {issues: write} only, invoked only by the API host role", () => {
     const b = code("modules/github-app-broker/main.tf");

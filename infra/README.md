@@ -21,9 +21,9 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
 | SES inbound mail (own state `mail/terraform.tfstate`) | The operator-created receipt rule set, mail bucket and inbound topic (imported), and the `mail-forwarder` Lambda, which re-sends each message to the owner as readable mail. No Route 53 mail record is managed anywhere | `envs/mail`, runbook `docs/runbooks/mail.md` |
 | GitHub (`enable_github`, by hand) | Rulesets M/B1/B2/T1 and labels, applied with the offline admin App | `modules/github` |
 
-## Prepare staging
+## Prepare production
 
-1. Set up an isolated account in us-east-1, MFA access, an existing public Route 53 zone for sphincs.review and monitored alert addresses. Back up DNS records. Keep DNS for the public site unchanged when testing staging. The mail stack is optional and assumes an existing SES setup.
+1. Set up an isolated account in us-east-1, MFA access, an existing public Route 53 zone for sphincs.review and monitored alert addresses. Back up DNS records. Review [DNS changes and rollback](docs/runbooks/cutover.md) before the first full apply. The mail stack is optional and assumes an existing SES setup.
 2. Run the following from the repository root. Replace the account, email, billing parameters, package pins and App identifiers with your own values. Inspect every plan. Account bootstrap changes security defaults and creates resources with retention policies.
 
    ```sh
@@ -38,15 +38,15 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
    ```
 
    Copy bootstrap/backend_override.tf.example to bootstrap/backend_override.tf under infra, substitute the actual state bucket and migrate bootstrap state with `tofu -chdir=infra/bootstrap init -migrate-state -lockfile=readonly`.
-3. Review [the App templates](../.github/apps/README.md). Register the login, bot and orchestrator Apps. Keep the webhook inactive. Configure login callback URLs, device flow and installation scope. The optional GitHub module assumes team and queue support. Leave enable_github, enable_runner_fleet, enable_orchestrator and enable_auto_reviewer false for initial staging.
-4. Build [the API host release and Lambda packages](host/README.md). Copy the staging variables, set the account, monitored email, login client ID, bot App and installation IDs, API release version and SHA-256. Keep launch false.
+3. Review [the App templates](../.github/apps/README.md). Register the login, bot and orchestrator Apps. Keep the webhook inactive. Configure login callback URLs, device flow and installation scope. The optional GitHub module assumes team and queue support. Leave enable_github, enable_runner_fleet, enable_orchestrator and enable_auto_reviewer false on first boot.
+4. Build [the API host release and Lambda packages](host/README.md). Copy the launch example once. Confirm the login client ID, fill the AWS account, monitored email, bot App and installation IDs, release version and SHA-256. Keep launch true in this file. The first full apply changes production DNS.
 
    ```sh
    bun run package -- --version 1.0.0 --download-litestream
-   cp infra/envs/prod/staging.tfvars.example infra/envs/prod/staging.tfvars
-   # Edit staging.tfvars before planning
+   cp infra/envs/prod/launch.tfvars.example infra/envs/prod/production.tfvars
+   # Edit production.tfvars before planning
    tofu -chdir=infra/envs/prod init -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
-   tofu -chdir=infra/envs/prod plan -var-file=staging.tfvars \
+   tofu -chdir=infra/envs/prod plan -var-file=production.tfvars \
      -target=module.web_host.aws_s3_bucket.artifacts \
      -target=module.web_host.aws_secretsmanager_secret.host \
      -target=module.github_app_broker.aws_secretsmanager_secret.internal_hmac \
@@ -65,11 +65,11 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
    tofu -chdir=infra/envs/prod apply bucket.plan
    aws s3 cp dist/api-host/api-host-1.0.0.tar.gz "s3://sphincs-review-artifacts-$TF_VAR_account_id/releases/api-host/1.0.0.tar.gz"
    # Fill and verify the five containers before continuing.
-   tofu -chdir=infra/envs/prod plan -var-file=staging.tfvars -out=prod.plan
-   # Only after reviewing the plan
+   tofu -chdir=infra/envs/prod plan -var-file=production.tfvars -out=prod.plan
+   # Inspect apex, www, artifacts, certificate validation, CAA and DMARC before applying.
    tofu -chdir=infra/envs/prod apply prod.plan
    ```
 
-6. Confirm the full plan only changes staging, artifacts and certificate validation DNS before applying. Look up CloudFront-VPCOrigins-Service-SG in the main VPC after creation and configure vpc_origin_service_sg_id in staging.tfvars. Replan, review and apply. Match `tofu -chdir=infra/envs/prod output app_key_ids` to the [App key import steps](docs/runbooks/key-rotation.md) for bot-1 and orchestrator-1. Confirm the alarm subscriptions. Test the broker. Set the bot webhook URL from the [App guide](../.github/apps/README.md) and activate it. Check the ping and delivery logs.
+6. Look up CloudFront-VPCOrigins-Service-SG in the main VPC after creation and configure vpc_origin_service_sg_id in production.tfvars. Replan, review and apply. Match `tofu -chdir=infra/envs/prod output app_key_ids` to the [App key import steps](docs/runbooks/key-rotation.md) for bot-1 and orchestrator-1. Confirm the alarm subscriptions. Test the broker. Set the bot webhook URL from the [App guide](../.github/apps/README.md) and activate it. Check the ping and delivery logs.
 7. For existing instances, changes to cloud-init do not refresh the running environment. After changing host settings, use `tofu -chdir=infra/envs/prod output -raw api_env` to refresh /etc/sphincs/api.env over SSM (root:sphincs, 0640). Preserve any intentional operator overrides. Run `sudo systemctl restart sphincs-api` and check its journal, /healthz and /api/v1/status.
-8. Return to [publication and automation](../DEPLOY.md#4-publish-from-actions-and-enable-review-automation). Keep the same state bucket and key across cutover. Save the previous settings and release for rollback.
+8. Return to [publication and automation](../DEPLOY.md#4-publish-from-actions-and-enable-review-automation). Keep the same state bucket and key for all updates. Save the previous settings and release for rollback.

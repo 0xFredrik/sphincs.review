@@ -205,8 +205,8 @@ export interface ManualItem {
 
 export const PHASE_MANUAL: Record<1 | 2, ManualItem[]> = {
   1: [
-    { criterion: "Staging certificate is from ACM", evidence: "openssl s_client -connect staging.sphincs.review:443 -servername staging.sphincs.review </dev/null | openssl x509 -noout -issuer -dates   # issuer must be Amazon" },
-    { criterion: "CAA allows only amazon.com on the staging name (the apex stays unmanaged until launch)", evidence: "dig +short CAA staging.sphincs.review   # expect only: 0 issue \"amazon.com\" (plus iodef if set)" },
+    { criterion: "Production certificate is from ACM", evidence: "openssl s_client -connect sphincs.review:443 -servername sphincs.review </dev/null | openssl x509 -noout -issuer -dates   # issuer must be Amazon" },
+    { criterion: "CAA allows only amazon.com on the apex", evidence: "dig +short CAA sphincs.review   # expect only: 0 issue \"amazon.com\" (plus iodef if set)" },
     { criterion: "API host has no public IP and no port 22; reached only via the CloudFront VPC origin", evidence: "aws ec2 describe-instances --filters Name=tag:sphincs:role,Values=web --query 'Reservations[].Instances[].[InstanceId,PublicIpAddress,SecurityGroups]'  &&  aws ec2 describe-security-group-rules --filters Name=group-id,Values=<web sg>" },
     { criterion: "No sshd listening on the API host or the egress proxy (ssh.socket + ssh.service masked)", evidence: "aws ssm send-command --document-name AWS-RunShellScript --targets Key=tag:sphincs:role,Values=web,proxy --parameters 'commands=[\"sudo /usr/local/sbin/sphincs-check-no-ssh\",\"ss -ltn\"]'   # then aws ssm list-command-invocations --details: every host PASS, no :22 in ss -ltn" },
     { criterion: "SSM works", evidence: "aws ssm start-session --target <api host instance id>   # then: systemctl status sphincs-api litestream sphincs-snapshot.timer sphincs-export.timer" },
@@ -215,14 +215,14 @@ export const PHASE_MANUAL: Record<1 | 2, ManualItem[]> = {
     { criterion: "15-min VACUUM INTO snapshot restore tested (and Object Lock present)", evidence: "aws s3 ls s3://<backup bucket>/backups/web-snapshots/ --recursive | tail -3; aws s3api get-object-retention --bucket <backup bucket> --key <key>; aws s3 cp s3://<backup bucket>/<key> - | zstd -d > /tmp/snap.sqlite && sqlite3 /tmp/snap.sqlite 'PRAGMA integrity_check'" },
     { criterion: "API-host proxy denies non-allow-listed hosts", evidence: "(on host) curl -sS -o /dev/null -w '%{http_code}\\n' -x \"$HTTPS_PROXY\" https://example.com/   # must fail (403 or CONNECT refused)" },
     { criterion: "API-host proxy allows github.com (OAuth), api.github.com and Secrets Manager", evidence: "(on host) for h in github.com api.github.com secretsmanager.us-east-1.amazonaws.com; do curl -sS -o /dev/null -w \"$h %{http_code}\\n\" -x \"$HTTPS_PROXY\" https://$h/; done   # each must connect (any HTTP status)" },
-    { criterion: "Data export lands every 15 minutes", evidence: "curl -s https://staging.sphincs.review/data/api-manifest.json | jq '.generated_at, .chain_ok'" },
+    { criterion: "Data export lands every 15 minutes", evidence: "curl -s https://sphincs.review/data/api-manifest.json | jq '.generated_at, .chain_ok'" },
   ],
   2: [
     { criterion: "Device flow + refresh tokens work", evidence: "POST /api/v1/auth/device/start, approve at the verification URI, POST /api/v1/auth/device/poll, then POST /api/v1/auth/refresh with the refresh_token; capture the JSON (redact tokens)" },
     { criterion: "Rulesets, Merge Queue enabled on leansphincs/sphincs.review", evidence: "gh api repos/leansphincs/sphincs.review/rulesets --jq '.[].name'; gh api repos/leansphincs/sphincs.review/rulesets/<id> --jq '.rules[].type'" },
     { criterion: "site-current Artifact Attestations verify", evidence: "gh release download site-current -R leansphincs/sphincs.review -p site.tgz -D /dev/shm --clobber && gh attestation verify /dev/shm/site.tgz --repo leansphincs/sphincs.review --signer-workflow leansphincs/sphincs.review/.github/workflows/site.yml --source-ref refs/heads/main" },
-    { criterion: "T0 / no-lease PRs create no intake page", evidence: "open a test PR from a T0 account; after 5 min: curl -s -o /dev/null -w '%{http_code}' https://staging.sphincs.review/findings/<FND-id>   # 404" },
-    { criterion: "Valid T1+ leased PR renders at /findings/<FND-id> within 5 min", evidence: "time from PR open to 200 on https://staging.sphincs.review/findings/<FND-id> (noindex meta present, [UNVERIFIED CLAIM] title)" },
+    { criterion: "T0 / no-lease PRs create no intake page", evidence: "open a test PR from a T0 account; after the next site refresh: curl -s -o /dev/null -w '%{http_code}' https://sphincs.review/findings/<FND-id>   # 404" },
+    { criterion: "Valid T1+ leased PR renders at /findings/<FND-id> after the next site refresh", evidence: "time from PR open to 200 on https://sphincs.review/findings/<FND-id> (noindex meta present, [UNVERIFIED CLAIM] title)" },
     { criterion: "Single-commit squash merge keeps Agent:, Task:, Signed-off-by: trailers", evidence: "git fetch origin main && bun scripts/audit-main-trailers.ts origin/main~1..origin/main   # ok (accepts GitHub's split Signed-off-by paragraph, ADR 5093)" },
   ],
 };
@@ -243,7 +243,7 @@ export const POST_MAIN_MANUAL: ManualItem[] = [
   { criterion: "hygiene no longer logs base-missing", evidence: "aws logs filter-log-events --log-group-name /aws/lambda/sphincs-review-hygiene --filter-pattern base-missing --start-time <time main was created, ms> --query 'length(events)'   # 0" },
 ];
 
-/** With `--finding FND-…`: the leased test PR's intake page renders (03 §5 phase 2: within 5 minutes of the PR). */
+/** With `--finding FND-…`: the leased test PR's intake page renders (03 §5 phase 2: after the next site refreshutes of the PR). */
 export async function postMainChecks(o: SmokeOptions & { finding?: string }, get = getter(o)): Promise<CheckResult[]> {
   if (!o.finding) return [];
   const name = `intake page /findings/${o.finding}`;

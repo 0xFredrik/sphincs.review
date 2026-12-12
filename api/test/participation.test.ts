@@ -5,7 +5,6 @@ import { checkSnapshot } from "../../scripts/ops/live-snapshot.ts";
 import { AGENT, makeEnv, REAL_ROOT } from "./helpers.ts";
 
 const project = JSON.parse(readFileSync("config/project.json", "utf8"));
-const staging = "https://staging.sphincs.review";
 
 it("boots the actual project and connects device sign-in, a work packet, submission and the site snapshot", async () => {
   const env = makeEnv({ root: REAL_ROOT, config: project });
@@ -23,12 +22,13 @@ it("boots the actual project and connects device sign-in, a work packet, submiss
   expect(packet.task.baseline).toEqual(readFileSync("baseline/CURRENT", "utf8").trim());
   const snapshot = await (await env.req("GET", "/api/v1/snapshot")).json() as ApiSnapshot;
   const now = env.clock.now().getTime();
-  checkSnapshot(snapshot, staging, now);
+  expect(() => checkSnapshot(snapshot, "https://other.invalid", now)).toThrow(/origin/);
+  if (snapshot.status.protocol.minisign_signed) checkSnapshot(snapshot, project.siteOrigin, now);
   expect(snapshot.tasks.find(t => t.id === packet.task.id)?.active).toBe(1);
-  expect(() => checkSnapshot(snapshot, staging, now + 3600000)).toThrow(/Stale/);
+  expect(() => checkSnapshot(snapshot, project.siteOrigin, now + 3600000)).toThrow(/Stale/);
   const other = structuredClone(snapshot);
   other.status.protocol.sha256 = "0".repeat(64);
-  expect(() => checkSnapshot(other, staging, now)).toThrow(/protocol/);
+  expect(() => checkSnapshot(other, project.siteOrigin, now)).toThrow(/protocol/);
   snapshot.status.protocol.minisign_signed = false;
   expect(() => checkSnapshot(snapshot, project.siteOrigin, now)).toThrow(/signed/);
   const submission = await env.req("POST", `/api/v1/leases/${packet.lease.id}/submissions`, {

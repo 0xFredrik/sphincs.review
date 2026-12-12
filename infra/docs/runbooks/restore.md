@@ -26,8 +26,7 @@
 6. After a compromise, rotate the host's secrets: the sign-in App client secret, `address-hash-key`,
    `bot-request-key` and the shared `internal-hmac` key (which also needs the Lambdas to pick up the new value). See
    `key-rotation.md`. No TLS keys live on the host: viewer TLS ends at CloudFront with ACM.
-7. Exit test (phase 1): show that a replacement restores the data. Create a lease on staging, replace the host,
-   and check that the lease is still there.
+7. Exit test (phase 1): show that a replacement restores the data. Restore a backup into an isolated copy and compare the lease records. Leave the live host and database untouched.
 
 **EBS restore.** DLM keeps 7 daily snapshots tagged `sphincs:backup=daily`. Create a volume from one and swap it in.
 

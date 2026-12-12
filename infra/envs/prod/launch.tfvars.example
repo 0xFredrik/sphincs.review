@@ -1,20 +1,21 @@
-# Full service. Merge these switches into the tested staging settings.
+# Copy to production.tfvars and fill operator values before planning.
+# The first full apply publishes the API and DNS at the apex.
 # Replace all placeholders. Never apply this file directly.
 account_id = "123456789012"
-site_hostnames = ["sphincs.review", "staging.sphincs.review"]
+site_hostnames = ["sphincs.review"]
 artifacts_hostname = "artifacts.sphincs.review"
 launch = true
 enable_prelaunch_brokers = false
 
-# Enable only after the isolated fleet passes quarantine checks.
-enable_runner_fleet = true
-runner_fleet_mode = "live"
+# Set the AMI and enable in quarantine first. Switch to live after isolation checks.
+enable_runner_fleet = false
+runner_fleet_mode = "quarantine"
 runner_ami_id = ""
 
 # Complete a dry run and review the spend settings before switching to live.
-enable_orchestrator = true
-orchestrator_dry_run = false
-enable_auto_reviewer = true
+enable_orchestrator = false
+orchestrator_dry_run = true
+enable_auto_reviewer = false
 orchestrator_app_id = ""
 orchestrator_installation_id = ""
 
@@ -26,7 +27,7 @@ verify_merge_group_ci = false
 alert_email = "ops+alerts@sphincs.review"
 api_release_version = "1.0.0"
 api_release_sha256 = ""
-github_login_client_id = ""
+github_login_client_id = "Iv23li2n9TNymMftUELs"
 bot_app_id = ""
 bot_installation_id = ""
 vpc_origin_service_sg_id = ""

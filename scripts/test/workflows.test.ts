@@ -292,7 +292,7 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
     for (const n of names) {
       const m = manifest(n);
       expect(m.name).toBe(n);
-      expect(m.url).toMatch(/^https:\/\//);
+      expect(m.url).toBe("https://sphincs.review/");
       expect(typeof m.public).toBe("boolean");
       expect(m.request_oauth_on_install).toBe(false);
       expect(m.setup_on_update).toBe(false);
@@ -310,7 +310,7 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
     expect(m.default_permissions).toEqual({});
     expect(m.default_events).toEqual([]);
     expect(noWebhook(m)).toBe(true);
-    expect(m.callback_urls).toEqual(["https://SITE_HOST/auth/github/callback"]);
+    expect(m.callback_urls).toEqual(["https://sphincs.review/auth/github/callback"]);
   });
 
   it("App 1 bot: exactly the permission table and event list, webhook placeholder, no user authorization", () => {

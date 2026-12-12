@@ -62,7 +62,7 @@ Plain `KEY=VALUE` lines, no quotes, no secret values (install.sh refuses the fou
 | Key | Required | Meaning |
 |---|---|---|
 | `API_PORT` | yes | TCP port the API listens on, on `0.0.0.0` (1024–65535; default 8080). The CloudFront VPC origin targets it over HTTP |
-| `SITE_ORIGIN` | yes | Public origin, e.g. `https://staging.sphincs.review` (launch: `https://sphincs.review`). Used for OAuth callback and links |
+| `SITE_ORIGIN` | yes | Public origin `https://sphincs.review`. Used for OAuth callback and links |
 | `API_BASE` | no | Public API base (default `$SITE_ORIGIN/api/v1` in the export; the API falls back to `config/project.json`) — set it |
 | `CONTENT_REPO` | yes | `leansphincs/sphincs.review` (ADR 0001; configuration) |
 | `PLATFORM_REPO` | yes | `leansphincs/sphincs.review` |

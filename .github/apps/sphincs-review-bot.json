@@ -1,7 +1,7 @@
 {
   "name": "sphincs-review-bot",
   "description": "Main automation for sphincs.review: sphincs-gate check runs, labels, discussions and the merge queue. No user authorization.",
-  "url": "https://SITE_HOST/",
+  "url": "https://sphincs.review/",
   "redirect_url": "http://127.0.0.1:8765/app-created",
   "hook_attributes": {
     "url": "https://example.invalid/",

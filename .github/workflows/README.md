@@ -2,7 +2,7 @@
 
 See [deployment](../../DEPLOY.md) for fork setup. The read-only CI runs the full suite on pull requests and pushes to main or build/**. Merge groups run a shorter suite. The infra job checks formatting and validates the AWS modules without cloud credentials.
 
-The site workflow builds on pushes to main and manual runs on main. Leave SITE_TARGET unset during setup. Set SITE_TARGET to aws and SITE_ORIGIN to the HTTPS staging or production origin to load the live API snapshot and enable scheduled refreshes every 15 minutes. Only site-publish requests write access, restricted to leansphincs/sphincs.review on main. Production releases require a signed protocol. A failed refresh leaves the previous site available.
+The site workflow builds on pushes to main and manual runs on main. Leave SITE_TARGET unset during setup. Set SITE_TARGET to aws and leave SITE_ORIGIN at its default https://sphincs.review to load the live API snapshot and enable scheduled refreshes every 15 minutes. Only site-publish requests write access, restricted to leansphincs/sphincs.review on main. Production releases require a signed protocol. A failed refresh leaves the previous site available.
 
 ## Reviewed action pins
 

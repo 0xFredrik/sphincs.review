@@ -131,8 +131,8 @@ describe("smoke runner", () => {
   });
 
   it("parses arguments", () => {
-    expect(parseArgs(["--", "--base", "https://staging.sphincs.review"])).toMatchObject({ mode: "smoke", base: "https://staging.sphincs.review" });
-    expect(parseArgs(["phase-exit", "--phase", "2", "--base", "https://staging.sphincs.review", "--json"])).toMatchObject({ mode: "phase-exit", phase: 2, json: true });
+    expect(parseArgs(["--", "--base", "https://sphincs.review"])).toMatchObject({ mode: "smoke", base: "https://sphincs.review" });
+    expect(parseArgs(["phase-exit", "--phase", "2", "--base", "https://sphincs.review", "--json"])).toMatchObject({ mode: "phase-exit", phase: 2, json: true });
     expect(() => parseArgs([])).toThrow(/--base/);
     expect(() => parseArgs(["phase-exit", "--base", "https://x.test"])).toThrow(/phase/);
     expect(() => parseArgs(["--base", "https://x.test/path"])).toThrow(/origin/);
@@ -169,7 +169,7 @@ describe("smoke runner", () => {
     expect(renderHuman(p1)).toMatch(/aws ssm start-session/);
     expect(renderHuman(p1)).toMatch(/litestream restore/);
     const p1text = renderHuman(p1);
-    expect(p1text).toMatch(/dig \+short CAA staging\.sphincs\.review/);
+    expect(p1text).toMatch(/dig \+short CAA sphincs\.review/);
     expect(p1text).toMatch(/allows github\.com \(OAuth\)/);
     expect(p1text).toMatch(/denies non-allow-listed hosts[\s\S]*example\.com/);
     expect(p1text).not.toMatch(/bedrock/);

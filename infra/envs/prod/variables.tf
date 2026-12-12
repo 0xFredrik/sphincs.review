@@ -57,7 +57,7 @@ variable "zone_name" {
 variable "site_hostnames" {
   description = "Names the site distribution serves; the first is canonical (SITE_ORIGIN, TASK_API_BASE). With launch = false it must not contain the apex or www."
   type        = list(string)
-  default     = ["staging.sphincs.review"]
+  default     = ["sphincs.review"]
   validation {
     condition     = length(var.site_hostnames) > 0
     error_message = "site_hostnames needs at least one name."
@@ -77,9 +77,9 @@ variable "launch" {
 }
 
 variable "enable_prelaunch_brokers" {
-  description = "true until the phase 5b public flip (C32): broker-webhost and broker-deployer exist (contents:read on the private repo)."
+  description = "Private repository read brokers. The public review reads content anonymously."
   type        = bool
-  default     = true
+  default     = false
 }
 
 # ---------------------------------------------------------------- feature switches (a first deploy omits these)
@@ -210,9 +210,9 @@ variable "vpc_origin_service_sg_id" {
 }
 
 variable "github_login_client_id" {
-  description = "OAuth client ID of sphincs-review-login (not secret)."
+  description = "Public OAuth client ID for leansphincs/sphincs-review-login (App ID 6187236)."
   type        = string
-  default     = ""
+  default     = "Iv23li2n9TNymMftUELs"
 }
 
 variable "bot_app_id" {

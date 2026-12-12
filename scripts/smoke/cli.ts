@@ -1,6 +1,6 @@
-// `bun run smoke -- --base https://staging.sphincs.review [--artifacts https://artifacts.sphincs.review --log-path /logs/<job>/log.txt] [--json]`
-// `bun run smoke -- phase-exit --phase 1|2 --base https://staging.sphincs.review [--device-flow] [--json]`
-// `bun run smoke -- phase-exit --phase 2 --post-main [--finding FND-000123] --base https://staging.sphincs.review`
+// `bun run smoke -- --base https://sphincs.review [--artifacts https://artifacts.sphincs.review --log-path /logs/<job>/log.txt] [--json]`
+// `bun run smoke -- phase-exit --phase 1|2 --base https://sphincs.review [--device-flow] [--json]`
+// `bun run smoke -- phase-exit --phase 2 --post-main [--finding FND-000123] --base https://sphincs.review`
 //   adds the checks that need `main` (docs/runbooks/creating-main.md).
 // Exit status: 0 when every check passes, 1 on any failure, 2 on bad usage.
 import { resolve } from "node:path";

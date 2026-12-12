@@ -17,7 +17,7 @@ import type { PrExec } from "../orchestrator/executor.ts";
 import { awsClients, makeOrchestrator } from "../orchestrator/main.ts";
 
 const SECRET = "test-hmac-secret";
-const API = "https://staging.sphincs.review";
+const API = "https://sphincs.review";
 const ENV = {
   ORCHESTRATOR_ENABLED: "true", BUDGET_TABLE: "t", CONTENT_REPO: "leansphincs/sphincs.review", PLATFORM_REPO: "leansphincs/sphincs.review",
   TASK_API_BASE: API, INTERNAL_HMAC_SECRET_ARN: "arn:hmac", BROKER_FUNCTION_NAME: "broker-orchestrator", AWS_REGION: "us-east-1",

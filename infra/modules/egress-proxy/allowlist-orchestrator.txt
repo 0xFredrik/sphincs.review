@@ -6,4 +6,3 @@ secretsmanager.us-east-1.amazonaws.com
 lambda.us-east-1.amazonaws.com
 logs.us-east-1.amazonaws.com
 sphincs.review
-staging.sphincs.review

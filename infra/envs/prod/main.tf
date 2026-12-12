@@ -58,7 +58,7 @@ resource "terraform_data" "guards" {
     }
     precondition {
       condition     = var.launch || alltrue([for h in var.site_hostnames : h != local.apex && h != local.www])
-      error_message = "With launch = false, site_hostnames must not contain the apex or www (they serve another site until cutover)."
+      error_message = "Review the DNS plan and set launch = true explicitly to serve the apex and www."
     }
     precondition {
       condition     = !var.enable_runner_fleet || var.runner_ami_id != ""
