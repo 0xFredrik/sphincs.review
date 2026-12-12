@@ -12,7 +12,7 @@ In the fork's Actions tab enable workflows. Under Settings → Actions allow the
 
 ## 2. Bind this checkout and sign the protocol
 
-The public key `403E69F4905E22AA` is registered. Keep the existing encrypted key offline and backed up. Run from a clean checkout with Git, GitHub CLI, Minisign 2, Node 22 and Bun 1.4.5.
+The public key `E887642C38DEAB25` is registered. Keep the existing encrypted key offline and backed up. Run from a clean checkout with Git, GitHub CLI, Minisign 2, Node 22 and Bun 1.4.5.
 
 ```sh
 ORG=leansphincs
@@ -20,15 +20,15 @@ git remote get-url --push origin
 git fetch origin main
 git log --oneline origin/main..HEAD
 bun install --frozen-lockfile --ignore-scripts
-cmp "$HOME/sphincs-protocol.pub" protocol/sphincs-protocol.pub
+cmp "$HOME/sphincs-protocol-v1.pub" protocol/sphincs-protocol.pub
 (cd protocol && shasum -a 256 -c SHA256SUMS)
 ```
 
 Wait for CI. Configure Git SSH signing with gpg.format set to ssh, user.signingkey and gpg.ssh.allowedSignersFile. Authenticate gh as the maintainer. The real signing command pushes an SSH-signed tag and a signature branch and opens a PR on the review fork. Review and merge it, then update the checkout before packaging.
 
 ```sh
-bun run sign-protocol -- 1.0.0 --key "$HOME/sphincs-protocol.key" --dry-run
-bun run sign-protocol -- 1.0.0 --key "$HOME/sphincs-protocol.key"
+bun run sign-protocol -- 1.0.0 --key "$HOME/sphincs-protocol-v1.key" --dry-run
+bun run sign-protocol -- 1.0.0 --key "$HOME/sphincs-protocol-v1.key"
 # After the signature PR is merged
 git pull --ff-only origin main
 git verify-tag protocol-v1.0.0
