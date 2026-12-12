@@ -19,30 +19,30 @@ variable "name_prefix" {
 variable "content_repo" {
   description = "CONTENT_REPO (03 §2.3 D). The only place the repository slug is written."
   type        = string
-  default     = "0xFredrik/sphincs.review"
+  default     = "leansphincs/sphincs.review"
   validation {
-    condition     = var.content_repo == "0xFredrik/sphincs.review"
-    error_message = "No writes outside the 0xFredrik/sphincs.review repository (protocol F4, ADR 0018)."
+    condition     = var.content_repo == "leansphincs/sphincs.review"
+    error_message = "No writes outside the leansphincs/sphincs.review repository (protocol F4, ADR 0018)."
   }
 }
 
 variable "platform_repo" {
   description = "PLATFORM_REPO (03 §2.3 D)."
   type        = string
-  default     = "0xFredrik/sphincs.review"
+  default     = "leansphincs/sphincs.review"
   validation {
-    condition     = var.platform_repo == "0xFredrik/sphincs.review"
-    error_message = "No writes outside the 0xFredrik/sphincs.review repository (protocol F4, ADR 0018)."
+    condition     = var.platform_repo == "leansphincs/sphincs.review"
+    error_message = "No writes outside the leansphincs/sphincs.review repository (protocol F4, ADR 0018)."
   }
 }
 
 variable "github_owner" {
   description = "GitHub owner of the review fork."
   type        = string
-  default     = "0xFredrik"
+  default     = "leansphincs"
   validation {
-    condition     = var.github_owner == "0xFredrik"
-    error_message = "No writes outside the 0xFredrik/sphincs.review repository (protocol F4, ADR 0018)."
+    condition     = var.github_owner == "leansphincs"
+    error_message = "No writes outside the leansphincs/sphincs.review repository (protocol F4, ADR 0018)."
   }
 }
 

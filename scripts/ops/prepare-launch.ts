@@ -17,6 +17,8 @@ export function checkTransfer(org: string, remote: Repo) {
 }
 
 export function changeOwner(path: string, text: string, from: string, to: string) {
+  // The org login also matches leanSPHINCS and case-sensitive source filenames.
+  if (from === to) return text;
   // Retain personal identities in the roster, CODEOWNERS and test data.
   if (path === ".github/CODEOWNERS" || path.startsWith("governance/")) return text;
   return text.replaceAll(new RegExp(`\\b${from}\\b`, "gi"), (match, pos: number) => {

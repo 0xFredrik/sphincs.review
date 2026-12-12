@@ -2,7 +2,7 @@
 
 ## Hard rules
 
-No writes outside the `0xFredrik/sphincs.review` repository (protocol F4). The Task API and the operator's fork are routes into this review only. Never write to ethereum/lean-sphincs, contact authors or prepare material for external posting.
+No writes outside the `leansphincs/sphincs.review` repository (protocol F4). The Task API and the operator's fork are routes into this review only. Never write to ethereum/lean-sphincs, contact authors or prepare material for external posting.
 
 Test offline with synthetic inputs only. No live chains, RPC endpoints, transaction broadcasts, real funds, keys or seeds. Never commit secrets. Isolate untrusted code with networking disabled and no mounted secrets.
 

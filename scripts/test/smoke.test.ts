@@ -181,7 +181,7 @@ describe("smoke runner", () => {
     const p2 = await runSmoke(parseArgs(["phase-exit", "--phase", "2", "--base", base, "--allow-http"]));
     expect(p2.results.filter((c) => !c.ok)).toEqual([]);
     expect(p2.manual.map((m) => m.criterion).join("\n")).toMatch(/trailers/);
-    expect(renderHuman(p2)).toMatch(/--signer-workflow 0xFredrik\/sphincs\.review\/\.github\/workflows\/site\.yml/);
+    expect(renderHuman(p2)).toMatch(/--signer-workflow leansphincs\/sphincs\.review\/\.github\/workflows\/site\.yml/);
     expect(renderHuman(p2)).not.toMatch(/base-missing/);
   });
 

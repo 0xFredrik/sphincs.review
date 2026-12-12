@@ -18,7 +18,7 @@
 # Usage:
 #   scripts/site/deploy-manual.sh --bucket <bucket> --distribution <id> --origin https://staging.sphincs.review \
 #     [--prefix site/] [--dist <dir> --no-build] [--jobs 8] [--dry-run] [--yes]
-# Env: CONTENT_REPO / PLATFORM_REPO (default 0xFredrik/sphincs.review), API_SNAPSHOT (optional), AWS_* as usual.
+# Env: CONTENT_REPO / PLATFORM_REPO (default leansphincs/sphincs.review), API_SNAPSHOT (optional), AWS_* as usual.
 set -euo pipefail
 
 die() { echo "deploy-manual: $*" >&2; exit 2; }
@@ -70,7 +70,7 @@ fi
 # 1. Build.
 if [ "$BUILD" = 1 ]; then
   echo "== build (SITE_ORIGIN=$ORIGIN)" >&2
-  ( cd "$ROOT" && SITE_ORIGIN="$ORIGIN" CONTENT_REPO="${CONTENT_REPO:-0xFredrik/sphincs.review}" PLATFORM_REPO="${PLATFORM_REPO:-0xFredrik/sphincs.review}" bun run build )
+  ( cd "$ROOT" && SITE_ORIGIN="$ORIGIN" CONTENT_REPO="${CONTENT_REPO:-leansphincs/sphincs.review}" PLATFORM_REPO="${PLATFORM_REPO:-leansphincs/sphincs.review}" bun run build )
   DIST="$ROOT/site/dist"
 fi
 [ -n "$DIST" ] && [ -d "$DIST" ] || die "no build output (use --dist <dir> with --no-build)"

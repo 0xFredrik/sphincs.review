@@ -4,7 +4,7 @@ import { fakeFetch, jsonResponse, type FakeRoute } from "../lib/fakes.ts";
 import { API_VERSION, BudgetExhaustedError, assertOrgRepo, assertOrgWrite, GitHubClient, GitHubError, RateLimitedError, USER_AGENT, hookDeliveryId, isJsonBody, parseHookDeliveries, parseLink } from "../lib/github.ts";
 
 const API = "https://api.github.test";
-const REPO = "0xFredrik/sphincs.review";
+const REPO = "leansphincs/sphincs.review";
 
 function client(routes: FakeRoute[], o: Partial<ConstructorParameters<typeof GitHubClient>[0]> = {}) {
   const f = fakeFetch(...routes);
@@ -244,22 +244,22 @@ describe("GitHubClient", () => {
 
 describe("no writes outside the review repository (protocol F4, ADR 0018)", () => {
   it("refuses a client for a repository outside this repository", () => {
-    for (const repo of ["example/other", "0xfredrik/other", "ethereum/lean-sphincs", "alice/sphincs.review", "0xfredrik", "0xfredrik/a/b"]) {
-      expect(() => assertOrgRepo(repo)).toThrow(/outside the 0xfredrik\/sphincs\.review repository/);
+    for (const repo of ["example/other", "leansphincs/other", "ethereum/lean-sphincs", "alice/sphincs.review", "leansphincs", "leansphincs/a/b"]) {
+      expect(() => assertOrgRepo(repo)).toThrow(/outside the leansphincs\/sphincs\.review repository/);
       expect(() => new GitHubClient({ tokens: new StaticTokenSource("t"), repo, baseUrl: API })).toThrow(/protocol F4/);
     }
-    expect(() => assertOrgRepo("0xFredrik/sphincs.review")).not.toThrow();
-    expect(() => assertOrgRepo("0xfredrik/sphincs.review")).not.toThrow();
+    expect(() => assertOrgRepo("leansphincs/sphincs.review")).not.toThrow();
+    expect(() => assertOrgRepo("leansphincs/sphincs.review")).not.toThrow();
   });
   it("refuses non-read requests to paths outside this repository, before any network call", async () => {
     const { gh, f } = client([() => jsonResponse({})]);
-    for (const path of ["/repos/example/other/issues/1234/comments", "/repos/ethereum/lean-sphincs/pulls", "/user/starred/0xfredrik/other", "/repos/alice/sphincs.review/forks", "/gists"]) {
+    for (const path of ["/repos/example/other/issues/1234/comments", "/repos/ethereum/lean-sphincs/pulls", "/user/starred/leansphincs/other", "/repos/alice/sphincs.review/forks", "/gists"]) {
       await expect(gh.request("POST", path, { body: {} })).rejects.toThrow(/protocol F4/);
       await expect(gh.request("PUT", path)).rejects.toThrow(/protocol F4/);
     }
     expect(f.requests).toHaveLength(0);
     expect(() => assertOrgWrite("GET", "/repos/example/other/pulls/1234")).not.toThrow(); // reading is fine
-    expect(() => assertOrgWrite("POST", "/repos/0xFredrik/sphincs.review/check-runs")).not.toThrow();
+    expect(() => assertOrgWrite("POST", "/repos/leansphincs/sphincs.review/check-runs")).not.toThrow();
     expect(() => assertOrgWrite("POST", "/graphql")).not.toThrow();
     expect(() => assertOrgWrite("POST", "/app/installations/1/access_tokens")).not.toThrow();
   });

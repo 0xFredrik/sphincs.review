@@ -180,7 +180,7 @@ describe("workflow files", () => {
     expect(on.push!.branches).toEqual(["main"]);
     // Manual dispatch can target any branch, so both jobs refuse non-main refs.
     expect(wf.jobs!.build!.if).toBe("github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.SITE_TARGET == 'aws')");
-    expect(wf.jobs!["site-publish"]!.if).toBe("github.ref == 'refs/heads/main' && github.repository == '0xFredrik/sphincs.review' && vars.SITE_TARGET == 'aws'");
+    expect(wf.jobs!["site-publish"]!.if).toBe("github.ref == 'refs/heads/main' && github.repository == 'leansphincs/sphincs.review' && vars.SITE_TARGET == 'aws'");
     expect(Object.keys(wf.jobs!).sort()).toEqual(["build", "site-publish"]);
     expect(raw.get("site.yml")).toContain("bun scripts/ops/live-snapshot.ts");
     const build = wf.jobs!.build!;

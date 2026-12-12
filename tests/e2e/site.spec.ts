@@ -44,7 +44,7 @@ test("homepage has exactly one short join line naming the same-origin protocol U
   const integrity = page.locator("[data-join-integrity]");
   await expect(integrity.locator("a[href='/status/']")).toHaveCount(1);
   expect(await integrity.textContent()).not.toMatch(/[0-9a-f]{64}|\d+\.\d+\.\d+|RW[0-9A-Za-z+/]{20,}/);
-  await expect(integrity.locator("a[href='https://github.com/0xFredrik/sphincs.review/blob/main/protocol/protocol.txt']")).toHaveCount(1);
+  await expect(integrity.locator("a[href='https://github.com/leansphincs/sphincs.review/blob/main/protocol/protocol.txt']")).toHaveCount(1);
   await expect(integrity.locator("a[href='/join/#proto']")).toHaveCount(1);
   await expect(page.getByText("A free, non-commercial public-good resource; editorially independent")).toBeVisible();
 });
@@ -89,7 +89,7 @@ test("/join: short consent first, then sign-in and eligibility, then setup; enfo
 
 test("eligibility sits beside the join line, numbers from policy/tiers.yaml, with both paths and the exception link", async ({ page }) => {
   const bar = parse(readFileSync(resolve(process.cwd(), "policy", "tiers.yaml"), "utf8")).entry_bar as { account_age_days: number; min_contributions: number; min_distinct_months: number; window_days: number[] };
-  const exceptionUrl = "https://github.com/0xFredrik/sphincs.review/issues/new?template=eligibility-exception.yml";
+  const exceptionUrl = "https://github.com/leansphincs/sphincs.review/issues/new?template=eligibility-exception.yml";
   for (const route of ["/", "/join/"]) {
     await page.goto(route);
     const el = page.locator("[data-join] [data-eligibility]");
@@ -122,7 +122,7 @@ test("person pages: no employer/funder rows; an active exception shows as tier b
   const facts = page.locator("[data-person-facts]");
   await expect(facts).not.toContainText(/Employers|Funders|Ties to SPHINCS authors/);
   await expect(facts.locator("[data-tier-exception]")).toContainText("tier by exception");
-  await expect(facts.locator("[data-tier-exception] a")).toHaveAttribute("href", "https://github.com/0xFredrik/sphincs.review/issues/42");
+  await expect(facts.locator("[data-tier-exception] a")).toHaveAttribute("href", "https://github.com/leansphincs/sphincs.review/issues/42");
   await page.goto("/people/alice-fixture/");
   await expect(page.locator("[data-tier-exception]")).toHaveCount(0);
 });
@@ -296,11 +296,11 @@ test("llms.txt and llms-full.txt: generated agent context with the MCP server an
   expect(s).toContain("## Key pages");
   expect(s).toContain("- https://sphincs.review/sphincs/: Ethereum leanSPHINCS");
   expect(s).toMatch(/Current baseline\n\nBaseline R\d+ \(baseline\/CURRENT\)/);
-  expect(s).toContain("No writes outside the `0xFredrik/sphincs.review` repository");
+  expect(s).toContain("No writes outside the `leansphincs/sphincs.review` repository");
   const full = await (await request.get("/llms-full.txt")).text();
   expect(full).toContain("claude mcp add --transport http sphincs-review https://sphincs.review/api/v1/mcp");
   for (const tool of ["context_pack", "duplicate_check", "validate_draft", "testing_guide"]) expect(full).toContain(`- ${tool}: `);
-  expect(full).toContain("No writes outside the `0xFredrik/sphincs.review` repository");
+  expect(full).toContain("No writes outside the `leansphincs/sphincs.review` repository");
   expect(full).toMatch(/- PIN-R\d+-[a-z0-9-]+ \[(spec|reference)/);
   const sha = createHash("sha256").update(await (await request.get("/protocol.txt")).text()).digest("hex");
   expect(s).toContain(sha);

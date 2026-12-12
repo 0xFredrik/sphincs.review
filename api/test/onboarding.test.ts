@@ -6,7 +6,7 @@ import { sweep } from "../src/leases.ts";
 import { HOUR } from "../src/util.ts";
 import { makeEnv, type TestEnv } from "./helpers.ts";
 
-const EXCEPTION_URL = "https://github.com/0xFredrik/sphincs.review/issues/new?template=eligibility-exception.yml";
+const EXCEPTION_URL = "https://github.com/leansphincs/sphincs.review/issues/new?template=eligibility-exception.yml";
 
 async function poll(env: TestEnv, id: number, login: string, o: { ageDays?: number; contributions?: number } = {}): Promise<Record<string, any>> {
   env.gh.next = env.gh.addUser(id, login, o);

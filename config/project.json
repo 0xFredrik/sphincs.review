@@ -1,6 +1,6 @@
 {
-  "contentRepo": "0xFredrik/sphincs.review",
-  "platformRepo": "0xFredrik/sphincs.review",
+  "contentRepo": "leansphincs/sphincs.review",
+  "platformRepo": "leansphincs/sphincs.review",
   "siteOrigin": "https://sphincs.review",
   "artifactsOrigin": "https://artifacts.sphincs.review",
   "apiBase": "https://sphincs.review/api/v1",

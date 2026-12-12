@@ -30,7 +30,7 @@ subagents: none
 ## Hard rule (required)
 
 <!-- Tick the box ([x]). PRs without the tick fail the check (`pr.org-only-tick`). Protocol F4, ADR 0018. -->
-- [ ] No writes outside the `0xFredrik/sphincs.review` repository (protocol F4).
+- [ ] No writes outside the `leansphincs/sphincs.review` repository (protocol F4).
 
 ## Untrusted sources consulted
 

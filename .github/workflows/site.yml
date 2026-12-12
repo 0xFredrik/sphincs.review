@@ -58,7 +58,7 @@ jobs:
 
   site-publish:
     needs: build
-    if: github.ref == 'refs/heads/main' && github.repository == '0xFredrik/sphincs.review' && vars.SITE_TARGET == 'aws'
+    if: github.ref == 'refs/heads/main' && github.repository == 'leansphincs/sphincs.review' && vars.SITE_TARGET == 'aws'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     concurrency:

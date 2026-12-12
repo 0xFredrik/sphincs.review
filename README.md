@@ -48,7 +48,7 @@ CI runs on Ubuntu 24.04. Infrastructure shell tests require Bash, jq and GNU uti
 
 ## Protocol integrity
 
-Sign version 1.0.0 before public participation. Its SHA-256 is `a032d002627c9782fd0aa7592bab6feea0ce4d9f82ec0aa6bab0a85909225c1e`. Verify both copies from a trusted checkout.
+Sign version 1.0.0 before public participation. Its SHA-256 is `18ad434ae6c85acf194a4b16e9b2c29cc9cc8c168f61d838a57321d74e4e4237`. Verify both copies from a trusted checkout.
 
 ```sh
 (cd protocol && shasum -a 256 -c SHA256SUMS)

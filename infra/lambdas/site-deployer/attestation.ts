@@ -81,7 +81,7 @@ export interface SigstoreBundle {
 }
 
 export interface ExpectedAttestation {
-  /** owner/repo, e.g. 0xFredrik/sphincs.review. */
+  /** owner/repo, e.g. leansphincs/sphincs.review. */
   repo: string;
   /** e.g. .github/workflows/site.yml */
   workflowPath: string;

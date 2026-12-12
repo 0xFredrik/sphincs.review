@@ -12,10 +12,10 @@ export const API_VERSION = "2022-11-28";
 /**
  * Protocol F4 / ADR 0018 (owner decision): nothing the platform runs may write outside the review repository.
  * The client refuses a repository other than the review repository, and refuses any non-read request whose path is not under
- * `/repos/0xfredrik/sphincs.review/`, `/graphql` (mutations on node IDs this client looked up in its own repository) or `/app/`
+ * `/repos/leansphincs/sphincs.review/`, `/graphql` (mutations on node IDs this client looked up in its own repository) or `/app/`
  * (App-level calls: installation tokens and webhook redelivery).
  */
-export const ALLOWED_OWNER = "0xfredrik";
+export const ALLOWED_OWNER = "leansphincs";
 const READ_METHODS = new Set(["GET", "HEAD"]);
 
 export function assertOrgRepo(repo: string): void {

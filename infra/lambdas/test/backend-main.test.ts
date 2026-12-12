@@ -20,7 +20,7 @@ import { writeTar } from "../result-collector/result.ts";
 import { instanceKey, jobId, type JobRecord } from "../dispatcher/jobs.ts";
 import { sideRoutesFor } from "../webhook-ingest/core.ts";
 
-const REPO = "0xFredrik/sphincs.review";
+const REPO = "leansphincs/sphincs.review";
 const GH = "https://api.github.test";
 const API = "https://staging.sphincs.test";
 const HMAC = "hmac-test";

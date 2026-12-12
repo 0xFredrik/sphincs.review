@@ -5,7 +5,7 @@ import { verifyMergeGroupCi } from "../hygiene/merge-group-ci.ts";
 import { fakeFetch, jsonResponse } from "../lib/fakes.ts";
 import { GitHubClient } from "../lib/github.ts";
 
-const repo = "0xFredrik/sphincs.review";
+const repo = "leansphincs/sphincs.review";
 const repository = { id: 1494257570, full_name: repo };
 const group = { sha: "a".repeat(40), branch: `gh-readonly-queue/main/pr-23-${"b".repeat(40)}` };
 const workflow = readFileSync(new URL("../../../.github/workflows/ci.yml", import.meta.url));

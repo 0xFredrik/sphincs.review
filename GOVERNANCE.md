@@ -191,7 +191,7 @@ The initial protocol is unsigned. The checksum in [README.md](README.md) lets re
 Maintainers may suspend an identity for a protocol breach, each time with a public reason recorded in the audit log and
 on the person's page. One rule has a fixed consequence:
 
-- **No writes outside the `0xFredrik/sphincs.review` repository** (protocol F4). No upstream contact.
+- **No writes outside the `leansphincs/sphincs.review` repository** (protocol F4). No upstream contact.
   **Breaking it means suspension of the identity, with a public reason.** Carrying anything outside is only ever
   a human's own choice, made by hand on their own account; the project never asks for it.
 

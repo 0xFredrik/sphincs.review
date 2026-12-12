@@ -12,10 +12,10 @@ In the fork's Actions tab enable workflows. Under Settings → Actions allow the
 
 ## 2. Bind this checkout and sign the protocol
 
-On the maintainer's machine, install Bun 1.4.5, Node 22, Git, GitHub CLI and minisign. Start from the clean migration commit. Replace YOUR_ORG with the exact login. Confirm the repository identity and origin before pushing. If main is protected, use a reviewed branch targeting this fork.
+On the maintainer's machine, install Bun 1.4.5, Node 22, Git, GitHub CLI and minisign. The checkout already targets leansphincs. Confirm the repository identity and origin before pushing. If main is protected, use a reviewed branch targeting this fork.
 
 ```sh
-ORG=YOUR_ORG
+ORG=leansphincs
 git remote set-url origin "https://github.com/$ORG/sphincs.review.git"
 git remote get-url --push origin
 git fetch origin main

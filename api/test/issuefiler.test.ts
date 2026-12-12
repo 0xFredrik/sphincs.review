@@ -9,7 +9,7 @@ import { awsRequestHandler, BrokerIssueFiler, issueFilerEnabled, proxyFor, type 
 import { makeEnv } from "./helpers.ts";
 
 const BUG = { title: "Merge queue stalls on a green record PR", component: "merge-queue", severity: "major", steps: "1. open PR", expected: "merged", actual: "stuck" };
-const REPO = "0xFredrik/sphincs.review";
+const REPO = "leansphincs/sphincs.review";
 
 function stubs(opts: { permissions?: Record<string, string>; brokerFails?: boolean; open?: unknown[]; githubStatus?: number } = {}) {
   const invocations: { fn: string; payload: unknown }[] = [];
@@ -67,7 +67,7 @@ describe("BrokerIssueFiler", () => {
     const j = await post(filer);
     expect(j.filed).toBe(false);
     expect(j.reason).toBe("issue-filer-unavailable");
-    expect(String(j.gh_command)).toMatch(/^gh issue create --repo 0xFredrik\/sphincs\.review /);
+    expect(String(j.gh_command)).toMatch(/^gh issue create --repo leansphincs\/sphincs\.review /);
     expect(calls.length).toBe(0);
   });
   it("falls back when GitHub refuses, and when the token lacks issues: write", async () => {

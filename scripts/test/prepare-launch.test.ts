@@ -19,6 +19,11 @@ it("updates exact repository guards and keeps the individual maintainer identity
   expect(rebind("SomeUser2/sphincs.review")).toBe("SomeUser2/sphincs.review");
 });
 
+it("preserves scheme names and paths when registering a key after the transfer", () => {
+  const text = "leanSPHINCS evm/src/LeanSphincs.sol leansphincs/sphincs.review";
+  expect(changeOwner("README.md", text, "leansphincs", "leansphincs")).toBe(text);
+});
+
 it("registers only minisign public data", () => {
   const pub = Buffer.concat([Buffer.from("Ed"), Buffer.alloc(40, 4)]).toString("base64");
   expect(publicKey("untrusted comment: example\n" + pub).key_id).toBe("0404040404040404");

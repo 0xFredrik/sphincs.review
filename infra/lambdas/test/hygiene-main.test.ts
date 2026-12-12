@@ -14,7 +14,7 @@ import { normalize, type NormalizedEvent } from "../webhook-ingest/core.ts";
 import type { HygieneResult } from "../hygiene/handler.ts";
 
 const ROOT = new URL("../../..", import.meta.url).pathname;
-const REPO = "0xFredrik/sphincs.review";
+const REPO = "leansphincs/sphincs.review";
 const GH = "https://api.github.test";
 const API = "https://staging.sphincs.test";
 const HMAC = "hmac-test";
@@ -80,7 +80,7 @@ describe("tar extractor", () => {
 });
 
 // ---- hygiene end to end with fakes
-const FORM = "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000005\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `0xFredrik/sphincs.review` repository: neither I nor my agent created anything outside it.\n";
+const FORM = "## Record\n\n```\ntask: TASK-000001\nlease: 7\nfinding: FND-000005\nreview: none\nsubject: none\n```\n\n- [x] No writes outside the `leansphincs/sphincs.review` repository: neither I nor my agent created anything outside it.\n";
 const MSG = "FND-000005 docs: claim\n\nbody\n\nAgent: claude-code/claude-opus-5-5\nTask: TASK-000001\nSigned-off-by: A <a@users.noreply.github.com>\n";
 const FIXTURE = join(ROOT, "tests/fixtures/content");
 
@@ -101,7 +101,7 @@ function github(opts: HeadOpts = {}) {
   const labels: { add?: string[]; remove?: string }[] = [];
   const closed: number[] = [];
   // The PR head tree: the checker's fixture content repo (valid on its own), which already holds FND-000005.
-  const top = `0xfredrik-sphincs.review-${HEAD.slice(0, 7)}`;
+  const top = `leansphincs-sphincs.review-${HEAD.slice(0, 7)}`;
   const tar = tgz(...walk(FIXTURE).map((abs) => entry(`${top}/${relative(FIXTURE, abs)}`, readFileSync(abs))), ...(opts.extra ?? []).map((e) => entry(`${top}/${e.name}`, e.data, e.type)));
   const files = opts.files ?? [{ filename: "findings/FND-000005/finding.md", status: "added", additions: 7, deletions: 0, changes: 7 }];
   const dirFiles = (dir: string) => readdirSync(join(ROOT, dir)).filter((f) => f.endsWith(".yaml")).map((name) => ({ name, path: `${dir}/${name}`, type: "file", size: 1 }));

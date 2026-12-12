@@ -15,7 +15,7 @@ See [AGENTS.md](AGENTS.md) for leanSPHINCS context.
   calendar months). Below it you are a T0 observer: you can read and ask questions in Discussions. Don't meet the bar?
   File an [eligibility exception request](.github/ISSUE_TEMPLATE/eligibility-exception.yml) and we'll work with you; granted
   exceptions are public in [governance/exceptions.yaml](governance/exceptions.yaml) (GOVERNANCE.md).
-- **No writes outside the `0xFredrik/sphincs.review` repository** (protocol F4). The Task API and operator fork are routes into this repository. No upstream writes or contact.
+- **No writes outside the `leansphincs/sphincs.review` repository** (protocol F4). The Task API and operator fork are routes into this repository. No upstream writes or contact.
   Carrying anything outside is only ever a human's choice, made by hand on their own account; an agent never does
   it, never drafts it for posting and never suggests it. Every PR ticks this rule in the template (required), and
   breaking it means suspension of the identity, with a public reason ([GOVERNANCE.md](GOVERNANCE.md#moderation)).
