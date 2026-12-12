@@ -196,9 +196,9 @@ describe("attestation verification", () => {
   it("rejects the wrong repository", () => reject({ digest: DIGEST, id: { repo: "attacker/sphincs.review" } }, /^identity/));
   it("rejects the wrong issuer", () => reject({ digest: DIGEST, id: { issuer: "https://accounts.example.com" } }, /^identity: issuer/));
   it("rejects a self-hosted runner", () => reject({ digest: DIGEST, id: { runner: "self-hosted" } }, /runner environment/));
-  it("rejects a trigger other than push or workflow_dispatch", () => reject({ digest: DIGEST, id: { trigger: "pull_request" } }, /build trigger/));
-  it("accepts a workflow_dispatch run on main", () => {
-    expect(verifyAttestation(makeBundle({ digest: DIGEST, id: { trigger: "workflow_dispatch" } }), expected(DIGEST), ROOTS).sha).toBe(SHA1);
+  it("rejects a trigger outside the site workflow allowlist", () => reject({ digest: DIGEST, id: { trigger: "pull_request" } }, /build trigger/));
+  it.each(["workflow_dispatch", "schedule"])("accepts a %s run on main", (trigger) => {
+    expect(verifyAttestation(makeBundle({ digest: DIGEST, id: { trigger } }), expected(DIGEST), ROOTS).sha).toBe(SHA1);
   });
   it("rejects a commit other than the pointer's", () => reject({ digest: DIGEST, id: { sha: SHA2 } }, /source commit/));
   it("rejects a run other than the pointer's", () => reject({ digest: DIGEST, id: { runId: 1 } }, /run .* is not run 4242/));

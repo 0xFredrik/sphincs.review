@@ -2,7 +2,7 @@
 
 See [deployment](../../DEPLOY.md) for fork setup. The read-only CI runs the full suite on pull requests and pushes to main or build/**. Merge groups run a shorter suite. The infra job checks formatting and validates the AWS modules without cloud credentials.
 
-The site workflow validates and builds on pushes to main and manual runs on main. Only the two deployment jobs request write access. They run only in 0xFredrik/sphincs.review. Set the repository variable SITE_TARGET to pages for the static site or aws for the attested release. Leave it unset for build only.
+The site workflow builds on pushes to main and manual runs on main. Leave SITE_TARGET unset during setup. Set SITE_TARGET to aws and SITE_ORIGIN to the HTTPS staging or production origin to load the live API snapshot and enable scheduled refreshes every 15 minutes. Only site-publish requests write access, restricted to 0xFredrik/sphincs.review on main. Production releases require a signed protocol. A failed refresh leaves the previous site available.
 
 ## Reviewed action pins
 
@@ -15,7 +15,6 @@ The site workflow validates and builds on pushes to main and manual runs on main
 | actions/attest-build-provenance | v4.2.2 | `4d101475d8b20a2381f78447822ac1eab6504dd8` |
 | oven-sh/setup-bun | v2.2.0 | `0c5077e51419868618aeaa5fe8019c62421857d6` |
 | opentofu/setup-opentofu | v2.0.2 | `a1320f892987e89d278cc92dc5adc984fb93aca4` |
-| actions/deploy-pages | v5.0.1 | `368f82528645a54fb793d4d04e342629a3f51346` |
 
 ## The `site-current` release
 

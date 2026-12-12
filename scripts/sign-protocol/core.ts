@@ -300,23 +300,17 @@ export function signProtocol(args: SignArgs, deps: Deps): number {
         else if (existsSync(wt)) deps.run("git", ["worktree", "remove", "--force", wt]);
       }
     }
-    const ghArgs = ["pr", "create", "--base", base, "--head", branch, "--title", title, "--body-file", bodyPath];
+    const repo = "0xFredrik/sphincs.review"; // A fork can default to its parent in gh.
+    const ghArgs = ["pr", "create", "--base", base, "--head", branch, "--title", title, "--body-file", bodyPath, "--repo", repo];
     const ghOk = deps.hasCommand("gh") && ro("gh", ["auth", "status"]).code === 0;
     if (ghOk) {
-      const existing = ro("gh", ["pr", "list", "--head", branch, "--state", "all", "--json", "url", "--jq", ".[].url"]);
+      const existing = ro("gh", ["pr", "list", "--repo", repo, "--head", branch, "--state", "all", "--json", "url", "--jq", ".[].url"]);
       if (existing.code === 0 && out(existing)) log(`skip: PR already exists: ${out(existing).split("\n")[0]}`);
       else {
         const r = mut("gh", ghArgs);
         if (!dry) log(`PR: ${out(r)}`);
       }
     } else {
-      const repo = (() => {
-        try {
-          return (JSON.parse(show(head, "config/project.json")?.toString("utf8") ?? "{}") as { contentRepo?: string }).contentRepo;
-        } catch {
-          return undefined;
-        }
-      })() ?? "0xFredrik/sphincs.review";
       log(`gh is not on PATH or not authenticated; open the PR yourself (the body file is kept until you do):`);
       log(`  ${display("gh", ghArgs)}`);
       log(`  or in a browser: https://github.com/${repo}/compare/${base}...${branch}?expand=1 (paste ${bodyPath} as the body)`);

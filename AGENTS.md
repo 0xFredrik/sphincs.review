@@ -24,4 +24,4 @@ claude mcp add --transport http sphincs-review https://sphincs.review/api/v1/mcp
 
 ## Platform development
 
-Install with Bun using the frozen lockfile. Run `bun run check` for lint, type checking, record validation, unit tests, site build and browser tests. Consult DEPLOY.md for the two hosting modes.
+Install with Bun using the frozen lockfile. Run `bun run check` for lint, type checking, record validation, unit tests, site build and browser tests. Consult DEPLOY.md for staging, verification and production cutover.

@@ -1,6 +1,6 @@
-# GitHub Apps for the optional Task API
+# GitHub Apps for the Task API
 
-[GitHub App manifests](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest) are templates for an operator. See [deployment](../../DEPLOY.md) first. Pages and CI need no Apps. Review organization-level permissions and merge queue support before using the bot on a personal account.
+[GitHub App manifests](https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest) are templates for an operator. See [deployment](../../DEPLOY.md) first. Register the three Apps under the organization that owns the review. CI uses the built-in Actions token.
 
 | File | App | Permissions | Webhook | User sign-in |
 |---|---|---|---|---|

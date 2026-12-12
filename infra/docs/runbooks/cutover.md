@@ -1,6 +1,6 @@
 # Switch the public domain to CloudFront
 
-Use this checklist only for the full service. For static hosting follow the [Pages setup](../../../DEPLOY.md).
+Complete the [staging checks](../../../DEPLOY.md) before switching the public domain.
 
 1. Export existing DNS records and their TTLs, including mail, verification TXT, CAA and DMARC. Check delegation and lower TTLs in advance if needed.
 2. Verify staging over HTTPS and confirm ACM covers the public hostnames. Check that the login App accepts the production callback. Keep the existing site available during transition.

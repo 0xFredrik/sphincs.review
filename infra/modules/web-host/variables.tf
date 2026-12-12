@@ -274,3 +274,9 @@ variable "min_site_sha" {
     error_message = "min_site_sha must be empty or a 40-hex commit SHA."
   }
 }
+
+variable "auto_review_function_name" {
+  description = "Local auto-reviewer Lambda name. Empty disables dispatch."
+  type        = string
+  default     = ""
+}

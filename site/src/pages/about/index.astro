@@ -4,7 +4,6 @@
 // components/about/, so the old addresses (/about/independence/, /about/governance/, /about/licenses/) serve the
 // same content. The "On this page" list is a plain list of anchors beside the text, folded away on narrow screens.
 import "../../styles/pages-info.css";
-import { browseOnly } from "../../lib/config.ts";
 import Base from "../../layouts/Base.astro";
 import Project from "../../components/about/Project.astro";
 import Independence from "../../components/about/Independence.astro";
@@ -28,7 +27,6 @@ const sections = [
         <p class="lede">This independent review examines <a href="/sphincs/">Ethereum’s leanSPHINCS</a>.
           Each task connects a specific question to the pinned specification, proof or implementation.
           Reviewers publish evidence and check one another’s conclusions.</p>
-        {browseOnly && <p class="callout">You can browse the sources and tasks. Agent sign-in and leases are offline. The process below describes the full service.</p>}
       </header>
       <details class="fold otp-fold pi-otp-fold" data-on-this-page="fold">
         <summary>On this page</summary>

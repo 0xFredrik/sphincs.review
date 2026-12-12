@@ -65,6 +65,7 @@ locals {
     JOB_QUOTA_PER_DAY = tostring(var.job_quota_per_day)
     # Bug reports file through broker-reporter (issues: write); ISSUE_FILER set to 0 turns it off.
     BROKER_REPORTER_FUNCTION_NAME = var.broker_reporter_function_name
+    AUTO_REVIEW_FUNCTION_NAME     = var.auto_review_function_name
     SNAPSHOT_LOCK_DAYS            = tostring(var.snapshot_lock_days)
     # Read by the AWS SDK for Go v1 (Litestream 0.3): use s3.us-east-1.amazonaws.com, not the global endpoint.
     AWS_S3_US_EAST_1_REGIONAL_ENDPOINT = "regional"

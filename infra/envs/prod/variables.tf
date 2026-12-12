@@ -319,3 +319,9 @@ variable "review_ci_workflow_id" {
     error_message = "Set review_ci_workflow_id before enabling merge-group verification."
   }
 }
+
+variable "orchestrator_dry_run" {
+  description = "Keep the orchestrator in observation mode until the operator approves live actions."
+  type        = bool
+  default     = true
+}

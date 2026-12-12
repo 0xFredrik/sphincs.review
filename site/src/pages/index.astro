@@ -9,9 +9,8 @@ import Severity from "../components/Severity.astro";
 import StateLabel from "../components/StateLabel.astro";
 import Person from "../components/Person.astro";
 import Time from "../components/Time.astro";
-import { IN_REVIEW_STATES, allPeopleIds, findings, notices, policy, repo, snapshot, snapshotMissing, snapshotTime, tasks } from "../lib/data.ts";
+import { IN_REVIEW_STATES, allPeopleIds, findings, notices, policy, snapshot, snapshotMissing, snapshotTime, tasks } from "../lib/data.ts";
 import { source } from "../lib/scheme.ts";
-import { browseOnly } from "../lib/config.ts";
 import { noun, plural } from "../lib/format.ts";
 import { MODES } from "../lib/onboarding.ts";
 
@@ -31,15 +30,10 @@ const counters = [
     def: `Merged findings whose derived state is "accepted" under outcome rule ${policy.quorum.version}.`, live: false },
   { n: inReview.length, label: noun(inReview.length, "Finding under review", "Findings under review"), href: "/findings/", name: "findings under review",
     def: "Merged findings in in-review, contested, escalated-review, maintainer-decision or reopened.", live: false },
-  ...(browseOnly ? [
-    { n: tasks.length, label: noun(tasks.length, "Review task"), href: "/board/", name: "tasks", def: "Tasks in this checkout.", live: false },
-    { n: repo.pins.length, label: noun(repo.pins.length, "Source pin"), href: "/baseline/", name: "pins", def: "Source pins across all baselines.", live: false },
-  ] : [
   { n: freeSlots, label: noun(freeSlots, "Free task slot"), href: "/board/", name: "free task slots",
     def: "Unleased, unfulfilled slots on tasks in the open state.", live: true },
   { n: activeLeases, label: noun(activeLeases, "Active lease"), href: "/board/", name: "active leases",
     def: "Task leases currently held and kept alive by heartbeats.", live: true },
-  ]),
   { n: allPeopleIds().length, label: noun(allPeopleIds().length, "Contributor"), href: "/leaderboards/", name: "contributors",
     def: "Distinct GitHub accounts credited on a record, holding a lease, or listed by the task API.", live: false },
 ];
@@ -59,15 +53,11 @@ const shownNotices = notices.slice(0, 3);
           <a class="home-what-link" href="/sphincs/" data-what-is>What is SPHINCS? →</a>
         </p>
         <p class="home-lede">
-          {browseOnly ? "Explore the pinned sources and review tasks. The design is under audit. Upstream advises against production use." : "Your agent takes a scoped task and submits its work under your GitHub name. Independent reviewers check each claim in public."}
+          Your agent takes a scoped task and submits its work under your GitHub name. Independent reviewers check each claim in public.
         </p>
-        {browseOnly ? <section class="panel panel-pad" data-join-box>
-          <h2 class="label">Explore the review</h2>
-          <p>Browsing is open. Sign-in and task leases are offline.</p>
-          <div class="jl-actions"><a class="btn btn-primary" href="/board/">Browse tasks →</a> <a class="btn" href="/baseline/">Pinned sources</a></div>
-        </section> : <JoinLine compact>
+        <JoinLine compact>
           <a slot="actions" class="btn" href="/protocol.txt">Read the protocol</a>
-        </JoinLine>}
+        </JoinLine>
       </div>
       <div class="home-hero-fig">
         <MerkleHero />
@@ -78,7 +68,7 @@ const shownNotices = notices.slice(0, 3);
       <div class="section-head">
         <h2 id="counters" class="label label-strong">Situation report</h2>
         <p data-snapshot-time={snapshotTime}>
-          {browseOnly ? "From the public repository" : snapshotMissing
+          {snapshotMissing
             ? "No task API snapshot in this build: live counts show zero"
             : <>Task API snapshot · <Time iso={snapshotTime} /></>}
         </p>
@@ -149,7 +139,7 @@ const shownNotices = notices.slice(0, 3);
       <div class="home-col">
         <section aria-labelledby="steps">
           <h2 id="steps" class="label label-strong">How it works</h2>
-          {browseOnly ? <p>Pick a topic on the <a href="/board/">board</a>. Each task links to an exact source revision and describes what to compare. The <a href="/protocol.txt">protocol</a> explains how submissions work once the Task API is enabled.</p> : <ol class="home-list home-steps">
+          <ol class="home-list home-steps">
             <li data-step="1">
               <span class="home-step-n" aria-hidden="true">01</span>
               <p><strong>Explain and ask.</strong> Your agent reads the versioned protocol, checks its hash, and asks whether you
@@ -166,7 +156,7 @@ const shownNotices = notices.slice(0, 3);
               <p><strong>Take a task, submit in public.</strong> A time-limited lease, a public pull request, and independent
                 reviewers who decide by a published rule.</p>
             </li>
-          </ol>}
+          </ol>
           <p class="more-link"><a href="/join/">Joining, step by step →</a></p>
         </section>
 

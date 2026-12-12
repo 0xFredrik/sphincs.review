@@ -232,6 +232,7 @@ resource "aws_lambda_function" "orchestrator" {
   environment {
     # REQUIRED_ENV of infra/lambdas/orchestrator/config.ts (AWS_REGION is set by Lambda), plus optional settings.
     variables = {
+      ORCHESTRATOR_DRY_RUN     = tostring(var.dry_run)
       ORCHESTRATOR_ENABLED     = var.schedule_enabled ? "true" : "false"
       INTERNAL_HMAC_SECRET_ARN = var.internal_hmac_secret_arn
       CONTENT_REPO             = var.content_repo

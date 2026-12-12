@@ -133,6 +133,7 @@ module "web_host" {
   enable_prelaunch_brokers      = var.enable_prelaunch_brokers
   broker_webhost_function_name  = local.brokers["webhost"]
   broker_reporter_function_name = local.brokers["reporter"]
+  auto_review_function_name     = var.enable_auto_reviewer ? "${var.name_prefix}-auto-reviewer" : ""
   broker_deployer_function_name = var.enable_prelaunch_brokers ? local.brokers["deployer"] : "none" # public repo: anonymous reads
   lambda_dist_dir               = var.lambda_dist_dir
   attestation_signer_workflow   = "${var.platform_repo}/${var.site_attestation_workflow}"
@@ -216,12 +217,13 @@ module "orchestrator" {
   task_api_base            = local.task_api
   lambda_dist_dir          = var.lambda_dist_dir
   providers_enabled        = var.orchestrator_providers
+  dry_run                  = var.orchestrator_dry_run
   internal_hmac_secret_arn = module.github_app_broker.internal_hmac_secret_arn
   monthly_cap_usd          = var.llm_monthly_cap_usd
 }
 
 # ADR 0035: automatic AI review. Additive only: a new function, role, log group, alarms and a separate policy on the
-# API host role. The host learns the function name from AUTO_REVIEW_FUNCTION_NAME in /etc/sphincs/api.env (by hand).
+# API host role. Existing hosts need the rendered api_env refreshed over SSM.
 module "auto_reviewer" {
   count                    = var.enable_auto_reviewer ? 1 : 0
   source                   = "../../modules/auto-reviewer"

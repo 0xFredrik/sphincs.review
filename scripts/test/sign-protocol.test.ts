@@ -232,6 +232,9 @@ describe("sign-protocol", () => {
     const r = run(w, ["0.3.0", "--key", keyPath]);
     expect(r.err).toBe("");
     expect(r.code).toBe(EXIT.ok);
+    for (const action of ["list", "create"]) {
+      expect(w.calls.find(call => call.startsWith(`gh pr ${action} `))).toContain("--repo 0xFredrik/sphincs.review");
+    }
     const order = ["git fetch origin main", "git tag -s", "git verify-tag", "minisign -S", "minisign -V", "git push origin refs/tags/protocol-v0.3.0", "git worktree add", " add -- ", "commit -s -F", "push origin HEAD:refs/heads/m/protocol-sign-v0-3-0", "git worktree remove", "gh pr create"];
     const idx = order.map((s) => w.calls.findIndex((c) => c.includes(s)));
     expect(idx.every((i) => i >= 0)).toBe(true);

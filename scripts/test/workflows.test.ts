@@ -10,7 +10,6 @@ const APPS_DIR = join(ROOT, ".github", "apps");
 
 /** The reviewed pin table. A bump is a CODEOWNERS-reviewed edit here and in the workflow. */
 const PINS: Record<string, { sha: string; version: string }> = {
-  "actions/deploy-pages": { sha: "368f82528645a54fb793d4d04e342629a3f51346", version: "v5.0.1" },
   "actions/checkout": { sha: "3d3c42e5aac5ba805825da76410c181273ba90b1", version: "v7.0.1" },
   "actions/setup-node": { sha: "8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce", version: "v7.2.0" },
   "actions/upload-artifact": { sha: "cf430e030ddbb5b0abf93d22962f4752f3646cd9", version: "v7.0.2" },
@@ -22,7 +21,6 @@ const PINS: Record<string, { sha: string; version: string }> = {
 
 /** The only job allowed more than `contents: read`, and exactly what it may hold. */
 const ELEVATED: Record<string, Record<string, string>> = {
-  "site.yml#pages": { pages: "write", "id-token": "write" },
   "site.yml#site-publish": { contents: "write", "id-token": "write", attestations: "write" },
 };
 
@@ -141,7 +139,7 @@ describe("workflow files", () => {
     // id-token: write appears only in the deployment jobs.
     for (const [f, id, job] of allJobs()) {
       const p = perms(job.permissions) as Record<string, string>;
-      if (p["id-token"] === "write") expect(["site.yml#site-publish","site.yml#pages"]).toContain(`${f}#${id}`);
+      if (p["id-token"] === "write") expect(`${f}#${id}`).toBe("site.yml#site-publish");
     }
   });
 
@@ -178,18 +176,13 @@ describe("workflow files", () => {
   it("site.yml: read-only build, separate publish job that runs no repo code (T-25)", () => {
     const wf = parsed.get("site.yml")!;
     const on = wf.on as Record<string, { branches?: string[] }>;
-    expect(Object.keys(on).sort()).toEqual(["push", "workflow_dispatch"]);
+    expect(Object.keys(on).sort()).toEqual(["push", "schedule", "workflow_dispatch"]);
     expect(on.push!.branches).toEqual(["main"]);
     // Manual dispatch can target any branch, so both jobs refuse non-main refs.
-    expect(wf.jobs!.build!.if).toBe("github.ref == 'refs/heads/main'");
-    for (const [id,target] of [["site-publish","aws"],["pages","pages"]] as const) {
-      expect(wf.jobs![id]!.if).toBe(`github.ref == 'refs/heads/main' && github.repository == '0xFredrik/sphincs.review' && vars.SITE_TARGET == '${target}'`);
-    }
-    const pages = wf.jobs!.pages!;
-    expect(pages.needs).toBe("build");
-    expect(pages.permissions).toEqual({ pages:"write", "id-token":"write" });
-    expect(pages.steps).toHaveLength(1);
-    expect(pages.steps![0]!.uses).toMatch(/^actions\/deploy-pages@/);
+    expect(wf.jobs!.build!.if).toBe("github.ref == 'refs/heads/main' && (github.event_name != 'schedule' || vars.SITE_TARGET == 'aws')");
+    expect(wf.jobs!["site-publish"]!.if).toBe("github.ref == 'refs/heads/main' && github.repository == '0xFredrik/sphincs.review' && vars.SITE_TARGET == 'aws'");
+    expect(Object.keys(wf.jobs!).sort()).toEqual(["build", "site-publish"]);
+    expect(raw.get("site.yml")).toContain("bun scripts/ops/live-snapshot.ts");
     const build = wf.jobs!.build!;
     expect(build.permissions).toEqual({ contents: "read" });
     const pub = wf.jobs!["site-publish"]!;
@@ -363,7 +356,7 @@ describe("GitHub App manifests (03 §2.3 D)", () => {
 describe("ci.yml: optional live implementer context", () => {
   it("fetches the context index and passes --implementer-context= to validate in both jobs", () => {
     const ci = readFileSync(join(import.meta.dirname, "..", "..", ".github", "workflows", "ci.yml"), "utf8");
-    expect(ci.match(/https:\/\/sphincs\.review\/api\/v1\/implementer\/context-index/g)?.length).toBe(2);
+    expect(ci.match(/\$SITE_ORIGIN\/api\/v1\/implementer\/context-index/g)?.length).toBe(2);
     expect(ci.match(/IC_ARG=--implementer-context=\$RUNNER_TEMP\/implementer-context\.json/g)?.length).toBe(2);
     expect(ci.match(/bun run validate \$\{IC_ARG:\+"\$IC_ARG"\}/g)?.length).toBe(2);
   });

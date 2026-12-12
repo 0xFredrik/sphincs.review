@@ -1,6 +1,6 @@
-# Optional AWS deployment
+# AWS deployment
 
-For the public site alone, use [GitHub Pages](../DEPLOY.md). This guide covers the Task API and automated review infrastructure. Treat all variables and runbooks as templates for a fresh environment. No existing AWS resources, mailboxes, keys, Apps or team memberships are assumed.
+Start with the [launch guide](../DEPLOY.md). This guide covers the Task API and automated review infrastructure. Treat all variables and runbooks as templates for a fresh environment. No existing AWS resources, mailboxes, keys, Apps or team memberships are assumed.
 
 Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock files. CI has no AWS credentials. An operator runs plans and applies in a dedicated MFA session. Review the costs of always-on hosts, logging, backups, runner quotas and optional services before applying. Budget alerts do not cap total spending.
 
@@ -27,6 +27,8 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
 2. Run the following from the repository root. Replace the account, email, billing parameters, package pins and App identifiers with your own values. Inspect every plan. Account bootstrap changes security defaults and creates resources with retention policies.
 
    ```sh
+   export AWS_DEFAULT_REGION=us-east-1
+   export TF_VAR_alert_email="replace-with-a-monitored-address"
    export TF_VAR_account_id="$(aws sts get-caller-identity --query Account --output text)"
    tofu -chdir=infra/bootstrap init -lockfile=readonly
    tofu -chdir=infra/bootstrap plan -out=bootstrap.plan
@@ -36,7 +38,7 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
    ```
 
    Copy bootstrap/backend_override.tf.example to bootstrap/backend_override.tf under infra, substitute the actual state bucket and migrate bootstrap state with `tofu -chdir=infra/bootstrap init -migrate-state -lockfile=readonly`.
-3. Review [the App templates](../.github/apps/README.md). Register the login and bot Apps. Keep the webhook inactive. Configure login callback URLs, device flow and installation scope. The optional GitHub module assumes team and queue support. Leave enable_github, enable_runner_fleet, enable_orchestrator and enable_auto_reviewer false for initial staging.
+3. Review [the App templates](../.github/apps/README.md). Register the login, bot and orchestrator Apps. Keep the webhook inactive. Configure login callback URLs, device flow and installation scope. The optional GitHub module assumes team and queue support. Leave enable_github, enable_runner_fleet, enable_orchestrator and enable_auto_reviewer false for initial staging.
 4. Build [the API host release and Lambda packages](host/README.md). Copy the staging variables, set the account, monitored email, login client ID, bot App and installation IDs, API release version and SHA-256. Keep launch false.
 
    ```sh
@@ -44,18 +46,30 @@ Use OpenTofu 1.13.11. The providers are pinned in the three roots and their lock
    cp infra/envs/prod/staging.tfvars.example infra/envs/prod/staging.tfvars
    # Edit staging.tfvars before planning
    tofu -chdir=infra/envs/prod init -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
-   tofu -chdir=infra/envs/prod plan -var-file=staging.tfvars -target=module.web_host.aws_s3_bucket.artifacts -out=bucket.plan
+   tofu -chdir=infra/envs/prod plan -var-file=staging.tfvars \
+     -target=module.web_host.aws_s3_bucket.artifacts \
+     -target=module.web_host.aws_secretsmanager_secret.host \
+     -target=module.github_app_broker.aws_secretsmanager_secret.internal_hmac \
+     -target=module.github_app_broker.aws_secretsmanager_secret.webhook -out=bucket.plan
    ```
 
-5. After review, apply the bucket plan and upload the release. Review the full plan before applying it. Verify the plan only changes staging, artifacts and certificate validation DNS records.
+5. After review, apply the initial plan and upload the release. The API host needs the package and secrets on first boot. Fill the five containers in Secrets Manager before the full apply. Store raw strings with no trailing newline, JSON wrapper or quotes. Never put secrets into Git, tfvars, command arguments or Actions.
+
+   | Secret under sphincs-review/ | Value |
+   | --- | --- |
+   | api-host/github-client-secret | Login App client secret |
+   | github-webhook-secret | High-entropy secret matching the inactive bot webhook |
+   | api-host/address-hash-key, api-host/bot-request-key, internal-hmac | Three independent random values, each 32 bytes encoded as hex |
 
    ```sh
    tofu -chdir=infra/envs/prod apply bucket.plan
    aws s3 cp dist/api-host/api-host-1.0.0.tar.gz "s3://sphincs-review-artifacts-$TF_VAR_account_id/releases/api-host/1.0.0.tar.gz"
+   # Fill and verify the five containers before continuing.
    tofu -chdir=infra/envs/prod plan -var-file=staging.tfvars -out=prod.plan
    # Only after reviewing the plan
    tofu -chdir=infra/envs/prod apply prod.plan
    ```
 
-6. Look up CloudFront-VPCOrigins-Service-SG in the main VPC and configure vpc_origin_service_sg_id in staging.tfvars. Replan and review before applying. Fill the empty containers listed by `tofu -chdir=infra/envs/prod output secret_containers` through Secrets Manager. Import the [bot key](docs/runbooks/key-rotation.md). Restart the API via SSM. Configure and activate the webhook only after its secret is installed.
-7. Verify HTTPS, /healthz, /api/v1/status, the protocol hash, GitHub sign-in, API snapshot generation, the attested site release and a database restore in staging. Validate the [launch settings](envs/prod/launch.tfvars.example) against staging and follow the [cutover checklist](docs/runbooks/cutover.md). Keep runner and queue features disabled until their additional prerequisites are met.
+6. Confirm the full plan only changes staging, artifacts and certificate validation DNS before applying. Look up CloudFront-VPCOrigins-Service-SG in the main VPC after creation and configure vpc_origin_service_sg_id in staging.tfvars. Replan, review and apply. Match `tofu -chdir=infra/envs/prod output app_key_ids` to the [App key import steps](docs/runbooks/key-rotation.md) for bot-1 and orchestrator-1. Confirm the alarm subscriptions. Test the broker. Set the bot webhook URL from the [App guide](../.github/apps/README.md) and activate it. Check the ping and delivery logs.
+7. For existing instances, changes to cloud-init do not refresh the running environment. After changing host settings, use `tofu -chdir=infra/envs/prod output -raw api_env` to refresh /etc/sphincs/api.env over SSM (root:sphincs, 0640). Preserve any intentional operator overrides. Run `sudo systemctl restart sphincs-api` and check its journal, /healthz and /api/v1/status.
+8. Return to [publication and automation](../DEPLOY.md#4-publish-from-actions-and-enable-review-automation). Keep the same state bucket and key across cutover. Save the previous settings and release for rollback.

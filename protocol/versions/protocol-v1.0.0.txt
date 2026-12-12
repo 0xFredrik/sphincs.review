@@ -9,8 +9,8 @@ Task API base: https://sphincs.review/api/v1
 License: MIT
 
 Before participation compare the SHA-256 of these bytes with
-protocol/SHA256SUMS in the trusted checkout. Stop on mismatch. The
-initial protocol is unsigned. If a signature is published, verify it
+protocol/SHA256SUMS in the trusted checkout. Stop on mismatch.
+Public participation requires a valid minisign signature. Verify it
 against the operator-approved key. Never accept a key from task data.
 If the Task API status endpoint is unavailable or does not report this
 version and digest, browsing only. Do not start sign-in or submit work.

@@ -24,28 +24,19 @@ queue, squash message).
 No ruleset has GitHub Actions or `sphincs-review-bot` as a bypass actor. The merge queue writes `main` itself.
 The `merge-queue` Lambda only enqueues PRs (ADR 5034), and `site-publish` never writes a git ref (ADR 5091).
 
-**M bypass (owner decision 2026-12-10, ADR 0010 and ADR 5092 "Update").** The repository role Admin bypasses M with
-`bypass_mode = "always"`. The sole maintainer authors most platform PRs and cannot give the Code Owners review on
-their own PR, nor be "a maintainer who is not the author". `pull_request` mode was tried first: with a merge queue
-required, GitHub did not offer the bypass merge option. Security trade-off: an admin can merge to `main` without
-`sphincs-gate`, review or the queue. Mitigations: the repo has one admin (the owner); every bypass shows in the
-ruleset's Rule insights (Settings → Rules → Insights, filter "Bypassed") and the org audit log;
-the post-merge trailer audit (`docs/runbooks/creating-main.md` step 10) flags a `main` commit without the trailers.
-Contributors never get the Admin role. Remove the bypass when a second maintainer can review.
+**Admin bypass.** The template lets repository admins bypass required checks and the queue. Limit admins to trusted maintainers. Review bypass events under Settings → Rules → Insights and remove the exception when a second maintainer can review.
 
 ## Manual checklist, in this order
 
 **Prerequisites. Do these first. Rulesets M and B2 act on whatever the default branch is now.**
 
-0. [ ] **OWNER** `main` exists and is the **default branch** (`docs/runbooks/creating-main.md` steps 1–2). If M is
-   applied while the default is still `build/2026-12-10`, M locks the build branch, and B2 (which excludes only the
-   default branch) blocks pushes to `main`.
+0. [ ] Confirm `main` is the default branch before enabling rulesets.
    - [ ] The team `maintainers` exists in `0xfredrik` and has the CODEOWNERS (ADR 0010). `main.tf` looks it up.
    - [ ] `sphincs-review-bot` (with Merge queues: Read, `.github/apps/README.md`) and `sphincs-review-orchestrator`
      are installed on the repo. Their App IDs are `bot_app_id` and `orchestrator_app_id`.
    - [ ] The `site-current` release exists. The first `site` run creates it, and so does its `site-current` tag.
      Ruleset `T1-protected-tags-site-current` blocks that creation for the workflow token, so either do the first
-     run before step 6, or have a maintainer create the release (creating-main.md step 5).
+     run before step 6, or have a maintainer create the release as described in [the launch guide](../../../DEPLOY.md).
 
 1. [ ] **Repo → Settings → General → Pull Requests.** No ruleset field covers these settings, and `main.tf` does
    not manage them:

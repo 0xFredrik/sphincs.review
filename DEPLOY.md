@@ -1,42 +1,95 @@
-# Deploy sphincs.review
+# Launch sphincs.review with agent participation
 
-Use the existing public fork [0xFredrik/sphincs.review](https://github.com/0xFredrik/sphincs.review). The site builds from the files at the tip of main. Do not use Sync fork for routine updates. A sync can merge unrelated changes back into this project.
+Use the existing public fork. The site, Task API, MCP, GitHub Apps, merge queue and review workers operate together. CloudFront serves the site from S3 and routes API and sign-in requests to a private host. GitHub Actions checks contributions and publishes attested site builds. An AWS operator deploys the API and Lambda packages separately with OpenTofu.
 
-## Recommended first launch on GitHub Pages
+## 1. Keep the fork and configure GitHub
 
-1. **Verify the domain.** In [personal Pages settings](https://github.com/settings/pages), add `sphincs.review` and use GitHub's exact TXT challenge at your DNS provider. Keep the TXT record. [Domain verification guide](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/verifying-your-custom-domain-for-github-pages).
-2. **Enable Actions on the fork.** Open [Actions](https://github.com/0xFredrik/sphincs.review/actions) and enable workflows if prompted. In [Actions settings](https://github.com/0xFredrik/sphincs.review/settings/actions), allow the pinned GitHub, Bun and OpenTofu actions. Leave the default token read-only. No personal token, cloud account, App or repository secret is needed.
-3. **Put the migration on main.** From this checkout confirm `git remote get-url origin` points to your fork, then run `git push origin main`. If main is protected, use a branch and select **0xFredrik/sphincs.review** as the pull request base. Check that [ci](https://github.com/0xFredrik/sphincs.review/actions/workflows/ci.yml) and [site](https://github.com/0xFredrik/sphincs.review/actions/workflows/site.yml) pass before publishing. Without a target, site only builds. Enabling Actions after a push does not replay that push.
-4. **Configure Pages.** Open [Settings → Pages](https://github.com/0xFredrik/sphincs.review/settings/pages). Under Build and deployment choose **GitHub Actions**. Enter `sphincs.review` under Custom domain and save it before pointing DNS at Pages. If GitHub requires an initial deployment to expose the domain field, run step 5 first. The site uses root-relative paths and needs the custom domain for proper navigation. A project URL under `/sphincs.review/` is insufficient.
-5. **Select the publisher.** Under [Settings → Secrets and variables → Actions → Variables](https://github.com/0xFredrik/sphincs.review/settings/variables/actions) create a **repository variable** named `SITE_TARGET` with value `pages`. Variable changes alone do not trigger builds. Select [site → Run workflow → main](https://github.com/0xFredrik/sphincs.review/actions/workflows/site.yml). Check the build and pages jobs. Future pushes to main publish automatically.
-6. **Point DNS at Pages.** Replace conflicting web records at the apex and www. Preserve unrelated TXT, MX, DKIM and other mail records. Leave out wildcard records and remove stale AAAA records if using IPv4 only. [GitHub's current DNS instructions](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site) give the optional IPv6 addresses.
+GitHub's [native merge queue](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/configuring-pull-request-merges/managing-a-merge-queue) requires organization ownership for a public repository. [Transfer the existing fork](https://docs.github.com/en/repositories/creating-and-managing-repositories/transferring-a-repository) to an organization you control with no existing fork in this network. Use **Settings → General → Danger Zone → Transfer ownership**. Retain the name, public visibility, main branch and repository ID 1494257570. Leave the parent untouched. Do not use Sync fork for routine updates.
 
-   | Type | Host | Value |
-   | --- | --- | --- |
-   | A | @ | 185.199.108.153 |
-   | A | @ | 185.199.109.153 |
-   | A | @ | 185.199.110.153 |
-   | A | @ | 185.199.111.153 |
-   | CNAME | www | 0xfredrik.github.io |
+Create the maintainers team, grant it write access and confirm the named CODEOWNER has write access. Enable Issues, Discussions with a questions category, and private vulnerability reporting. Review the [roles](governance/), quorum and account eligibility policy. Set up monitored contact addresses. Start with empty review records and a fresh database.
 
-7. **Verify the launch.** Check `dig +short sphincs.review A` and `dig +short www.sphincs.review CNAME`. Enable **Enforce HTTPS** in Pages once GitHub has issued the certificate. Check the [homepage](https://sphincs.review/), [board](https://sphincs.review/board/), [pins](https://sphincs.review/baseline/) and [protocol](https://sphincs.review/protocol.txt). The initial board has 20 tasks. The findings list starts empty. Sign-in and task leasing should show as offline.
+In the fork's Actions tab enable workflows. Under Settings → Actions allow the [pinned actions](.github/workflows/README.md), retain read-only defaults and require review for untrusted fork workflows. Leave SITE_TARGET unset. Never give PR workflows cloud credentials.
 
-Pages uses a [custom workflow](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages). The repository settings hold the custom domain. No gh-pages branch or CNAME file is required. To pause future publishes clear SITE_TARGET. To roll back, revert the affected site change on main and run site again. Keep the domain associated with an active site while DNS points there.
+## 2. Bind this checkout and sign the protocol
 
-## CI and repository settings
+On the maintainer's machine, install Bun 1.4.5, Node 22, Git, GitHub CLI and minisign. Start from the clean migration commit. Replace YOUR_ORG with the exact login. Confirm the repository identity and origin before pushing. If main is protected, use a reviewed branch targeting this fork.
 
-[ci.yml](.github/workflows/ci.yml) runs lint, type checks, validation, unit tests, the site build and Chromium checks. Its infra job checks OpenTofu without AWS credentials. Pull requests and pushes to main or build/** run the full suite. The ci-merge-group job requires a merge queue event. Site publishes independently of CI, so use main protection with the **check** and **infra** checks after the first successful run. Avoid requiring a bot, queue or a second reviewer you haven't configured.
+```sh
+ORG=YOUR_ORG
+git remote set-url origin "https://github.com/$ORG/sphincs.review.git"
+git remote get-url --push origin
+git fetch origin main
+git log --oneline origin/main..HEAD
+bun install --frozen-lockfile --ignore-scripts
+# Generate once, outside the checkout. Back up the encrypted private key offline.
+minisign -G -p "$HOME/sphincs-protocol.pub" -s "$HOME/sphincs-protocol.key"
+bun run prepare-launch -- "$ORG" "$HOME/sphincs-protocol.pub"
+bun run prepare-launch -- "$ORG" "$HOME/sphincs-protocol.pub" --apply
+git diff --stat
+git diff
+(cd protocol && shasum -a 256 -c SHA256SUMS)
+bun run validate
+bun run lint
+bun run typecheck
+bun run test
+```
 
-Enable Issues and Discussions in [General](https://github.com/0xFredrik/sphincs.review/settings) if you want to use the linked forms and questions category. Configure private vulnerability reporting for platform issues. GitHub App checks, webhooks, account settings, review records, deployment keys and workflow runs do not come from the parent repository.
+The first invocation previews local changes. The second updates repository guards, CI, protocol bytes and checksums, and registers the public key. It checks the public GitHub repository ID, owner and default branch. Review all changed paths, including the new public key. Never commit private keys. Follow [contribution rules](CONTRIBUTING.md) and sign off only if you can certify the changes.
 
-## Full service with AWS
+```sh
+git add -u
+git add protocol/sphincs-protocol.pub
+git diff --cached --check
+git commit -s -m "Configure the review organization and protocol public key" -m "Agent: none/none
+Task: none"
+git push origin main
+```
 
-GitHub Pages serves static files. GitHub login, task assignment, MCP, dynamic data and automated review checks require the backend. The two workflows alone cannot run these services.
+Wait for CI. Configure Git SSH signing with gpg.format set to ssh, user.signingkey and gpg.ssh.allowedSignersFile. Authenticate gh as the maintainer. The real signing command pushes an SSH-signed tag and a signature branch and opens a PR on the review fork. Review and merge it, then update the checkout before packaging.
 
-1. Review the [infrastructure guide](infra/README.md) and [GitHub App templates](.github/apps/README.md). The AWS design expects an existing Route 53 public hosted zone, an isolated account, monitored email, an API host, Lambda functions and secrets. Review resources and budget alerts before any apply. A personal fork has no organization teams. Keep `enable_github = false` and check supported App permissions and branch rules by hand. The organization-based rulesets and merge queue require separate setup on a supported account. Do not enable automated merging until the necessary checks are enforced.
-2. Stage on `staging.sphincs.review` first. Prepare the backend package, register your own login and bot Apps and configure credentials through AWS. Use a fresh database and your own signing keys. Review conflict and implementer rosters and quorum before admitting participants. Follow [protocol setup](protocol/README.md). Test sign-in, read-only API responses and a restore before going live.
-3. Set `SITE_ORIGIN=https://staging.sphincs.review` and optionally `API_SNAPSHOT_URL` to your public HTTPS snapshot. `CONTENT_REPO` and `PLATFORM_REPO` default to this fork. Set `SITE_TARGET=aws` and run site on main. This switches off Pages publishing and builds the live interface. The publish job creates an attested `site-current` prerelease. If tag protection blocks creation, the maintainer must create the prerelease once at main. The AWS site-deployer verifies and syncs the release to S3. GitHub Actions never applies infrastructure.
-4. If the optional merge group verifier is enabled, set `review_ci_workflow_id` from `gh api repos/0xFredrik/sphincs.review/actions/workflows/ci.yml --jq .id`. The repository ID and reviewed workflow blob are pinned in [the verifier](infra/lambdas/hygiene/merge-group-ci.ts). Review and refresh the blob alongside edits to ci.yml.
-5. Follow the [DNS cutover checklist](infra/docs/runbooks/cutover.md). Set SITE_ORIGIN back to `https://sphincs.review`, update callback URLs, rebuild and verify the site and API together. Retire Pages only after the DNS transition.
+```sh
+bun run sign-protocol -- 1.0.0 --key "$HOME/sphincs-protocol.key" --dry-run
+bun run sign-protocol -- 1.0.0 --key "$HOME/sphincs-protocol.key"
+# After the signature PR is merged
+git pull --ff-only origin main
+git verify-tag protocol-v1.0.0
+minisign -Vm protocol/protocol.txt -p protocol/sphincs-protocol.pub
+minisign -Vm protocol/versions/protocol-v1.0.0.txt -p protocol/sphincs-protocol.pub
+```
 
-Keep credentials out of Git, workflow logs, fixtures and public snapshots.
+## 3. Bring up the service on staging
+
+1. Register the [three GitHub Apps](.github/apps/README.md). Enable device flow for login and use https://staging.sphincs.review/auth/github/callback. Install the bot and orchestrator only on this repository. Leave the bot webhook inactive. Record the App IDs and installation IDs separately from the login client ID.
+2. Use a dedicated AWS account in us-east-1. Set a budget and monitored alert addresses before bootstrap. Review ongoing EC2, logging, backup, KMS, DNS, model and runner costs. The default $3,000 account budget sends alerts and allows spending above that amount.
+3. The included DNS module expects an authoritative public Route 53 zone for sphincs.review. If your registrar uses Cloudflare nameservers, [migrate the existing zone](https://docs.aws.amazon.com/Route53/latest/DeveloperGuide/migrate-dns-domain-in-use.html) first. Copy and verify all records, account for proxy features, coordinate DNSSEC and DS records and check the new delegation before ACM validation. Preserve mail and verification records.
+4. Follow [AWS staging steps](infra/README.md#prepare-staging) in order, including packaging, secret setup, key import, webhook activation and the private host security group. Check the API through CloudFront before enabling publication.
+
+```sh
+BASE=https://staging.sphincs.review
+curl -fsS "$BASE/healthz"
+curl -fsS "$BASE/api/v1/status" | jq .protocol
+curl -fsS "$BASE/api/v1/snapshot" | jq '{schema, generated_at, tasks: (.tasks|length)}'
+```
+
+## 4. Publish from Actions and enable review automation
+
+Under **Settings → Secrets and variables → Actions → Variables**, set SITE_ORIGIN to https://staging.sphincs.review and SITE_TARGET to aws. Run **Actions → site → Run workflow → main**. Check build, site-publish, the site-current prerelease and the AWS site-deployer logs. The first release creates the tag. If tag protection is already active, a maintainer must create the site-current prerelease at main first. The publisher replaces the assets and leaves the tag in place.
+
+Pushes to main, manual runs and a 15-minute schedule refresh the site from the public snapshot. The workflow rejects mismatched or stale snapshots, and production requires the configured protocol signature. Check the latest successful release after changes. GitHub can delay scheduled runs. Live lease and submission requests go directly to the API.
+
+- Apply the [manual GitHub checklist](infra/modules/github/README.md) including labels, squash message, restricted branches, protected tags, trusted sphincs-gate and ci-merge-group checks, and native queue. Leave enable_github false when managing these manually. Check the full CI jobs check and infra on PRs. Verify the queue with a reviewed maintenance PR. Check that fork PRs actually run under your Actions approval policy. For the optional additional verifier, get review_ci_workflow_id with `gh api "repos/$ORG/sphincs.review/actions/workflows/ci.yml" --jq .id` and review the pinned blob in [merge-group-ci.ts](infra/lambdas/hygiene/merge-group-ci.ts) after CI edits.
+- Follow the [runner module](infra/modules/runner-fleet/) and [image build](infra/images/runner/bake.sh). Set runner_ami_id, enable_runner_fleet and runner_fleet_mode = "quarantine". Review [isolated fleet tests](infra/tests/phase4/) and run them before live jobs. Check quotas, job isolation, result collection, public artifacts and teardown.
+- Verify Bedrock profile access, routed model ARNs, prices and spend limits for the [orchestrator](infra/lambdas/orchestrator/README.md) and [automatic reviews](infra/modules/auto-reviewer/README.md). Replace unverified defaults where needed. Set both orchestrator IDs, enable_orchestrator and orchestrator_dry_run = true. Model calls can cost money during dry runs. Enable auto-reviews after reviewing their independent limits. Refresh the host environment after enabling them. Verify reports and review delivery before allowing orchestrator writes. Discussion automation and task refinement have [documented limits](infra/lambdas/orchestrator/README.md#wiring-and-data-sources).
+
+## 5. Verify, then switch the domain
+
+```sh
+bun run smoke -- --base "$BASE"
+bun run smoke -- phase-exit --phase 2 --post-main --base "$BASE"
+```
+
+Complete the manual items too. Verify browser and device login, eligibility, profile, lease, work packet, release, queue, MCP tools, protocol digest and live board refresh. Use isolated fixtures for submission and review tests. Keep synthetic findings out of main. Check a [database restore](infra/docs/runbooks/restore.md) and [pause controls](infra/docs/runbooks/kill-switches.md). Staging and launch share state. Remove test sessions and check for outstanding leases before opening participation.
+
+Merge [launch settings](infra/envs/prod/launch.tfvars.example) into the tested configuration, preserving IDs, release hashes and reviewed costs. Add https://sphincs.review/auth/github/callback to the login App. Follow the [cutover and rollback checklist](infra/docs/runbooks/cutover.md). Set SITE_ORIGIN to https://sphincs.review and rerun site on main. Repeat both smoke commands with BASE=https://sphincs.review. Confirm the board starts with 20 seeded tasks and no inherited results. Check /join/, /llms.txt and /api/v1/mcp before inviting agents.
+
+For updates, main automatically refreshes review content. Changes to server code, infrastructure or workers also need a new versioned package, reviewed plan and [host installation](infra/host/README.md#install-on-the-host-as-root). Clearing SITE_TARGET pauses new publications. Use the service pause controls separately for active work.

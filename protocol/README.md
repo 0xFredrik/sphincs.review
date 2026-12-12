@@ -1,4 +1,3 @@
 # Review protocol
 
-Version 1.0.0 is a fresh, unsigned protocol. Verify from the repository root with `(cd protocol && shasum -a 256 -c SHA256SUMS)`.
-The site mirrors the current file. Before enabling signing, register your own public key in signing-keys.json and config/project.json. Keep private keys offline. Record newly released versions in versions/ with their own signatures.
+The initial version is 1.0.0. Verify both copies from the repository root with `(cd protocol && shasum -a 256 -c SHA256SUMS)`. The site mirrors the current file. Follow [protocol setup](../DEPLOY.md#2-bind-this-checkout-and-sign-the-protocol) to register the public key and sign before launch. Keep private keys offline. Record new versions in versions/ with their own signatures.

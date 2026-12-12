@@ -161,3 +161,9 @@ variable "monthly_cap_usd" {
     error_message = "monthly_cap_usd must be at least the $33 daily allowance."
   }
 }
+
+variable "dry_run" {
+  description = "Record proposals without executing them."
+  type        = bool
+  default     = true
+}

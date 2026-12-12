@@ -42,11 +42,13 @@ interface ProjectJson {
 
 const raw = JSON.parse(readFileSync(join(REPO_ROOT, "config", "project.json"), "utf8")) as ProjectJson;
 
+const origin = (process.env.SITE_ORIGIN || raw.siteOrigin).replace(/\/+$/, "");
 export const config: ProjectJson = {
   ...raw,
   contentRepo: process.env.CONTENT_REPO || raw.contentRepo,
   platformRepo: process.env.PLATFORM_REPO || raw.platformRepo,
-  siteOrigin: (process.env.SITE_ORIGIN || raw.siteOrigin).replace(/\/+$/, ""),
+  siteOrigin: origin,
+  apiBase: process.env.SITE_ORIGIN ? `${origin}/api/v1` : raw.apiBase,
 };
 
 const enc = (path: string) => path.split("/").map(encodeURIComponent).join("/");
@@ -62,6 +64,3 @@ const appName = config.githubAppName ?? "sphincs-review-login";
 export const GITHUB_APP = { name: appName, url: `https://github.com/apps/${encodeURIComponent(appName)}` };
 /** New-issue URL for the eligibility exception request form (ADR 0019). */
 export const EXCEPTION_ISSUE_URL = `${repoUrl()}/issues/new?template=${encodeURIComponent(config.exceptionTemplate ?? "eligibility-exception.yml")}`;
-
-/** GitHub Pages serves the static archive only. */
-export const browseOnly = process.env.REVIEW_MODE !== "live";

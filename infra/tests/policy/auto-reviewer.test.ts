@@ -38,11 +38,13 @@ describe("modules/auto-reviewer (ADR 0035)", () => {
     expect(MOD).toMatch(/pattern\s+= "\\"ALERT \$\{each\.key\}\\""/);
     expect(resources(MOD, "aws_cloudwatch_metric_alarm").length).toBeGreaterThanOrEqual(2);
   });
-  it("is additive: the API host invoke grant is a separate role policy, nothing in web-host changes", () => {
+  it("uses a separate role grant and wires the function name only when enabled", () => {
     expect(MOD).toMatch(/resource "aws_iam_role_policy" "api_invoke" \{[\s\S]*?role\s+= var\.api_host_role_name/);
     const web = stripComments(read(join(INFRA, "modules/web-host/main.tf")));
-    expect(web).not.toMatch(/auto.review/i);
+    expect(web).toMatch(/AUTO_REVIEW_FUNCTION_NAME\s+= var\.auto_review_function_name/);
+    expect(web).toMatch(/ignore_changes = \[ami, user_data, user_data_base64\]/);
     const webModule = /module "web_host" \{[\s\S]*?\n\}/.exec(ROOT)?.[0] ?? "";
-    expect(webModule).not.toMatch(/auto_review/);
+    expect(webModule).toContain('var.enable_auto_reviewer ? "${var.name_prefix}-auto-reviewer" : ""');
+    expect(ROOT).toMatch(/dry_run\s+= var\.orchestrator_dry_run/);
   });
 });

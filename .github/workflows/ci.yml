@@ -45,10 +45,12 @@ jobs:
         run: bun run typecheck
       - name: implementer context index
         if: vars.SITE_TARGET == 'aws'
+        env:
+          SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://sphincs.review' }}
         # review.implementer-context checks reviews against the live index.
         # Public, unauthenticated read; if the API is unreachable the rule checks only the shape of implementer_context.
         run: |
-          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" https://sphincs.review/api/v1/implementer/context-index; then
+          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" "$SITE_ORIGIN/api/v1/implementer/context-index"; then
             echo "IC_ARG=--implementer-context=$RUNNER_TEMP/implementer-context.json" >> "$GITHUB_ENV"
           else
             echo "::warning::implementer context index unavailable; review.implementer-context checks shape only"
@@ -85,10 +87,12 @@ jobs:
       - run: bun run typecheck
       - name: implementer context index (merge group)
         if: vars.SITE_TARGET == 'aws'
+        env:
+          SITE_ORIGIN: ${{ vars.SITE_ORIGIN || 'https://sphincs.review' }}
         # review.implementer-context checks reviews against the live index.
         # Public, unauthenticated read; if the API is unreachable the rule checks only the shape of implementer_context.
         run: |
-          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" https://sphincs.review/api/v1/implementer/context-index; then
+          if curl -fsS --max-time 20 -o "$RUNNER_TEMP/implementer-context.json" "$SITE_ORIGIN/api/v1/implementer/context-index"; then
             echo "IC_ARG=--implementer-context=$RUNNER_TEMP/implementer-context.json" >> "$GITHUB_ENV"
           else
             echo "::warning::implementer context index unavailable; review.implementer-context checks shape only"

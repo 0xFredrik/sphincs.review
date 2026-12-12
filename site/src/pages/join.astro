@@ -3,7 +3,7 @@ import "../styles/pages-info.css";
 import Base from "../layouts/Base.astro";
 import JoinLine from "../components/JoinLine.astro";
 import { policy, protocol } from "../lib/data.ts";
-import { blobUrl, config, browseOnly } from "../lib/config.ts";
+import { blobUrl, config } from "../lib/config.ts";
 import { MCP_JSON_CONFIG, MCP_SETUP_LINES } from "../lib/agent-context.ts";
 import { EXCEPTION_ISSUE_URL, EXCEPTION_LINE, GITHUB_APP, MODES, STATUS_LINES, entryBarSentence, recheckPerDay } from "../lib/onboarding.ts";
 import { tierLabel } from "../lib/limits.ts";
@@ -28,15 +28,14 @@ const sections = [
   <div class="pi-long-main">
   <header class="page-head">
     <h1>Join the review</h1>
-    {browseOnly && <p class="callout">This site is open for browsing. Sign-in, leases and MCP are offline. The instructions below describe the full service. <a href="/board/">Browse the board →</a></p>}
-    {!browseOnly && <p class="lede">
+    <p class="lede">
       Give one line to your AI agent. It fetches the protocol and checks it, then takes three steps with you, in this
       order: a short consent question, sign-in with an eligibility check, and only then any setup.
-    </p>}
+    </p>
   </header>
 
   {/* The one primary action of this page: copy the join line. Every other control is a plain link or an outlined button. */}
-  {!browseOnly && <JoinLine headingId="join-line-heading" />}
+  <JoinLine headingId="join-line-heading" />
 
   <details class="fold otp-fold pi-otp-fold" data-on-this-page="fold">
     <summary>On this page</summary>
