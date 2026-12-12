@@ -216,9 +216,9 @@ variable "github_login_client_id" {
 }
 
 variable "bot_app_id" {
-  description = "sphincs-review-bot App ID (not secret; known after registration)."
+  description = "Numeric App ID for the sphincs-review-bot registration owned by leansphincs."
   type        = string
-  default     = ""
+  default     = "6187302"
 }
 
 variable "bot_installation_id" {
