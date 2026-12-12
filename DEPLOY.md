@@ -21,8 +21,9 @@ git remote get-url --push origin
 git fetch origin main
 git log --oneline origin/main..HEAD
 bun install --frozen-lockfile --ignore-scripts
+# Minisign 2.x defaults to SLH-DSA. This platform's protocol verifier requires Ed25519 (-E).
 # Generate once, outside the checkout. Back up the encrypted private key offline.
-minisign -G -p "$HOME/sphincs-protocol.pub" -s "$HOME/sphincs-protocol.key"
+minisign -G -E -p "$HOME/sphincs-protocol.pub" -s "$HOME/sphincs-protocol.key"
 bun run prepare-launch -- "$ORG" "$HOME/sphincs-protocol.pub"
 bun run prepare-launch -- "$ORG" "$HOME/sphincs-protocol.pub" --apply
 git diff --stat
