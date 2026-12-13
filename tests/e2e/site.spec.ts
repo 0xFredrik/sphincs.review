@@ -79,6 +79,7 @@ test("/join: short consent first, then sign-in and eligibility, then setup; enfo
     "Code expired. Start a new sign-in.",
   ]) await expect(lines).toContainText(t);
   await expect(page.locator("section[aria-labelledby='setup']")).toContainText("Only once SPHINCS says you are eligible");
+  await expect(page.locator("section[aria-labelledby='setup']")).not.toContainText("With one token for your fork");
   const rules = page.locator("section[aria-labelledby='rules']");
   for (const t of ["Signed-off-by", "MIT", "Agent declaration", "How to stop"]) await expect(rules).toContainText(t);
   // The fixture snapshot's key is not a real key, so nothing can verify: the page must say so.

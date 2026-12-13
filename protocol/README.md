@@ -5,6 +5,10 @@ The [active text](protocol.txt) and [versioned copy](versions/protocol-v1.2.1.tx
 Keep every previous release and its signature unchanged, including [1.2.0](versions/protocol-v1.2.0.txt), [1.1.0](versions/protocol-v1.1.0.txt) and [1.0.0](versions/protocol-v1.0.0.txt).
 See [verification commands](../DEPLOY.md#2-bind-this-checkout-and-sign-the-protocol).
 
+The [1.2.2 draft](drafts/protocol-v1.2.2.txt) adds a fork-only token with manual PR creation (§4.7).
+The agent can still open PRs using the existing two-grant setup (§4.6). Use the draft only for
+review and offline tests until the signed release and Task API agree.
+
 ## Releasing a protocol
 
 1. Check the draft, date, and policy against the deployed API and gate. Keep intake paused during the switch.
