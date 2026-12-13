@@ -61,7 +61,7 @@ The `merge-queue` Lambda only enqueues PRs (ADR 5034), and `site-publish` never 
      The ADR 0036 verifier requires the
      whole group workflow to succeed, including `infra`. If the picker only lists checks it has seen, open a
      test PR first so that hygiene posts `sphincs-gate` once, then come back.
-   - **Require merge queue:** merge method **Squash and merge**; build concurrency **50**; minimum group size
+   - **Require merge queue:** merge method **Squash and merge**; build concurrency **15**; minimum group size
      **1**; maximum group size **50**; wait time to meet minimum group size **15** minutes; **Require all queue
      entries to pass required checks** on (`ALLGREEN`); status check timeout **60** minutes.
 3. [ ] **Ruleset `B1-orchestrator-branches`** (branch): Active; bypass **team `maintainers` (always)** and **App
@@ -101,7 +101,7 @@ The `merge-queue` Lambda only enqueues PRs (ADR 5034), and `site-publish` never 
    gh api repos/leansphincs/sphincs.review/rules/branches/main --jq '.[] | select(.type=="required_status_checks") | .parameters.required_status_checks'
    # Through validation expect both contexts, in either order: sphincs-gate (bot App ID), ci-merge-group (GitHub Actions App ID 15368).
    gh api repos/leansphincs/sphincs.review/rules/branches/main --jq '.[] | select(.type=="merge_queue") | .parameters'
-   # expect: merge_method SQUASH, grouping_strategy ALLGREEN, max_entries_to_build 50, max_entries_to_merge 50,
+   # expect: merge_method SQUASH, grouping_strategy ALLGREEN, max_entries_to_build 15, max_entries_to_merge 50,
    #         min_entries_to_merge 1, min_entries_to_merge_wait_minutes 15, check_response_timeout_minutes 60
    ```
 
